@@ -1,0 +1,191 @@
+# Doc map for MongoDB 9.0. Commands, file contents and values quoted here come from the MongoDB documentation, (c) MongoDB, Inc., licensed CC BY-NC-SA 3.0 US. See LICENSE-content.
+
+- id: platform-support
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: platform-support
+  section: Considerations › Platform Support
+  kind: official
+  notes: [rhel9-x86_64-supported]
+  last_verified: 2026-10-07
+
+- id: supported-platforms-linux
+  page: Supported Platforms for MongoDB Community
+  url: https://www.mongodb.com/docs/community-platform-support/
+  anchor: linux
+  section: Supported Platforms for MongoDB Community › Linux
+  kind: official
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-10-07
+
+- id: configure-repository
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: configure-the-repository
+  section: Install MongoDB Community Edition › Configure the repository
+  kind: official
+  exact: |
+    [mongodb-org-9.0]
+    name=MongoDB Repository
+    baseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/
+    gpgcheck=1
+    enabled=1
+    gpgkey=https://pgp.mongodb.com/server-9.asc
+  method:
+    command: "printf '[mongodb-org-9.0]\\nname=MongoDB Repository\\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://pgp.mongodb.com/server-9.asc\\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo"
+    kind: extra
+    source: lab-authored
+  notes: [rhel-tab-default-10, gpgkey-no-dot-zero]
+  last_verified: 2026-10-07
+
+- id: install-mongodb-org
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: install-mongodb-community-server
+  section: Install MongoDB Community Edition › Install MongoDB Community Server
+  kind: official
+  exact: |
+    sudo yum install -y mongodb-org
+  notes: [specific-release-example-pins-9-0-0]
+  last_verified: 2026-10-07
+
+- id: review-ulimit
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: ulimit
+  section: Run MongoDB Community Edition › ulimit
+  kind: official
+  notes: [read-only-in-playground, service-file-limits-from-rpm-not-docs]
+  last_verified: 2026-10-07
+
+- id: default-directories
+  page: Default Data and Log Directory Paths
+  url: https://www.mongodb.com/docs/v9.0/reference/directory-paths/
+  anchor: default-directories
+  section: Default Data and Log Directory Paths › Default Directories
+  kind: official
+  notes:
+    [
+      read-only-in-playground,
+      rhel-data-dir-var-lib-mongo,
+      log-dir-var-log-mongodb,
+      runs-as-mongod-user,
+    ]
+  last_verified: 2026-12-06
+
+- id: configure-selinux
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: configure-selinux
+  section: Install › Configure SELinux
+  kind: official
+  notes: [links-to-separate-selinux-policy-page]
+  last_verified: 2026-12-06
+
+- id: install-selinux-policy
+  page: Configure the MongoDB SELinux Policy
+  url: https://www.mongodb.com/docs/v9.0/tutorial/selinux/mongodb-policy/
+  anchor: steps
+  section: Configure the MongoDB SELinux Policy › Steps
+  kind: official
+  exact: |
+    git clone https://github.com/mongodb/mongodb-selinux
+    cd mongodb-selinux
+    make
+    sudo make install
+  notes: [rhel9-enforces-selinux-by-default, prerequisites-dnf-install-in-before-you-begin]
+  last_verified: 2026-12-06
+
+- id: init-system
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: mongodb-and-numa-hardware
+  section: Production Notes for Self-Managed Deployments › MongoDB and NUMA Hardware
+  kind: official
+  exact: |
+    ps --no-headers -o comm 1
+  notes: [no-longer-on-install-page-install-assumes-systemd]
+  last_verified: 2026-12-06
+
+- id: start-mongod
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: start-mongodb-community
+  section: Start and Verify › Start MongoDB Community
+  kind: official
+  exact: |
+    sudo systemctl start mongod
+  last_verified: 2026-12-06
+
+- id: verify-mongod-running
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: verify-that-mongodb-community-is-running
+  section: Start and Verify › Verify that MongoDB Community is running
+  kind: official
+  exact: |
+    systemctl status mongod
+  last_verified: 2026-12-06
+
+- id: enable-mongod-on-boot
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: configure-systemd-to-start-mongodb-on-boot
+  section: Start and Verify › Configure systemd to start MongoDB on boot
+  kind: official
+  exact: |
+    sudo systemctl enable mongod
+  notes: [enable-is-optional]
+  last_verified: 2026-12-06
+
+- id: stop-mongod
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: stop-mongodb
+  section: Run the MongoDB Service with systemd › Examples › Stop MongoDB
+  kind: official
+  exact: |
+    sudo systemctl stop mongod
+  notes: [optional-in-playground]
+  last_verified: 2026-12-06
+
+- id: restart-mongod
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: restart-mongodb
+  section: Run the MongoDB Service with systemd › Examples › Restart MongoDB
+  kind: official
+  exact: |
+    sudo systemctl restart mongod
+  notes: [optional-in-playground, watch-mongod-log-for-errors]
+  last_verified: 2026-12-06
+
+- id: begin-using-mongodb
+  page: Install MongoDB Community on Linux
+  url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
+  anchor: connect-to-mongodb-community
+  section: Connect › Connect to MongoDB Community
+  kind: official
+  exact: |
+    mongosh
+  last_verified: 2026-12-06
+
+- id: mongosh-verify-connection
+  page: mongosh Connect to a Deployment
+  url: https://www.mongodb.com/docs/mongodb-shell/connect/
+  anchor: verify-current-connection
+  section: mongosh › Connect to a Deployment › Verify Current Connection
+  kind: official
+  exact: |
+    db.getMongo()
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-10-07
+
+- id: mongosh-disconnect
+  page: mongosh Connect to a Deployment
+  url: https://www.mongodb.com/docs/mongodb-shell/connect/
+  anchor: disconnect-from-a-deployment
+  section: mongosh › Connect to a Deployment › Disconnect from a Deployment
+  kind: official
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-10-07
