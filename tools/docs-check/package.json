@@ -1,0 +1,14 @@
+{
+  "name": "@playground/docs-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsx src/check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@playground/docmap": "workspace:*",
+    "playwright": "^1.65.0"
+  }
+}
