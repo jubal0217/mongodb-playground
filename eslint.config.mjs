@@ -58,6 +58,41 @@ export default tseslint.config(
     files: ['tools/**/*.ts', '*.ts'],
     languageOptions: { globals: globals.node },
   },
+  // sim-core gives the same answer in a browser, a worker or a test: no DOM, no real clock, no real randomness.
+  {
+    files: ['packages/sim-core/src/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'window',
+          'document',
+          'navigator',
+          'localStorage',
+          'sessionStorage',
+          'setTimeout',
+          'setInterval',
+          'performance',
+          'process',
+        ].map((name) => ({
+          name,
+          message: 'sim-core has no DOM or host APIs. Keep state in the playground.',
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Date', property: 'now', message: 'Use the playground clock.' },
+        { object: 'Math', property: 'random', message: 'Use nextRandom(playground).' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: 'Use the playground clock.',
+        },
+      ],
+    },
+  },
   // apps/web only: Next.js rules and accessibility checks.
   ...forWeb(nextConfigs),
   // eslint-config-next already registers the jsx-a11y plugin, so only add the recommended rules.

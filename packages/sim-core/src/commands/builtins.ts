@@ -1,0 +1,235 @@
+import { isDir, isFile, resolvePath } from '../fs';
+import type { Cmd } from '../shell/run';
+
+/** Backslash escapes as `echo -e` and printf read them. `stop` is set by `\c`. */
+export function unescape(s: string, printf = false): { text: string; stop: boolean } {
+  let text = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (c !== '\\' || i + 1 >= s.length) {
+      text += c;
+      continue;
+    }
+    const n = s[++i]!;
+    const simple: Record<string, string> = {
+      n: '\n',
+      t: '\t',
+      r: '\r',
+      a: '\x07',
+      b: '\b',
+      f: '\f',
+      v: '\v',
+      e: '\x1b',
+      '\\': '\\',
+    };
+    if (printf) Object.assign(simple, { '"': '"', "'": "'" });
+    const oct = printf ? /^[0-7]{1,3}/ : /^0[0-7]{0,3}/;
+    const hex = /^x[0-9a-fA-F]{1,2}/.exec(s.slice(i));
+    const octal = oct.exec(s.slice(i));
+    if (Object.hasOwn(simple, n)) text += simple[n];
+    else if (n === 'c') return { text, stop: true };
+    else if (octal) {
+      text += String.fromCharCode(parseInt(octal[0], 8) & 0xff);
+      i += octal[0].length - 1;
+    } else if (hex) {
+      text += String.fromCharCode(parseInt(hex[0].slice(1), 16));
+      i += hex[0].length - 1;
+    } else text += '\\' + n;
+  }
+  return { text, stop: false };
+}
+
+export const echo: Cmd = (c) => {
+  const args = c.argv.slice(1);
+  let newline = true;
+  let escapes = false;
+  while (args[0] && /^-[neE]+$/.test(args[0])) {
+    for (const f of args.shift()!.slice(1)) {
+      if (f === 'n') newline = false;
+      else escapes = f === 'e';
+    }
+  }
+  let text = args.join(' ');
+  if (escapes) {
+    const r = unescape(text);
+    text = r.text;
+    if (r.stop) newline = false;
+  }
+  c.out(text + (newline ? '\n' : ''));
+  return 0;
+};
+
+const pad = (s: string, width: number, left: boolean, fill = ' '): string =>
+  left
+    ? s.padEnd(width)
+    : fill === '0' && /^[+-]/.test(s)
+      ? s[0] + s.slice(1).padStart(width - 1, '0')
+      : s.padStart(width, fill);
+
+const DIRECTIVE = /^%([-+ #0]*)(\d*)(?:\.(\d*))?([sbdiucxXo%])/;
+
+export const printf: Cmd = (c) => {
+  const args = c.argv.slice(1);
+  if (args[0] === '--') args.shift();
+  const fmt = args.shift();
+  if (fmt === undefined) {
+    c.err('-bash: printf: usage: printf [-v var] format [arguments]\n');
+    return 2;
+  }
+  let out = '';
+  let status = 0;
+  let used = 0;
+  for (;;) {
+    const before = used;
+    for (let i = 0; i < fmt.length; i++) {
+      if (fmt[i] === '\\') {
+        const end = /^\\(?:[0-7]{1,3}|x[0-9a-fA-F]{1,2}|.)?/s.exec(fmt.slice(i))![0];
+        out += unescape(end, true).text;
+        i += end.length - 1;
+        continue;
+      }
+      if (fmt[i] !== '%') {
+        out += fmt[i];
+        continue;
+      }
+      const d = DIRECTIVE.exec(fmt.slice(i));
+      if (!d) {
+        const bad = fmt[i + 1];
+        c.out(out);
+        c.err(
+          bad
+            ? `-bash: printf: \`${bad}': invalid format character\n`
+            : "-bash: printf: `%': missing format character\n",
+        );
+        return 1;
+      }
+      i += d[0].length - 1;
+      const [, flags = '', width = '', prec, conv] = d;
+      if (conv === '%') {
+        out += '%';
+        continue;
+      }
+      const arg = args[used++] ?? '';
+      let v: string;
+      if (conv === 's') v = prec === undefined ? arg : arg.slice(0, Number(prec));
+      else if (conv === 'b') {
+        const r = unescape(arg);
+        if (r.stop) {
+          c.out(out + r.text);
+          return status;
+        }
+        v = r.text;
+      } else if (conv === 'c') v = arg.slice(0, 1);
+      else {
+        let n = 0;
+        const num = /^([+-]?)(0x[0-9a-f]+|0[0-7]*|[1-9]\d*)$/i.exec(arg.trim());
+        if (num) {
+          const body = num[2]!;
+          const base = /^0x/i.test(body) ? 16 : body.startsWith('0') ? 8 : 10;
+          n = (num[1] === '-' ? -1 : 1) * parseInt(base === 16 ? body.slice(2) : body, base);
+        } else if (/^['"]./.test(arg)) n = arg.codePointAt(1)!;
+        else if (arg !== '') {
+          c.err(`-bash: printf: ${arg}: invalid number\n`);
+          status = 1;
+        }
+        n = Math.trunc(Number.isFinite(n) ? n : 0);
+        const base = conv === 'x' || conv === 'X' ? 16 : conv === 'o' ? 8 : 10;
+        v = (conv === 'u' && n < 0 ? BigInt.asUintN(64, BigInt(n)) : n).toString(base);
+        if (conv === 'X') v = v.toUpperCase();
+        if (base === 10 && n >= 0 && flags.includes('+')) v = '+' + v;
+        else if (base === 10 && n >= 0 && flags.includes(' ')) v = ' ' + v;
+      }
+      const zero = flags.includes('0') && !flags.includes('-') && !'sbc'.includes(conv!);
+      out += pad(v, Number(width), flags.includes('-'), zero ? '0' : ' ');
+    }
+    if (used >= args.length || used === before) break;
+  }
+  c.out(out);
+  return status;
+};
+
+export const pwd: Cmd = (c) => {
+  c.out(c.s.host.shell.cwd + '\n');
+  return 0;
+};
+
+const cd: Cmd = (c) => {
+  const sh = c.s.host.shell;
+  const args = c.argv.slice(1).filter((a) => a !== '--');
+  if (args.length > 1) {
+    c.err('-bash: cd: too many arguments\n');
+    return 1;
+  }
+  const dash = args[0] === '-';
+  const target = dash ? sh.oldCwd : (args[0] ?? sh.vars.HOME ?? sh.home);
+  if (target === '') return 0;
+  const path = resolvePath(c.s.host, target);
+  if (!isDir(c.s.host, path)) {
+    const why = isFile(c.s.host, path) ? 'Not a directory' : 'No such file or directory';
+    c.err(`-bash: cd: ${target}: ${why}\n`);
+    return 1;
+  }
+  sh.oldCwd = sh.cwd;
+  sh.cwd = path;
+  if (dash) c.out(path + '\n');
+  return 0;
+};
+
+const exportCmd: Cmd = (c) => {
+  const vars = c.s.host.shell.vars;
+  const args = c.argv.slice(1).filter((a) => a !== '-p');
+  if (!args.length) {
+    for (const k of Object.keys(vars).sort()) c.out(`declare -x ${k}="${vars[k]}"\n`);
+    return 0;
+  }
+  let status = 0;
+  for (const a of args) {
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?$/s.exec(a);
+    if (!m) {
+      c.err(`-bash: export: \`${a}': not a valid identifier\n`);
+      status = 1;
+    } else if (m[2] !== undefined) vars[m[1]!] = m[2];
+  }
+  return status;
+};
+
+const exit: Cmd = (c) => {
+  if (c.s.playground.at === null) {
+    c.info("(this is your laptop, outside the lab; there's no server session to close)");
+    return 0;
+  }
+  const arg = c.argv[1];
+  let code = c.s.host.shell.status;
+  if (arg !== undefined) {
+    if (/^[+-]?\d+$/.test(arg)) code = ((Number(arg) % 256) + 256) % 256;
+    else {
+      c.err(`-bash: exit: ${arg}: numeric argument required\n`);
+      code = 2;
+    }
+  }
+  c.ctl.exit = true;
+  c.ctl.code = code;
+  return code;
+};
+
+const history: Cmd = (c) => {
+  c.s.host.shell.history.forEach((h, k) => c.out(`${String(k + 1).padStart(5)}  ${h}\n`));
+  return 0;
+};
+
+export const trueCmd: Cmd = () => 0;
+export const falseCmd: Cmd = () => 1;
+
+/** Bash builtins: found before any program, and not visible to sudo. */
+export const BUILTINS = new Map<string, Cmd>([
+  ['cd', cd],
+  ['echo', echo],
+  ['exit', exit],
+  ['export', exportCmd],
+  ['false', falseCmd],
+  ['history', history],
+  ['logout', exit],
+  ['printf', printf],
+  ['pwd', pwd],
+  ['true', trueCmd],
+]);

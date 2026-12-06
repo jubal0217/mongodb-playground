@@ -1,0 +1,41 @@
+#playground: one-server
+# Writing files: redirects, pipes into tee, heredocs and the continuation prompt.
+# File permissions aren't in yet, so nothing here writes outside the home directory.
+[cloud-user@mongodb0 ~]$ echo first > notes.txt
+[cloud-user@mongodb0 ~]$ echo second >> notes.txt
+[cloud-user@mongodb0 ~]$ cat notes.txt
+first
+second
+[cloud-user@mongodb0 ~]$ printf '10.0.0.10 mongodb0.example.net mongodb0\n' | tee hosts.txt
+10.0.0.10 mongodb0.example.net mongodb0
+[cloud-user@mongodb0 ~]$ cat <<EOF > net.yaml
+> net:
+>   bindIp: localhost,$HOSTNAME
+> EOF
+[cloud-user@mongodb0 ~]$ cat net.yaml
+net:
+  bindIp: localhost,mongodb0.example.net
+[cloud-user@mongodb0 ~]$ cat <<'EOF'
+> literal $HOME
+> EOF
+literal $HOME
+[cloud-user@mongodb0 ~]$ echo 'open quote
+> closed here'
+open quote
+closed here
+[cloud-user@mongodb0 ~]$ echo one |
+> cat
+one
+[cloud-user@mongodb0 ~]$ cat missing.txt 2>&1 | cat
+cat: missing.txt: No such file or directory
+[cloud-user@mongodb0 ~]$ cat missing.txt 2>/dev/null; echo $?
+1
+[cloud-user@mongodb0 ~]$ echo hi > /nowhere/file
+-bash: /nowhere/file: No such file or directory
+[cloud-user@mongodb0 ~]$ echo hi | tee /etc
+tee: /etc: Is a directory
+hi
+[cloud-user@mongodb0 ~]$ cat < notes.txt
+first
+second
+[cloud-user@mongodb0 ~]$

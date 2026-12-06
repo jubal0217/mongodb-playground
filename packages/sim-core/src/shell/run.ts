@@ -1,0 +1,266 @@
+import { dispatch } from '../commands';
+import { readFile, resolvePath, writeFile } from '../fs';
+import type { Host, Playground } from '../playground';
+import type { AndOr, Command, Pipeline, Script, Word } from './parse';
+import { parse } from './parse';
+
+export type LineKind = 'out' | 'err' | 'info';
+export interface Line {
+  text: string;
+  kind: LineKind;
+}
+
+/** A note shown beside the terminal, outside it: what went wrong and what the docs do. */
+export interface Note {
+  text: string;
+  kind: 'mistake' | 'info';
+}
+
+/** What the learner sees, line by line. The last line stays open until a newline ends it. */
+export class Screen {
+  lines: Line[] = [];
+  open = false;
+
+  write(text: string, kind: LineKind): void {
+    const parts = text.split('\n');
+    parts.forEach((p, k) => {
+      const last = k === parts.length - 1;
+      if (last && p === '') return;
+      const prev = this.lines[this.lines.length - 1];
+      if (k === 0 && this.open && prev) prev.text += p;
+      else this.lines.push({ text: p, kind });
+    });
+    if (text) this.open = parts[parts.length - 1] !== '';
+  }
+}
+
+export interface Session {
+  playground: Playground;
+  host: Host;
+  screen: Screen;
+  notes: Note[];
+  cleared: boolean;
+  /** How deep in `$(...)` we are. */
+  depth: number;
+}
+
+export type Sink = (text: string) => void;
+export interface Io {
+  stdin: string;
+  out: Sink;
+  err: Sink;
+}
+
+/** Set by `exit`. Only the top level logs out; a pipe stage or `$(...)` just stops. */
+export interface Ctl {
+  exit: boolean;
+  code: number;
+}
+
+/** What a command gets to work with. */
+export interface Call {
+  s: Session;
+  argv: string[];
+  stdin: string;
+  /** Running under sudo. */
+  root: boolean;
+  ctl: Ctl;
+  out: Sink;
+  err: Sink;
+  /** A dim line from the lab itself, not from the real tool. */
+  info(text: string): void;
+  note(text: string, kind?: Note['kind']): void;
+}
+export type Cmd = (c: Call) => number;
+
+const MAX_DEPTH = 8;
+
+export function runScript(s: Session, script: Script, io: Io, ctl: Ctl): number {
+  let status = s.host.shell.status;
+  for (const node of script) {
+    status = runAndOr(s, node, io, ctl);
+    if (ctl.exit) break;
+  }
+  return status;
+}
+
+function runAndOr(s: Session, node: AndOr, io: Io, ctl: Ctl): number {
+  let status = runPipeline(s, node.first, io, ctl);
+  for (const { op, pipeline } of node.rest) {
+    if (ctl.exit) break;
+    if ((op === '&&') === (status === 0)) status = runPipeline(s, pipeline, io, ctl);
+  }
+  return status;
+}
+
+function runPipeline(s: Session, cmds: Pipeline, io: Io, ctl: Ctl): number {
+  let status: number;
+  if (cmds.length === 1) status = runCommand(s, cmds[0]!, io, ctl);
+  else {
+    // Each stage runs in a subshell: `cd` or `exit` in one doesn't reach the login shell.
+    let stdin = io.stdin;
+    status = 0;
+    cmds.forEach((cmd, k) => {
+      let buf = '';
+      const out: Sink = k === cmds.length - 1 ? io.out : (t) => (buf += t);
+      status = subshell(s, () =>
+        runCommand(s, cmd, { stdin, out, err: io.err }, { exit: false, code: 0 }),
+      );
+      stdin = buf;
+    });
+  }
+  s.host.shell.status = status;
+  return status;
+}
+
+function subshell<T>(s: Session, fn: () => T): T {
+  const sh = s.host.shell;
+  const saved = { cwd: sh.cwd, oldCwd: sh.oldCwd, vars: { ...sh.vars } };
+  try {
+    return fn();
+  } finally {
+    Object.assign(sh, saved);
+  }
+}
+
+function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
+  const argv = cmd.words.flatMap((w) => expandFields(s, w, io));
+  const assigns = cmd.assigns.map((a) => [a.name, expandString(s, a.value, io)] as const);
+
+  let stdin = io.stdin;
+  const fds = new Map<number, Sink>([
+    [1, io.out],
+    [2, io.err],
+  ]);
+  for (const r of cmd.redirects) {
+    const target = expandString(s, r.target, io);
+    if (r.op === '<<') {
+      stdin = target;
+      continue;
+    }
+    if (r.op === '>&') {
+      const src = fds.get(Number(target));
+      if (!/^\d+$/.test(target) || !src) {
+        io.err(`-bash: ${target}: Bad file descriptor\n`);
+        return 1;
+      }
+      fds.set(r.fd, src);
+      continue;
+    }
+    const path = resolvePath(s.host, target);
+    if (r.op === '<') {
+      const f = readFile(s.host, path);
+      if ('error' in f) {
+        io.err(`-bash: ${target}: ${f.error}\n`);
+        return 1;
+      }
+      stdin = f.content;
+      continue;
+    }
+    // The shell opens the file before the command runs, as the logged-in user.
+    const e = writeFile(s.host, path, '', r.op === '>>');
+    if (e) {
+      io.err(`-bash: ${target}: ${e}\n`);
+      return 1;
+    }
+    fds.set(r.fd, (t) => void writeFile(s.host, path, t, true));
+  }
+
+  if (!argv.length) {
+    for (const [name, value] of assigns) s.host.shell.vars[name] = value;
+    return 0;
+  }
+  return dispatch(
+    {
+      s,
+      argv,
+      stdin,
+      root: false,
+      ctl,
+      out: fds.get(1)!,
+      err: fds.get(2)!,
+      info: (text) => s.screen.write(text + '\n', 'info'),
+      note: (text, kind = 'mistake') => void s.notes.push({ text, kind }),
+    },
+    'shell',
+  );
+}
+
+function varValue(s: Session, name: string): string {
+  const sh = s.host.shell;
+  switch (name) {
+    case '?':
+      return String(sh.status);
+    case '0':
+      return '-bash';
+    case '#':
+      return '0';
+    case 'PWD':
+      return sh.cwd;
+    case 'OLDPWD':
+      return sh.oldCwd;
+    case 'HOSTNAME':
+      return s.host.hostname;
+    default:
+      return Object.hasOwn(sh.vars, name) ? sh.vars[name]! : '';
+  }
+}
+
+function substitute(s: Session, src: string, io: Io): string {
+  if (s.depth >= MAX_DEPTH) return '';
+  const r = parse(src);
+  if (r.kind === 'error')
+    io.err(
+      `-bash: command substitution: line 1: syntax error near unexpected token \`${r.token}'\n`,
+    );
+  if (r.kind !== 'ok') return '';
+  let buf = '';
+  const inner: Session = { ...s, depth: s.depth + 1 };
+  subshell(s, () =>
+    runScript(
+      inner,
+      r.script,
+      { stdin: '', out: (t) => (buf += t), err: io.err },
+      { exit: false, code: 0 },
+    ),
+  );
+  return buf.replace(/\n+$/, '');
+}
+
+function partValue(s: Session, p: Word[number], io: Io): string {
+  if (p.t === 'lit') return p.v;
+  if (p.t === 'tilde') return s.host.shell.home;
+  return p.t === 'var' ? varValue(s, p.name) : substitute(s, p.src, io);
+}
+
+/** Expands a word into fields: unquoted `$x` and `$(...)` split on whitespace, quotes keep empty strings. */
+function expandFields(s: Session, word: Word, io: Io): string[] {
+  const fields: string[] = [];
+  let cur = '';
+  let has = false;
+  for (const p of word) {
+    const v = partValue(s, p, io);
+    if (p.t === 'lit' || p.t === 'tilde' || p.q) {
+      cur += v;
+      has ||= p.t === 'tilde' || p.q || v !== '';
+      continue;
+    }
+    v.split(/[ \t\n]+/).forEach((piece, k) => {
+      if (k > 0 && has) {
+        fields.push(cur);
+        cur = '';
+        has = false;
+      }
+      if (piece) {
+        cur += piece;
+        has = true;
+      }
+    });
+  }
+  if (has) fields.push(cur);
+  return fields;
+}
+
+function expandString(s: Session, word: Word, io: Io): string {
+  return word.map((p) => partValue(s, p, io)).join('');
+}

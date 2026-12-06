@@ -1,0 +1,25 @@
+#playground: one-server
+# Commands that aren't on the RHEL 9.8 image, syntax errors, and files the image ships.
+[cloud-user@mongodb0 ~]$ netstat -tlnp
+-bash: netstat: command not found
+#note: RHEL 9 uses ss instead
+[cloud-user@mongodb0 ~]$ mongo
+-bash: mongo: command not found
+#note: Use mongosh.
+[cloud-user@mongodb0 ~]$ sudo vim /etc/mongod.conf
+sudo: vim: command not found
+[cloud-user@mongodb0 ~]$ sudo cd /etc
+sudo: cd: command not found
+[cloud-user@mongodb0 ~]$ frobnicate
+-bash: frobnicate: command not found
+[cloud-user@mongodb0 ~]$ echo $?
+127
+[cloud-user@mongodb0 ~]$ ./setup.sh
+-bash: ./setup.sh: No such file or directory
+[cloud-user@mongodb0 ~]$ echo a | ; echo b
+-bash: syntax error near unexpected token `;'
+[cloud-user@mongodb0 ~]$ echo >
+-bash: syntax error near unexpected token `newline'
+[cloud-user@mongodb0 ~]$ cat /etc/redhat-release
+Red Hat Enterprise Linux release 9.8 (Plow)
+[cloud-user@mongodb0 ~]$

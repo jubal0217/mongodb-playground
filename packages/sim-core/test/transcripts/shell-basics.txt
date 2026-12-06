@@ -1,0 +1,41 @@
+#playground: one-server
+# Bash basics on a lab server: quoting, variables, exit status and the working directory.
+# Expected output is bash 5.1's (RHEL 9), including its error wording.
+[cloud-user@mongodb0 ~]$ echo hello playground
+hello playground
+[cloud-user@mongodb0 ~]$ echo 'single  quotes keep    spaces' "and \"escapes\" in double"
+single  quotes keep    spaces and "escapes" in double
+[cloud-user@mongodb0 ~]$ NAME=rs0; echo "replSetName: $NAME" ${NAME}x $NAME
+replSetName: rs0 rs0x rs0
+[cloud-user@mongodb0 ~]$ echo $HOME ~ ~/data "$USER"
+/home/cloud-user /home/cloud-user /home/cloud-user/data cloud-user
+[cloud-user@mongodb0 ~]$ false; echo $?
+1
+[cloud-user@mongodb0 ~]$ true && echo yes || echo no
+yes
+[cloud-user@mongodb0 ~]$ false && echo yes || echo no
+no
+[cloud-user@mongodb0 ~]$ printf '%s is %d\n' port 27017 bindIp 0
+port is 27017
+bindIp is 0
+[cloud-user@mongodb0 ~]$ printf 'no newline'
+no newline[cloud-user@mongodb0 ~]$ echo -n a; echo b
+ab
+[cloud-user@mongodb0 ~]$ echo "set: $(echo rs0 | cat)"
+set: rs0
+[cloud-user@mongodb0 ~]$ cd /etc/yum.repos.d
+[cloud-user@mongodb0 yum.repos.d]$ pwd
+/etc/yum.repos.d
+[cloud-user@mongodb0 yum.repos.d]$ cd ..; pwd
+/etc
+[cloud-user@mongodb0 etc]$ cd -
+/etc/yum.repos.d
+[cloud-user@mongodb0 yum.repos.d]$ cd /
+[cloud-user@mongodb0 /]$ cd
+[cloud-user@mongodb0 ~]$ cd /nowhere
+-bash: cd: /nowhere: No such file or directory
+[cloud-user@mongodb0 ~]$ cd /etc/os-release
+-bash: cd: /etc/os-release: Not a directory
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$
