@@ -1,0 +1,63 @@
+import type { Metadata } from 'next';
+import { ProvIcon } from '../../components/ProvIcon';
+import { siteConfig } from '../../site.config';
+
+export const metadata: Metadata = { title: 'About' };
+
+export default function AboutPage() {
+  return (
+    <article className="prose">
+      <h1>About</h1>
+      <p className="lede">
+        {siteConfig.name} is a practice lab for MongoDB Community 9.0. You work on simulated servers
+        that run Red Hat Enterprise Linux (RHEL) 9.8, in a terminal that lives in your browser.
+      </p>
+      <p>
+        Nothing here touches a real machine. You can type a wrong command, see what happens and try
+        again.
+      </p>
+
+      <h2>Where the steps come from</h2>
+      <p>
+        Each step follows a page of the MongoDB documentation. The commands, file contents and
+        config values are copied or adapted from those pages. Every step links to its source page,
+        and an adapted block says what changed.
+      </p>
+
+      <h2>The three icons</h2>
+      <p>A small icon next to a step tells you where it comes from.</p>
+      <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
+        <li>
+          <ProvIcon kind="official" showLabel /> The step is in the MongoDB docs. The icon links to
+          the page.
+        </li>
+        <li>
+          <ProvIcon kind="extra" showLabel /> The step is useful but the docs do not cover it.
+        </li>
+        <li>
+          <ProvIcon kind="lab" showLabel /> The step exists only to make the lab work, such as
+          setting up the simulated servers.
+        </li>
+      </ul>
+      <p>
+        The shape and the border style differ for each icon, so you do not need to tell the colours
+        apart.
+      </p>
+
+      <h2>Your progress</h2>
+      <p>
+        When the playground is ready, your progress will stay in your browser. See the privacy page
+        for details.
+      </p>
+
+      <h2>Source code</h2>
+      <p>
+        The project is open source. The code is on{' '}
+        <a href={siteConfig.repository} target="_blank" rel="noopener">
+          GitHub
+        </a>
+        .
+      </p>
+    </article>
+  );
+}

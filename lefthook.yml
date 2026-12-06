@@ -1,0 +1,15 @@
+pre-commit:
+  commands:
+    gitleaks:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks protect --staged --redact
+        else
+          echo "lefthook: gitleaks not installed, skipping the secret scan (CI still runs it)"
+        fi
+    prettier:
+      glob: '*.{ts,tsx,js,mjs,cjs,json,yaml,yml,md,mdx,css,html}'
+      run: pnpm exec prettier --check {staged_files}
+    eslint:
+      glob: '*.{ts,tsx,js,mjs,cjs}'
+      run: pnpm exec eslint {staged_files}

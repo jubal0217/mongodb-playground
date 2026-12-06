@@ -1,0 +1,159 @@
+# Doc map for MongoDB 9.0. Commands, file contents and values quoted here come from the MongoDB documentation, (c) MongoDB, Inc., licensed CC BY-NC-SA 3.0 US. See LICENSE-content.
+
+- id: rs-set-hostname
+  page: hostnamectl(1) manual page
+  url: https://man7.org/linux/man-pages/man1/hostnamectl.1.html
+  section: Set the VM's hostname
+  kind: extra
+  method:
+    command: sudo hostnamectl set-hostname mongodb0.example.net
+    kind: extra
+    source: hostnamectl(1)
+  notes: [lab-convenience-prompt-matches-member-name]
+  last_verified: 2026-12-06
+
+- id: rs-hostnames
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: hostnames
+  section: Deploy a Self-Managed Replica Set › Hostnames
+  kind: official
+  notes: [use-hostnames-not-ips-since-5-0]
+  last_verified: 2026-10-07
+
+- id: rs-connectivity
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: connectivity
+  section: Deploy a Self-Managed Replica Set › Connectivity
+  kind: official
+  last_verified: 2026-10-07
+
+- id: rs-name-resolution
+  page: hosts(5) manual page
+  url: https://man7.org/linux/man-pages/man5/hosts.5.html
+  section: Deploy a Self-Managed Replica Set › Connectivity › Name resolution
+  kind: extra
+  method:
+    command: "printf '<ip> <hostname> <label>\\n' | sudo tee -a /etc/hosts"
+    kind: extra
+    source: hosts(5)
+  notes: [step-official-lines-not-in-docs]
+  last_verified: 2026-12-06
+
+- id: rs-firewall
+  page: firewalld documentation
+  url: https://firewalld.org/documentation/
+  section: Deploy a Self-Managed Replica Set › Connectivity › Firewall
+  kind: extra
+  method:
+    command: sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+    kind: extra
+    source: firewalld
+  notes: [step-official-commands-not-in-docs, internal-zone-still-allows-ssh]
+  last_verified: 2026-12-06
+
+- id: rs-set-replsetname
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: start-each-member-of-the-replica-set-with-the-appropriate-options
+  section: 'Deploy a Self-Managed Replica Set › Step 1: Start each member of the replica set with the appropriate options'
+  kind: official
+  exact: |-
+    replication:
+       replSetName: "rs0"
+    net:
+       bindIp: localhost,<hostname(s)|ip address(es)>
+  method:
+    command: "sudo sed -i 's/^#replication:/replication:\\n   replSetName: \"rs0\"/' /etc/mongod.conf"
+    kind: extra
+    source: lab-authored
+  last_verified: 2026-10-07
+
+- id: rs-set-bindip
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: start-each-member-of-the-replica-set-with-the-appropriate-options
+  section: 'Deploy a Self-Managed Replica Set › Step 1: Start each member of the replica set with the appropriate options'
+  kind: official
+  method:
+    command: "sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf"
+    kind: extra
+    source: lab-authored
+  notes: [value-official-edit-not-in-docs]
+  last_verified: 2026-10-07
+
+- id: rs-restart-mongod
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: restart-mongodb
+  section: Run the MongoDB Service with systemd › Examples › Restart MongoDB
+  kind: official
+  method:
+    command: sudo systemctl restart mongod
+    kind: official
+    source: systemctl instead of mongod --config on a package install
+  last_verified: 2026-12-06
+
+- id: rs-test-connections
+  page: Troubleshoot Replica Sets
+  url: https://www.mongodb.com/docs/v9.0/tutorial/troubleshoot-replica-sets/
+  anchor: test-connections-between-all-members
+  section: Troubleshoot Replica Sets › Test Connections Between all Members
+  kind: official
+  method:
+    command: mongosh --host mongodb1.example.net --port 27017
+    kind: official
+    source: hostnames swapped in for m1/m2/m3
+  notes: [test-both-directions]
+  last_verified: 2026-10-07
+
+- id: rs-connect-mongosh
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: connect-mongosh-to-one-of-the-mongod-instances
+  section: 'Deploy a Self-Managed Replica Set › Step 2: Connect mongosh to one of the mongod instances'
+  kind: official
+  exact: |
+    mongosh
+  last_verified: 2026-10-07
+
+- id: rs-initiate
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: initiate-the-replica-set
+  section: 'Deploy a Self-Managed Replica Set › Step 3: Initiate the replica set'
+  kind: official
+  method:
+    command: 'rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })'
+    kind: official
+    source: the docs' rs.initiate() example joined onto one line
+  notes: [use-hostnames-not-ips-since-5-0]
+  last_verified: 2026-10-07
+
+- id: rs-view-config
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: view-the-replica-set-configuration
+  section: 'Deploy a Self-Managed Replica Set › Step 4: View the replica set configuration'
+  kind: official
+  exact: |
+    rs.conf()
+  last_verified: 2026-10-07
+
+- id: rs-ensure-primary
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: ensure-that-the-replica-set-has-a-primary
+  section: 'Deploy a Self-Managed Replica Set › Step 5: Ensure that the replica set has a primary'
+  kind: official
+  exact: |
+    rs.status()
+  last_verified: 2026-10-07
+
+- id: rs-no-access-control
+  page: Lab only
+  section: Lab only › No access control
+  kind: lab
+  notes: [tutorial-runs-without-access-control, module-5-turns-it-on]
+  last_verified: 2026-12-06
