@@ -1,0 +1,60 @@
+# mongodb-playground
+
+An unofficial practice lab for MongoDB Community 9.0. You work through the install and deploy steps from the MongoDB documentation in a simulated terminal on simulated RHEL 9.8 servers, so you can make mistakes without a real machine. Every step links to the documentation page it comes from.
+
+<!-- vale off -->
+
+> mongodb-playground is an independent, unofficial community project. It is not produced, sponsored or endorsed by MongoDB, Inc., and is not affiliated with it. MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc. Commands, file contents and config values are copied or adapted from the MongoDB documentation, (c) MongoDB, Inc. 2008-2025, used under CC BY-NC-SA 3.0 US. Adapted blocks say what changed. Each step links to its source page.
+>
+> Red Hat and Red Hat Enterprise Linux are trademarks of Red Hat, LLC in the United States and other countries. mongodb-playground has no affiliation with Red Hat; the names are used only to say which operating system the lab simulates.
+
+<!-- vale on -->
+
+## Status
+
+Early. The repository holds the project skeleton only: tooling, checks, documents and CI. The playground and the lessons come later.
+
+## Run it
+
+You need Node 24 (the version is in `.nvmrc`) and pnpm 10.28.0.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Other scripts, all run from the repository root:
+
+| Script                   | What it does                                           |
+| ------------------------ | ------------------------------------------------------ |
+| `pnpm dev`               | Starts the development server                          |
+| `pnpm build`             | Builds the static site                                 |
+| `pnpm lint`              | Runs ESLint                                            |
+| `pnpm format`            | Checks formatting with Prettier                        |
+| `pnpm typecheck`         | Runs the TypeScript compiler without emitting files    |
+| `pnpm test`              | Runs the unit tests                                    |
+| `pnpm docs-check`        | Checks that every doc map link and anchor still exists |
+| `pnpm check-attribution` | Checks commit messages and PR text for AI attribution  |
+
+## Repository layout
+
+| Path        | Contents                                         |
+| ----------- | ------------------------------------------------ |
+| `apps/web/` | The Next.js site, exported as static files       |
+| `packages/` | The simulator engine and the lab scenarios       |
+| `content/`  | The doc map and the lessons                      |
+| `tools/`    | The docs check and the attribution check         |
+| `docs/`     | Decision records and project documents           |
+| `.github/`  | CI workflows, issue and PR templates, CODEOWNERS |
+
+## How progress is stored
+
+Your progress and lab state stay in your browser. There are no accounts and nothing is sent to a server. Clearing the site's data or using a private window removes it. A Progress page will let you export that to a file and import it on another device.
+
+## Licenses
+
+Code is under the MIT License (see `LICENSE`). The files in `content/docmap/` and `content/en/` are under CC BY-NC-SA 3.0 US (see `LICENSE-content`).
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems as described in [SECURITY.md](SECURITY.md).

@@ -1,0 +1,25 @@
+Content license
+
+The files in content/docmap/ and content/en/ are licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 United States license (CC BY-NC-SA 3.0 US):
+
+https://creativecommons.org/licenses/by-nc-sa/3.0/us/
+
+These files quote and adapt the MongoDB documentation, (c) MongoDB, Inc. 2008-2025, which MongoDB publishes under the same license. The full legal code is at the link above and is not repeated here.
+
+What the license lets you do
+
+You may copy, share and adapt this content, as long as you:
+
+1. Give credit. Name "mongodb-playground contributors" as the source of this content, and name MongoDB, Inc. as the author of the documentation it quotes and adapts. Link to the license and to the page of the MongoDB documentation that each block comes from.
+2. Keep it non-commercial. You may not use the content for commercial purposes.
+3. Share alike. If you change or build on the content, you must release your version under this same license (or a compatible one).
+
+How adapted content is marked
+
+Commands, file contents and config values are copied from the MongoDB documentation exactly. Where a block was changed, it says what changed. Each step links to its source page.
+
+Scope
+
+This license applies only to content/docmap/ and content/en/. All other files in this repository, including the code that displays the content, are under the MIT License in the LICENSE file.
+
+mongodb-playground is an independent, unofficial community project. It is not produced, sponsored or endorsed by MongoDB, Inc. MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc.
