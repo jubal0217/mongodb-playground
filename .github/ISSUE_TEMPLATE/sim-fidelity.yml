@@ -1,0 +1,39 @@
+name: Sim fidelity
+description: The real command prints X, the sim prints Y.
+labels: [fidelity]
+body:
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you typed in the lab.
+    validations:
+      required: true
+  - type: textarea
+    id: real
+    attributes:
+      label: What the real command prints
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: sim
+    attributes:
+      label: What the sim prints
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Proof
+      description: A link to the tool's documentation or source, a quote from Red Hat's published image data, or output from a machine you own. Say which version.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: The output contains no real hostnames, IP addresses or usernames.
+          required: true

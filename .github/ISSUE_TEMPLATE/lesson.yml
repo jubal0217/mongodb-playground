@@ -1,0 +1,23 @@
+name: Lesson or content
+description: Propose or fix a lesson, a quiz or a doc map entry.
+labels: [content]
+body:
+  - type: input
+    id: module
+    attributes:
+      label: Module and lesson
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change or be added
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: The MongoDB docs page, or another named source, for anything a learner types.
+    validations:
+      required: true

@@ -1,0 +1,33 @@
+name: Docs change
+description: The MongoDB docs page changed. Here is the new text.
+labels: [docmap]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Docs page URL
+    validations:
+      required: true
+  - type: input
+    id: anchor
+    attributes:
+      label: Section or anchor
+  - type: textarea
+    id: old
+    attributes:
+      label: Text in the lab now
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: new
+    attributes:
+      label: New text on the docs page
+      description: Copy it exactly.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: verified
+    attributes:
+      label: Date you checked the page
