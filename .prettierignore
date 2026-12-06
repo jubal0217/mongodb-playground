@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+node_modules/
+.next/
+out/
+dist/
+coverage/
+playwright-report/
+test-results/
+content/upstream/
+.vale/styles/
+handoff.md
+apps/web/next-env.d.ts
