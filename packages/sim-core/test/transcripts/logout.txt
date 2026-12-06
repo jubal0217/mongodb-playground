@@ -1,0 +1,11 @@
+#playground: one-server
+# exit ends the SSH session: bash prints logout, then OpenSSH reports the closed connection.
+[cloud-user@mongodb0 ~]$ echo bye; exit; echo never
+bye
+logout
+Connection to 10.0.0.10 closed.
+you@laptop:~$ ls
+(the lab doesn't simulate your laptop's own tools; ssh to a server first)
+you@laptop:~$ exit
+(this is your laptop, outside the lab; there's no server session to close)
+you@laptop:~$
