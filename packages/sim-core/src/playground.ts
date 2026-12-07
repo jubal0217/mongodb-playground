@@ -1,4 +1,4 @@
-import { BASE_DIRS, BASE_FILES, LOGIN_USER } from './image';
+import { BASE_DIRS, BASE_FILES, FILE_MODES, LOGIN_USER } from './image';
 
 /** Bumped whenever a saved playground can no longer be read as is. */
 export const SCHEMA_VERSION = 1;
@@ -24,6 +24,8 @@ export interface Fs {
 /** One bash login: who is logged in, where they are, and what bash remembers. */
 export interface ShellState {
   user: string;
+  /** A login shell says "logout" when it exits; any other interactive shell says "exit". */
+  login: boolean;
   home: string;
   cwd: string;
   oldCwd: string;
@@ -37,7 +39,10 @@ export interface ShellState {
 export interface Host {
   hostname: string;
   fs: Fs;
+  /** The shell the learner types into. */
   shell: ShellState;
+  /** Shells waiting underneath it, innermost last: `sudo -i` puts the login shell here. */
+  outer: ShellState[];
 }
 
 export interface Server extends Host {
@@ -77,12 +82,19 @@ export interface PlaygroundSpec {
   seed?: number;
 }
 
-function shell(user: string, home: string, path: string): ShellState {
+export function makeShell(
+  user: string,
+  home: string,
+  path: string,
+  login = true,
+  cwd = home,
+): ShellState {
   return {
     user,
+    login,
     home,
-    cwd: home,
-    oldCwd: home,
+    cwd,
+    oldCwd: cwd,
     vars: { HOME: home, USER: user, LOGNAME: user, SHELL: '/bin/bash', PATH: path },
     status: 0,
     history: [],
@@ -93,7 +105,7 @@ function baseFs(): Fs {
   const fs: Fs = { files: {}, dirs: {} };
   for (const [path, mode] of BASE_DIRS) fs.dirs[path] = { owner: 'root', group: 'root', mode };
   for (const [path, content] of Object.entries(BASE_FILES)) {
-    fs.files[path] = { content, owner: 'root', group: 'root', mode: 0o644 };
+    fs.files[path] = { content, owner: 'root', group: 'root', mode: FILE_MODES[path] ?? 0o644 };
   }
   const home = `/home/${LOGIN_USER}`;
   fs.dirs[home] = { owner: LOGIN_USER, group: LOGIN_USER, mode: 0o700 };
@@ -122,14 +134,16 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
           '/home/you': { owner: 'you', group: 'you', mode: 0o755 },
         },
       },
-      shell: shell('you', '/home/you', '/usr/bin:/bin'),
+      shell: makeShell('you', '/home/you', '/usr/bin:/bin'),
+      outer: [],
     },
     servers: spec.servers.map((s) => ({
       name: s.name,
       ip: s.ip,
       hostname: s.hostname ?? 'localhost.localdomain',
       fs: baseFs(),
-      shell: shell(LOGIN_USER, home, path),
+      shell: makeShell(LOGIN_USER, home, path),
+      outer: [],
     })),
   };
 }

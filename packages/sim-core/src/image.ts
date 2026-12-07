@@ -32,20 +32,125 @@ export const DEFAULT_HOSTS = `127.0.0.1   localhost localhost.localdomain localh
 ::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
 `;
 
+/**
+ * /etc/passwd: the UBI 9.8 file, then the users the cloud image's extra packages add, then
+ * cloud-init's login user. The dynamic IDs (polkitd to chrony) depend on install order, so they
+ * are illustrative.
+ */
+export const PASSWD = `root:x:0:0:root:/root:/bin/bash
+bin:x:1:1:bin:/bin:/sbin/nologin
+daemon:x:2:2:daemon:/sbin:/sbin/nologin
+adm:x:3:4:adm:/var/adm:/sbin/nologin
+lp:x:4:7:lp:/var/spool/lpd:/sbin/nologin
+sync:x:5:0:sync:/sbin:/bin/sync
+shutdown:x:6:0:shutdown:/sbin:/sbin/shutdown
+halt:x:7:0:halt:/sbin:/sbin/halt
+mail:x:8:12:mail:/var/spool/mail:/sbin/nologin
+operator:x:11:0:operator:/root:/sbin/nologin
+games:x:12:100:games:/usr/games:/sbin/nologin
+ftp:x:14:50:FTP User:/var/ftp:/sbin/nologin
+nobody:x:65534:65534:Kernel Overflow User:/:/sbin/nologin
+tss:x:59:59:Account used for TPM access:/:/usr/sbin/nologin
+systemd-coredump:x:999:999:systemd Core Dumper:/:/sbin/nologin
+dbus:x:81:81:System Message Bus:/:/usr/sbin/nologin
+polkitd:x:998:998:User for polkitd:/:/sbin/nologin
+setroubleshoot:x:997:997:SELinux troubleshoot server:/var/lib/setroubleshoot:/usr/sbin/nologin
+rpc:x:32:32:Rpcbind Daemon:/var/lib/rpcbind:/sbin/nologin
+sssd:x:996:996:User for sssd:/:/sbin/nologin
+rpcuser:x:29:29:RPC Service User:/var/lib/nfs:/sbin/nologin
+sshd:x:74:74:Privilege-separated SSH:/usr/share/empty.sshd:/usr/sbin/nologin
+chrony:x:995:995:chrony system user:/var/lib/chrony:/sbin/nologin
+cloud-user:x:1000:1000:Cloud User:/home/cloud-user:/bin/bash
+`;
+
+/** /etc/group, built the same way. cloud-init adds cloud-user to adm and systemd-journal. */
+export const GROUP = `root:x:0:
+bin:x:1:
+daemon:x:2:
+sys:x:3:
+adm:x:4:cloud-user
+tty:x:5:
+disk:x:6:
+lp:x:7:
+mem:x:8:
+kmem:x:9:
+wheel:x:10:
+cdrom:x:11:
+mail:x:12:
+man:x:15:
+dialout:x:18:
+floppy:x:19:
+games:x:20:
+tape:x:33:
+video:x:39:
+ftp:x:50:
+lock:x:54:
+audio:x:63:
+users:x:100:
+nobody:x:65534:
+tss:x:59:
+utmp:x:22:
+utempter:x:35:
+input:x:104:
+kvm:x:36:
+render:x:105:
+sgx:x:106:
+systemd-journal:x:190:cloud-user
+systemd-coredump:x:999:
+dbus:x:81:
+polkitd:x:998:
+ssh_keys:x:101:
+setroubleshoot:x:997:
+rpc:x:32:
+sssd:x:996:
+rpcuser:x:29:
+sshd:x:74:
+chrony:x:995:
+cloud-user:x:1000:
+`;
+
+/**
+ * cloud-init's write_sudo_rules: a header, a blank line, then the rule from RHEL's cloud.cfg.
+ * The version and date in the header are illustrative.
+ */
+export const CLOUD_INIT_SUDOERS = `# Created by cloud-init v. 24.4 on Sun, 06 Dec 2026 09:58:41 +0000
+
+# User rules for ${LOGIN_USER}
+${LOGIN_USER} ALL=(ALL) NOPASSWD:ALL
+`;
+
+/** Files every server starts with: content, and mode when it isn't 644. All belong to root. */
 export const BASE_FILES: Record<string, string> = {
   '/etc/os-release': OS_RELEASE,
   '/etc/redhat-release': 'Red Hat Enterprise Linux release 9.8 (Plow)\n',
   '/etc/hosts': DEFAULT_HOSTS,
+  '/etc/passwd': PASSWD,
+  '/etc/group': GROUP,
+  '/etc/sudoers.d/90-cloud-init-users': CLOUD_INIT_SUDOERS,
 };
+export const FILE_MODES: Record<string, number> = {
+  '/etc/sudoers.d/90-cloud-init-users': 0o440,
+};
+
+/**
+ * RHEL 9's /etc/pam.d/postlogin runs pam_umask with USERGROUPS_ENAB yes and UMASK 022 from
+ * /etc/login.defs: a user whose primary group has their own name gets 002, root gets 022.
+ */
+export const umaskFor = (user: string): number => (user === 'root' ? 0o022 : 0o002);
+
+/** `id` on SELinux in enforcing mode, for a user who logged in over SSH. */
+export const SELINUX_CONTEXT = 'unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023';
 
 /** Directories every server starts with, and their modes. */
 export const BASE_DIRS: [string, number][] = [
   ['/', 0o555],
   ['/etc', 0o755],
+  ['/etc/sudoers.d', 0o750],
   ['/etc/yum.repos.d', 0o755],
   ['/etc/systemd', 0o755],
   ['/etc/systemd/system', 0o755],
   ['/home', 0o755],
+  ['/root', 0o550],
   ['/run', 0o755],
   ['/tmp', 0o1777],
   ['/usr', 0o755],
@@ -97,11 +202,11 @@ export const NOT_INSTALLED: Record<string, string> = {
  */
 export const ON_IMAGE = new Set(
   (
-    'alias awk chmod chown chronyc cp crontab curl cut date df dmesg dnf du env file find free ' +
-    'getenforce getent getsebool grep head hostname hostnamectl id ip journalctl kill killall ' +
+    'alias awk bash chmod chown chronyc cp crontab curl cut date df dmesg dnf du env file find free ' +
+    'getenforce getent getsebool grep head hostname hostnamectl ip journalctl kill killall ' +
     'less ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
     'pgrep pidof ping pkill ps python3 renice restorecon rm rpm rsync scp sed semanage sestatus ' +
-    'setsebool source ss ssh stat subscription-manager sysctl systemctl tail tar tcpdump ' +
+    'setsebool sh source ss ssh stat subscription-manager sysctl systemctl tail tar tcpdump ' +
     'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi visudo ' +
     'w watch wc which who xargs yum'
   ).split(' '),

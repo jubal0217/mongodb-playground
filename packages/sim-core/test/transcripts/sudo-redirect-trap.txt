@@ -1,0 +1,16 @@
+#playground: one-server
+# The failure case from the plan: sudo in front of echo doesn't help a redirect, because the shell
+# opens the file as cloud-user before sudo starts. sudo tee opens it as root.
+[cloud-user@mongodb0 ~]$ sudo echo "10.0.0.11 mongodb1.example.net mongodb1" >> /etc/hosts
+-bash: /etc/hosts: Permission denied
+#note: sudo runs echo as root, but your shell opens /etc/hosts as cloud-user before sudo starts
+[cloud-user@mongodb0 ~]$ echo "10.0.0.11 mongodb1.example.net mongodb1" | sudo tee -a /etc/hosts
+10.0.0.11 mongodb1.example.net mongodb1
+[cloud-user@mongodb0 ~]$ sudo printf '%s\n' "10.0.0.12 mongodb2" > /etc/hosts
+-bash: /etc/hosts: Permission denied
+#note: ... | sudo tee /etc/hosts
+[cloud-user@mongodb0 ~]$ cat /etc/hosts
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+10.0.0.11 mongodb1.example.net mongodb1
+[cloud-user@mongodb0 ~]$

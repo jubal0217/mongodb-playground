@@ -1,0 +1,66 @@
+#playground: one-server
+# Root shells. sudo -i and su - start a login shell in root's home (exit prints "logout");
+# sudo -s and su keep the directory and start a non-login shell ("exit", and errors say bash:).
+# PATH comes from sudo's secure_path, /etc/profile and root's ~/.bashrc.
+[cloud-user@mongodb0 ~]$ sudo -i
+[root@mongodb0 ~]# pwd; whoami
+/root
+root
+[root@mongodb0 ~]# echo $PATH
+/root/.local/bin:/root/bin:/usr/local/sbin:/sbin:/bin:/usr/sbin:/usr/bin
+[root@mongodb0 ~]# echo "10.0.0.11 mongodb1" >> /etc/hosts
+[root@mongodb0 ~]# cd /etc/sudoers.d
+[root@mongodb0 sudoers.d]# history
+    1  pwd; whoami
+    2  echo $PATH
+    3  echo "10.0.0.11 mongodb1" >> /etc/hosts
+    4  cd /etc/sudoers.d
+    5  history
+[root@mongodb0 sudoers.d]# exit 3
+logout
+[cloud-user@mongodb0 ~]$ echo $?; cat /etc/hosts
+3
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+10.0.0.11 mongodb1
+[cloud-user@mongodb0 ~]$ sudo -s
+[root@mongodb0 cloud-user]# pwd; echo $HOME
+/home/cloud-user
+/root
+[root@mongodb0 cloud-user]# logout
+bash: logout: not login shell: use `exit'
+[root@mongodb0 cloud-user]# exit
+exit
+[cloud-user@mongodb0 ~]$ sudo su -
+[root@mongodb0 ~]# echo $PATH
+/root/.local/bin:/root/bin:/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+[root@mongodb0 ~]# su - cloud-user
+[cloud-user@mongodb0 ~]$ whoami
+cloud-user
+[cloud-user@mongodb0 ~]$ exit
+logout
+[root@mongodb0 ~]# exit
+logout
+[cloud-user@mongodb0 ~]$ sudo su bin
+This account is currently not available.
+[cloud-user@mongodb0 ~]$ sudo su - mongod
+su: user mongod does not exist or the user entry does not contain all the required fields
+[cloud-user@mongodb0 ~]$ sudo -i -s
+sudo: you may not specify both the -i and -s options
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user]
+            [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user]
+            [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] file ...
+[cloud-user@mongodb0 ~]$ sudo -i pwd
+/root
+[cloud-user@mongodb0 ~]$ su -
+(su asks for root's password, and this cloud image sets none. Use sudo -i, or sudo su -.)
+[cloud-user@mongodb0 ~]$ exit
+logout
+Connection to 10.0.0.10 closed.
+you@laptop:~$

@@ -54,6 +54,14 @@ const piece = fc.oneof(
     '%s',
     '%d',
     '\\n',
+    'sudo -i',
+    'sudo -s',
+    'su -',
+    'sudo -u',
+    'whoami',
+    'id',
+    'groups',
+    '/root',
   ),
   fc.string({ maxLength: 4 }),
 );
@@ -70,7 +78,36 @@ function run(playground: Playground, lines: string[]) {
   return { playground, outputs };
 }
 
+// The same shapes without any way to spell sudo or su: no letter s, and no backslash for escapes.
+const noRoot = fc
+  .array(
+    fc.oneof(
+      fc.constantFrom(' ', "'", '"', '$', '|', ';', '>', '>>', '<', '\n', '~', '-', '2>&1'),
+      fc.constantFrom('echo', 'printf', 'cat', 'tee', 'tee -a', 'cd', 'exit', 'id', 'whoami'),
+      fc.constantFrom('/etc/hosts', '/etc/passwd', '/root', '/root/x', '/', '/tmp/x', '/x', '%d'),
+      fc.stringMatching(/^[^s\\]{0,4}$/),
+    ),
+    { maxLength: 12 },
+  )
+  .map((a) => a.join(''));
+
 describe('engine properties', () => {
+  it("never lets cloud-user change root's files without sudo", () => {
+    fc.assert(
+      fc.property(fc.array(noRoot, { maxLength: 8 }), (lines) => {
+        const before = start().servers[0]!.fs;
+        const after = run(start(), lines).playground.servers[0]!.fs;
+        for (const [path, f] of Object.entries(before.files)) {
+          if (f.owner === 'root') expect(after.files[path], path).toEqual(f);
+        }
+        for (const path of Object.keys(after.files)) {
+          if (!before.files[path]) expect(path).toMatch(/^\/(home\/cloud-user|tmp)\//);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
   it('never throws, whatever is typed', () => {
     fc.assert(
       fc.property(session, (lines) => void run(start(), lines)),

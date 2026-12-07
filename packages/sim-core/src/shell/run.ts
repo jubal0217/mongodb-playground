@@ -1,6 +1,6 @@
 import { dispatch } from '../commands';
 import { readFile, resolvePath, writeFile } from '../fs';
-import type { Host, Playground } from '../playground';
+import type { Host, Playground, ShellState } from '../playground';
 import type { AndOr, Command, Pipeline, Script, Word } from './parse';
 import { parse } from './parse';
 
@@ -51,10 +51,14 @@ export interface Io {
   err: Sink;
 }
 
-/** Set by `exit`. Only the top level logs out; a pipe stage or `$(...)` just stops. */
+/**
+ * Set by `exit`, or by a command that starts a new interactive shell (`sudo -i`). Only the top
+ * level acts on them; in a pipe stage or `$(...)` they just stop the rest.
+ */
 export interface Ctl {
   exit: boolean;
   code: number;
+  enter?: ShellState;
 }
 
 /** What a command gets to work with. */
@@ -62,8 +66,8 @@ export interface Call {
   s: Session;
   argv: string[];
   stdin: string;
-  /** Running under sudo. */
-  root: boolean;
+  /** Who the command runs as: the shell's user, or another one under sudo. */
+  user: string;
   ctl: Ctl;
   out: Sink;
   err: Sink;
@@ -75,11 +79,14 @@ export type Cmd = (c: Call) => number;
 
 const MAX_DEPTH = 8;
 
+/** The shell's `$0`, which starts its error messages: `-bash` for a login shell, else `bash`. */
+export const bash = (s: Session): string => (s.host.shell.login ? '-bash' : 'bash');
+
 export function runScript(s: Session, script: Script, io: Io, ctl: Ctl): number {
   let status = s.host.shell.status;
   for (const node of script) {
     status = runAndOr(s, node, io, ctl);
-    if (ctl.exit) break;
+    if (ctl.exit || ctl.enter) break;
   }
   return status;
 }
@@ -87,7 +94,7 @@ export function runScript(s: Session, script: Script, io: Io, ctl: Ctl): number 
 function runAndOr(s: Session, node: AndOr, io: Io, ctl: Ctl): number {
   let status = runPipeline(s, node.first, io, ctl);
   for (const { op, pipeline } of node.rest) {
-    if (ctl.exit) break;
+    if (ctl.exit || ctl.enter) break;
     if ((op === '&&') === (status === 0)) status = runPipeline(s, pipeline, io, ctl);
   }
   return status;
@@ -132,6 +139,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
     [1, io.out],
     [2, io.err],
   ]);
+  const user = s.host.shell.user;
   for (const r of cmd.redirects) {
     const target = expandString(s, r.target, io);
     if (r.op === '<<') {
@@ -141,7 +149,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
     if (r.op === '>&') {
       const src = fds.get(Number(target));
       if (!/^\d+$/.test(target) || !src) {
-        io.err(`-bash: ${target}: Bad file descriptor\n`);
+        io.err(`${bash(s)}: ${target}: Bad file descriptor\n`);
         return 1;
       }
       fds.set(r.fd, src);
@@ -149,21 +157,22 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
     }
     const path = resolvePath(s.host, target);
     if (r.op === '<') {
-      const f = readFile(s.host, path);
+      const f = readFile(s.host, path, user);
       if ('error' in f) {
-        io.err(`-bash: ${target}: ${f.error}\n`);
+        io.err(`${bash(s)}: ${target}: ${f.error}\n`);
         return 1;
       }
       stdin = f.content;
       continue;
     }
-    // The shell opens the file before the command runs, as the logged-in user.
-    const e = writeFile(s.host, path, '', r.op === '>>');
+    // The shell opens the file before the command runs, as the shell's own user.
+    const e = writeFile(s.host, path, '', r.op === '>>', user);
     if (e) {
-      io.err(`-bash: ${target}: ${e}\n`);
+      io.err(`${bash(s)}: ${target}: ${e}\n`);
+      if (e === 'Permission denied') redirectNote(s, argv, target, r.op === '>>');
       return 1;
     }
-    fds.set(r.fd, (t) => void writeFile(s.host, path, t, true));
+    fds.set(r.fd, (t) => void writeFile(s.host, path, t, true, user));
   }
 
   if (!argv.length) {
@@ -175,7 +184,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
       s,
       argv,
       stdin,
-      root: false,
+      user,
       ctl,
       out: fds.get(1)!,
       err: fds.get(2)!,
@@ -186,13 +195,26 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
   );
 }
 
+/** The classic trap: `sudo echo x > /etc/file` runs echo as root, but the redirect is the shell's. */
+function redirectNote(s: Session, argv: string[], target: string, append: boolean): void {
+  const user = s.host.shell.user;
+  const fix = `pipe into sudo tee instead: ... | sudo tee ${append ? '-a ' : ''}${target}`;
+  s.notes.push({
+    kind: 'mistake',
+    text:
+      argv[0] === 'sudo'
+        ? `sudo runs ${argv[1] ?? 'the command'} as root, but your shell opens ${target} as ${user} before sudo starts. To write it as root, ${fix}`
+        : `${user} can't write to ${target}. To write it as root, ${fix}`,
+  });
+}
+
 function varValue(s: Session, name: string): string {
   const sh = s.host.shell;
   switch (name) {
     case '?':
       return String(sh.status);
     case '0':
-      return '-bash';
+      return bash(s);
     case '#':
       return '0';
     case 'PWD':
@@ -211,7 +233,7 @@ function substitute(s: Session, src: string, io: Io): string {
   const r = parse(src);
   if (r.kind === 'error')
     io.err(
-      `-bash: command substitution: line 1: syntax error near unexpected token \`${r.token}'\n`,
+      `${bash(s)}: command substitution: line 1: syntax error near unexpected token \`${r.token}'\n`,
     );
   if (r.kind !== 'ok') return '';
   let buf = '';
