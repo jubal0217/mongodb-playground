@@ -1,0 +1,60 @@
+#playground: one-server
+# sudo 1.9.5p2 (RHEL 9). cloud-user's rule is cloud-init's NOPASSWD:ALL, so there is no password
+# prompt. The usage text is from sudo's source, wrapped the way its lbuf code wraps at 80 columns.
+[cloud-user@mongodb0 ~]$ sudo whoami
+root
+[cloud-user@mongodb0 ~]$ sudo id
+uid=0(root) gid=0(root) groups=0(root) context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+[cloud-user@mongodb0 ~]$ sudo -u cloud-user whoami; sudo --user=root whoami
+cloud-user
+root
+[cloud-user@mongodb0 ~]$ sudo cat /etc/sudoers.d/90-cloud-init-users
+# Created by cloud-init v. 24.4 on Sun, 06 Dec 2026 09:58:41 +0000
+
+# User rules for cloud-user
+cloud-user ALL=(ALL) NOPASSWD:ALL
+[cloud-user@mongodb0 ~]$ echo 10.0.0.11 mongodb1 | sudo tee -a /etc/hosts > /dev/null
+[cloud-user@mongodb0 ~]$ cat /etc/hosts
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+10.0.0.11 mongodb1
+[cloud-user@mongodb0 ~]$ sudo -u mongod whoami
+sudo: unknown user: mongod
+sudo: unable to initialize policy plugin
+[cloud-user@mongodb0 ~]$ sudo cd /root
+sudo: cd: command not found
+[cloud-user@mongodb0 ~]$ sudo
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user]
+            [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user]
+            [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] file ...
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ sudo -u
+sudo: option requires an argument -- 'u'
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user]
+            [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user]
+            [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] file ...
+[cloud-user@mongodb0 ~]$ sudo --version-please
+sudo: unrecognized option '--version-please'
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user]
+            [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user]
+            [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-D directory] [-g group]
+            [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] file ...
+[cloud-user@mongodb0 ~]$

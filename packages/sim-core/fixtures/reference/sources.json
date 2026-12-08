@@ -1,0 +1,28 @@
+{
+  "ubi-9.8": {
+    "what": "Files from Red Hat's UBI 9.8 base image, copied unchanged (the login.defs file is cut to the three lines the sim uses).",
+    "image": "registry.access.redhat.com/ubi9/ubi:9.8",
+    "manifest": "sha256:e43cb585942232ae19e9f351f01fa543038f289a4479ab4e3166eff7fc3ad0d8",
+    "layer": "sha256:6077255e68adcea49ebbbfa130c77a0d3832fc6ec97963618e963168ec1f79a4",
+    "retrieved": "2026-12-06",
+    "files": {
+      "etc-passwd": {
+        "path": "/etc/passwd",
+        "sha256": "8c8e832749374e61df253f0e533412eb673ff07c855cb5d9e2b6fd9d4decee5c"
+      },
+      "etc-group": {
+        "path": "/etc/group",
+        "sha256": "963f770d2d9c0d124ba826e40db9e495d39caa3ab3c67fade9a7cc74788f6e53"
+      },
+      "etc-pam.d-postlogin": {
+        "path": "/etc/pam.d/postlogin",
+        "sha256": "3b565d5426d2dbb52dd605d009c151b0b35c4411d37241049b26cb60f4b36add"
+      },
+      "etc-login.defs.excerpt": {
+        "path": "/etc/login.defs",
+        "sha256": "b8caab091c2b4a4b8194a438ff5df718d3c469362ac92a1901dc308eeac5a91e"
+      }
+    },
+    "modes": { "/root": "0550", "/home": "0755", "/tmp": "1777" }
+  }
+}

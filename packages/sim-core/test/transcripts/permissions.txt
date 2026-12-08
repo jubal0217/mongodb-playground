@@ -1,0 +1,52 @@
+#playground: one-server
+# Users and file permissions on a fresh server. cloud-user is uid 1000, in adm and systemd-journal
+# (cloud-init's RHEL defaults). Modes from the UBI 9.8 image and cloud-init: / 555, /root 550,
+# /etc/sudoers.d 750 and its file 440. coreutils quotes names with ‘ ’ in a UTF-8 locale.
+[cloud-user@mongodb0 ~]$ whoami
+cloud-user
+[cloud-user@mongodb0 ~]$ id
+uid=1000(cloud-user) gid=1000(cloud-user) groups=1000(cloud-user),4(adm),190(systemd-journal) context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+[cloud-user@mongodb0 ~]$ groups
+cloud-user adm systemd-journal
+[cloud-user@mongodb0 ~]$ id -un; id -G; id -Gn root
+cloud-user
+1000 4 190
+root
+[cloud-user@mongodb0 ~]$ id cloud-user
+uid=1000(cloud-user) gid=1000(cloud-user) groups=1000(cloud-user),4(adm),190(systemd-journal)
+[cloud-user@mongodb0 ~]$ id mongod
+id: ‘mongod’: no such user
+[cloud-user@mongodb0 ~]$ id -n
+id: cannot print only names or real IDs in default format
+[cloud-user@mongodb0 ~]$ whoami root
+whoami: extra operand ‘root’
+Try 'whoami --help' for more information.
+[cloud-user@mongodb0 ~]$ echo 10.0.0.11 mongodb1 >> /etc/hosts
+-bash: /etc/hosts: Permission denied
+#note: cloud-user can't write to /etc/hosts
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ echo 10.0.0.11 mongodb1 | tee -a /etc/hosts
+tee: /etc/hosts: Permission denied
+10.0.0.11 mongodb1
+#note: Put sudo before tee: ... | sudo tee -a /etc/hosts
+[cloud-user@mongodb0 ~]$ echo x > /x
+-bash: /x: Permission denied
+#note: cloud-user can't write to /x
+[cloud-user@mongodb0 ~]$ cat /etc/sudoers.d/90-cloud-init-users
+cat: /etc/sudoers.d/90-cloud-init-users: Permission denied
+#note: Read it as root: sudo cat /etc/sudoers.d/90-cloud-init-users
+[cloud-user@mongodb0 ~]$ cd /etc/sudoers.d
+-bash: cd: /etc/sudoers.d: Permission denied
+[cloud-user@mongodb0 ~]$ cd /root
+-bash: cd: /root: Permission denied
+[cloud-user@mongodb0 ~]$ cat < /etc/sudoers.d/90-cloud-init-users
+-bash: /etc/sudoers.d/90-cloud-init-users: Permission denied
+[cloud-user@mongodb0 ~]$ echo notes > ~/notes.txt; cat notes.txt
+notes
+[cloud-user@mongodb0 ~]$ echo scratch > /tmp/t; cat /tmp/t
+scratch
+[cloud-user@mongodb0 ~]$ cat /etc/hosts
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+[cloud-user@mongodb0 ~]$

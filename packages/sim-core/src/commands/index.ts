@@ -1,7 +1,10 @@
 import { NOT_INSTALLED, ON_IMAGE } from '../image';
 import type { Call, Cmd } from '../shell/run';
+import { bash } from '../shell/run';
 import { BUILTINS, echo, falseCmd, printf, pwd, trueCmd } from './builtins';
 import { cat, clear, tee } from './files';
+import { groupsCmd, id, whoami } from './ids';
+import { su, sudo } from './sudo';
 
 /** Programs on the lab servers, looked up after the builtins. sudo sees only these. */
 const PROGRAMS = new Map<string, Cmd>([
@@ -9,22 +12,16 @@ const PROGRAMS = new Map<string, Cmd>([
   ['clear', clear],
   ['echo', echo],
   ['false', falseCmd],
+  ['groups', groupsCmd],
+  ['id', id],
   ['printf', printf],
   ['pwd', pwd],
-  ['sudo', (c) => sudo(c)],
+  ['su', su],
+  ['sudo', (c) => sudo(c, dispatch)],
   ['tee', tee],
   ['true', trueCmd],
+  ['whoami', whoami],
 ]);
-
-/** cloud-user has passwordless sudo (cloud-init's default), so there is no password prompt. */
-function sudo(c: Call): number {
-  const argv = c.argv.slice(1);
-  if (!argv.length) {
-    c.info('(sudo needs a command after it, as in the docs: sudo systemctl start mongod)');
-    return 1;
-  }
-  return dispatch({ ...c, argv, root: true }, 'sudo');
-}
 
 /** Finds and runs `argv[0]`: a builtin, then a program, then the real error for a missing one. */
 export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
@@ -35,9 +32,9 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
   const prog = PROGRAMS.get(name);
   if (prog) return prog(c);
 
-  const prefix = from === 'sudo' ? 'sudo: ' : '-bash: ';
+  const prefix = from === 'sudo' ? 'sudo: ' : `${bash(c.s)}: `;
   if (name.includes('/') && from === 'shell') {
-    c.err(`-bash: ${name}: No such file or directory\n`);
+    c.err(`${bash(c.s)}: ${name}: No such file or directory\n`);
     return 127;
   }
   if (ON_IMAGE.has(name)) {

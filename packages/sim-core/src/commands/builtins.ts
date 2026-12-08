@@ -1,5 +1,6 @@
-import { isDir, isFile, resolvePath } from '../fs';
+import { enterDir, resolvePath } from '../fs';
 import type { Cmd } from '../shell/run';
+import { bash } from '../shell/run';
 
 /** Backslash escapes as `echo -e` and printf read them. `stop` is set by `\c`. */
 export function unescape(s: string, printf = false): { text: string; stop: boolean } {
@@ -73,7 +74,7 @@ export const printf: Cmd = (c) => {
   if (args[0] === '--') args.shift();
   const fmt = args.shift();
   if (fmt === undefined) {
-    c.err('-bash: printf: usage: printf [-v var] format [arguments]\n');
+    c.err(`${bash(c.s)}: printf: usage: printf [-v var] format [arguments]\n`);
     return 2;
   }
   let out = '';
@@ -98,8 +99,8 @@ export const printf: Cmd = (c) => {
         c.out(out);
         c.err(
           bad
-            ? `-bash: printf: \`${bad}': invalid format character\n`
-            : "-bash: printf: `%': missing format character\n",
+            ? `${bash(c.s)}: printf: \`${bad}': invalid format character\n`
+            : `${bash(c.s)}: printf: \`%': missing format character\n`,
         );
         return 1;
       }
@@ -129,7 +130,7 @@ export const printf: Cmd = (c) => {
           n = (num[1] === '-' ? -1 : 1) * parseInt(base === 16 ? body.slice(2) : body, base);
         } else if (/^['"]./.test(arg)) n = arg.codePointAt(1)!;
         else if (arg !== '') {
-          c.err(`-bash: printf: ${arg}: invalid number\n`);
+          c.err(`${bash(c.s)}: printf: ${arg}: invalid number\n`);
           status = 1;
         }
         n = Math.trunc(Number.isFinite(n) ? n : 0);
@@ -157,16 +158,16 @@ const cd: Cmd = (c) => {
   const sh = c.s.host.shell;
   const args = c.argv.slice(1).filter((a) => a !== '--');
   if (args.length > 1) {
-    c.err('-bash: cd: too many arguments\n');
+    c.err(`${bash(c.s)}: cd: too many arguments\n`);
     return 1;
   }
   const dash = args[0] === '-';
   const target = dash ? sh.oldCwd : (args[0] ?? sh.vars.HOME ?? sh.home);
   if (target === '') return 0;
   const path = resolvePath(c.s.host, target);
-  if (!isDir(c.s.host, path)) {
-    const why = isFile(c.s.host, path) ? 'Not a directory' : 'No such file or directory';
-    c.err(`-bash: cd: ${target}: ${why}\n`);
+  const e = enterDir(c.s.host, path, sh.user);
+  if (e) {
+    c.err(`${bash(c.s)}: cd: ${target}: ${e}\n`);
     return 1;
   }
   sh.oldCwd = sh.cwd;
@@ -186,7 +187,7 @@ const exportCmd: Cmd = (c) => {
   for (const a of args) {
     const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?$/s.exec(a);
     if (!m) {
-      c.err(`-bash: export: \`${a}': not a valid identifier\n`);
+      c.err(`${bash(c.s)}: export: \`${a}': not a valid identifier\n`);
       status = 1;
     } else if (m[2] !== undefined) vars[m[1]!] = m[2];
   }
@@ -198,12 +199,16 @@ const exit: Cmd = (c) => {
     c.info("(this is your laptop, outside the lab; there's no server session to close)");
     return 0;
   }
+  if (c.argv[0] === 'logout' && !c.s.host.shell.login) {
+    c.err(`${bash(c.s)}: logout: not login shell: use \`exit'\n`);
+    return 1;
+  }
   const arg = c.argv[1];
   let code = c.s.host.shell.status;
   if (arg !== undefined) {
     if (/^[+-]?\d+$/.test(arg)) code = ((Number(arg) % 256) + 256) % 256;
     else {
-      c.err(`-bash: exit: ${arg}: numeric argument required\n`);
+      c.err(`${bash(c.s)}: ${c.argv[0]}: ${arg}: numeric argument required\n`);
       code = 2;
     }
   }

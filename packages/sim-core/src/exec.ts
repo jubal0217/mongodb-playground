@@ -1,6 +1,6 @@
 import { parse } from './shell/parse';
-import type { Line, Note, Session } from './shell/run';
-import { Screen, runScript } from './shell/run';
+import type { Ctl, Line, Note, Session } from './shell/run';
+import { Screen, bash, runScript } from './shell/run';
 import type { Playground } from './playground';
 import { clonePlayground, currentHost } from './playground';
 
@@ -44,7 +44,7 @@ export function exec(prev: Playground, input: string): ExecResult {
   if (host.shell.history[host.shell.history.length - 1] !== src) host.shell.history.push(src);
 
   if (r.kind === 'error') {
-    screen.write(`-bash: syntax error near unexpected token \`${r.token}'\n`, 'err');
+    screen.write(`${bash(s)}: syntax error near unexpected token \`${r.token}'\n`, 'err');
     host.shell.status = 2;
     return done();
   }
@@ -52,11 +52,21 @@ export function exec(prev: Playground, input: string): ExecResult {
     screen.write(`(the lab doesn't run ${r.what})\n`, 'info');
     return done();
   }
-  const ctl = { exit: false, code: 0 };
+  const ctl: Ctl = { exit: false, code: 0 };
   const out = (t: string) => screen.write(t, 'out');
   const err = (t: string) => screen.write(t, 'err');
   runScript(s, r.script, { stdin: '', out, err }, ctl);
-  if (ctl.exit && playground.at !== null) {
+  if (ctl.enter) {
+    host.outer.push(host.shell);
+    host.shell = ctl.enter;
+    return done();
+  }
+  if (ctl.exit && host.outer.length) {
+    // Back to the shell that started this one, as when `sudo -i` returns.
+    out(host.shell.login ? 'logout\n' : 'exit\n');
+    host.shell = host.outer.pop()!;
+    host.shell.status = ctl.code;
+  } else if (ctl.exit && playground.at !== null) {
     // bash prints "logout" as the login shell ends, then OpenSSH reports the closed connection.
     out(`logout\nConnection to ${playground.servers[playground.at]!.ip} closed.\n`);
     playground.at = null;
