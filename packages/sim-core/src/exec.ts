@@ -78,6 +78,8 @@ export function exec(prev: Playground, input: string): ExecResult {
 function answer(c: ReturnType<typeof makeCall>, ask: Ask, input: string): number {
   if (ask.kind === 'hostkey') return answerHostKey(c, ask, input);
   // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
+  // PAM waits about 2 seconds after a failure, then su about 1.
+  c.s.playground.clock += 1;
   c.err('su: Authentication failure\n');
   if (ask.user === 'root')
     c.note('Root has no password on a cloud image. Use sudo -i, or sudo su -.', 'info');

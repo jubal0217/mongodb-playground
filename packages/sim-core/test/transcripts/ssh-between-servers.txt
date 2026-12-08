@@ -1,0 +1,34 @@
+#playground: three-servers
+# From one server to another. ssh finds the name in this server's /etc/hosts, asks about the host
+# key and saves it, then the login is refused: the learner's key is on the laptop, not here.
+[cloud-user@mongodb0 ~]$ ssh mongodb1.example.net
+ssh: Could not resolve hostname mongodb1.example.net: Name or service not known
+#note: mongodb1.example.net isn't in this server's /etc/hosts yet.
+[cloud-user@mongodb0 ~]$ echo "10.0.0.11 mongodb1.example.net mongodb1" | sudo tee -a /etc/hosts
+10.0.0.11 mongodb1.example.net mongodb1
+[cloud-user@mongodb0 ~]$ ssh MongoDB1
+The authenticity of host 'mongodb1 (10.0.0.11)' can't be established.
+ED25519 key fingerprint is SHA256:JBFNrKYdgoU2ykD99N4ALgf7VLjdGEDey8o4GCZoikk.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? YES
+Warning: Permanently added 'mongodb1' (ED25519) to the list of known hosts.
+cloud-user@mongodb1: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+#note: Your SSH key is on your laptop, not on the servers.
+[cloud-user@mongodb0 ~]$ cat ~/.ssh/known_hosts
+mongodb1 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN5L4YLvtCqt8iH6KWMeZlOogogTztpFKk3kSiSnjFMe
+[cloud-user@mongodb0 ~]$ ssh mongodb1 hostname
+cloud-user@mongodb1: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+[cloud-user@mongodb0 ~]$ sudo ssh mongodb1
+The authenticity of host 'mongodb1 (10.0.0.11)' can't be established.
+ED25519 key fingerprint is SHA256:JBFNrKYdgoU2ykD99N4ALgf7VLjdGEDey8o4GCZoikk.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? no
+Host key verification failed.
+[cloud-user@mongodb0 ~]$ ssh localhost
+The authenticity of host 'localhost (127.0.0.1)' can't be established.
+ED25519 key fingerprint is SHA256:uHTF/j3BJ1JpPya5kyBDDJ/dPf23Zk2t8+yx69XvHQo.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+cloud-user@localhost: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+[cloud-user@mongodb0 ~]$

@@ -122,7 +122,8 @@ export const cloudInitSudoers = (
 # User rules for ${LOGIN_USER}
 ${LOGIN_USER} ALL=(ALL) NOPASSWD:ALL
 `;
-export const CLOUD_INIT_VERSION = '24.4';
+/** cloud-init's version plus the RPM release, as RHEL's spec file sets it. The release is illustrative. */
+export const CLOUD_INIT_VERSION = '24.4-8.el9';
 
 /** Files every server starts with. All belong to root; FILE_MODES has the ones that aren't 644. */
 export const baseFiles = (boot: number): Record<string, string> => ({

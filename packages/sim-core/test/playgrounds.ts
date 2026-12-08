@@ -16,5 +16,6 @@ export const PLAYGROUNDS: Record<string, () => Playground> = {
   'fresh-server': () =>
     createPlayground({ servers: [{ name: 'mongodb0', ip: '10.0.0.10' }], at: 0, start: START }),
   laptop: () => createPlayground({ servers: servers.slice(0, 1), start: START }),
+  'laptop-three-servers': () => createPlayground({ servers, start: START }),
   'three-servers': () => createPlayground({ servers, at: 0, start: START }),
 };

@@ -11,8 +11,9 @@ import { getopt } from './getopt';
 
 /**
  * ssh, simulated: no keys, no network. "Connecting" means the learner types on another server in
- * the playground. The servers run OpenSSH 8.7p1 (RHEL 9); the laptop is a Linux with a recent
- * OpenSSH. The host key prompt reads the same in both.
+ * the playground. The servers run OpenSSH 9.9p1 (RHEL 9.7 and later); the laptop is a Linux with
+ * OpenSSH 9.6p1. Their usage text, options and prompts are the same. Sources: openssh-portable
+ * ssh.c, sshconnect.c, sshconnect2.c and clientloop.c at V_9_6_P1 and V_9_9_P1.
  */
 
 /** The laptop's address on the lab network, as sshd logs it. */
@@ -56,9 +57,23 @@ export const ssh: Cmd = (c) => {
   if ('error' in p) return fail(c, p.error + USAGE);
   const flags = new Map(p.opts);
   const dest = p.operands[0];
-  if (!dest || flags.has('Q')) return fail(c, USAGE);
+  if (flags.has('Q')) {
+    c.info("(ssh -Q lists the algorithms ssh supports; the lab doesn't simulate it)");
+    return 1;
+  }
+  if (!dest) return fail(c, USAGE);
+  if (flags.has('A')) {
+    c.info("(the lab doesn't forward your SSH agent, so ssh between servers is still refused)");
+  }
+  // -o StrictHostKeyChecking=no or accept-new saves a new host key without asking.
+  const trustNew = p.opts.some(
+    ([k, v]) => k === 'o' && /^stricthostkeychecking[= ](no|accept-new|off)$/i.test(v ?? ''),
+  );
   const at = dest.lastIndexOf('@');
-  const host = dest.slice(at + 1);
+  // ssh lowercases a name it is given, though not an address.
+  const host = /^[\d.]+$/.test(dest.slice(at + 1))
+    ? dest.slice(at + 1)
+    : dest.slice(at + 1).toLowerCase();
   const user = flags.get('l') ?? (at >= 0 ? dest.slice(0, at) : fromLaptop(c) ? 'you' : c.user);
   const port = flags.get('p') ?? '22';
   const command = p.operands.slice(1).join(' ') || null;
@@ -87,11 +102,15 @@ export const ssh: Cmd = (c) => {
   const server = c.s.playground.servers[target]!;
   const known = readFile(c.s.host, knownHostsPath(c), c.user);
   const line = `${host} ssh-ed25519 ${server.hostKey}`;
-  if (!('content' in known) || !known.content.split('\n').includes(line)) {
+  const isKnown = 'content' in known && known.content.split('\n').includes(line);
+  if (!isKnown && trustNew) {
+    c.err(`Warning: Permanently added '${host}' (ED25519) to the list of known hosts.\n`);
+    remember(c, line + '\n');
+  } else if (!isKnown) {
     c.out(
       `The authenticity of host '${host} (${ip})' can't be established.\n` +
         `ED25519 key fingerprint is SHA256:${server.fingerprint}.\n` +
-        'This key is not known by any other names\n',
+        'This key is not known by any other names.\n',
     );
     c.ctl.ask = {
       ask: { kind: 'hostkey', target, user, host, command },
@@ -160,8 +179,10 @@ function connect(
   }
   if (user !== LOGIN_USER) return denied(`The lab servers have one login: ${LOGIN_USER}.`);
   if (command) return runRemote(c, server, command);
-  // pam_motd prints cockpit's line (cockpit.socket isn't enabled), then sshd its Last login line.
-  c.out('Activate the web console with: systemctl enable --now cockpit.socket\n\n');
+  // No message of the day for cloud-user: cockpit's "Activate the web console" file is readable
+  // only by root and wheel, and pam_motd reads it as the user logging in. The servers are
+  // registered with rhc, which also connects Insights, so its banner is gone too.
+  // sshd prints Last login from the second login on, when lastlog has a record.
   if (server.lastLogin !== null)
     c.out(`Last login: ${ctime(server.lastLogin)} from ${LAPTOP_IP}\n`);
   c.ctl.login = target;

@@ -23,6 +23,72 @@
         "sha256": "b8caab091c2b4a4b8194a438ff5df718d3c469362ac92a1901dc308eeac5a91e"
       }
     },
-    "modes": { "/root": "0550", "/home": "0755", "/tmp": "1777" }
+    "modes": {
+      "/root": "0550",
+      "/home": "0755",
+      "/tmp": "1777"
+    }
+  },
+  "openssh-9.9p1": {
+    "what": "Format strings and usage text from OpenSSH 9.9p1, the version RHEL 9.7 and later ship (CentOS Stream 9 rebased to it on 2025-09-11). 9.6p1, the laptop's version, has the same text. Extracted from the C source, not typed.",
+    "retrieved": "2026-12-08",
+    "files": {
+      "openssh-9.9p1/ssh-usage.txt": {
+        "source": "https://github.com/openssh/openssh-portable/blob/V_9_9_P1/ssh.c#L180-L193",
+        "sha256": "7dcdd99a7ff66ec0386f1aea76e30cf9914ac84d7bba8eca83cd6c0ec8c47c0d"
+      },
+      "openssh-9.9p1/strings.txt": {
+        "sources": {
+          "ssh.c": {
+            "url": "https://github.com/openssh/openssh-portable/blob/V_9_9_P1/ssh.c",
+            "sha256": "7dcdd99a7ff66ec0386f1aea76e30cf9914ac84d7bba8eca83cd6c0ec8c47c0d"
+          },
+          "sshconnect.c": {
+            "url": "https://github.com/openssh/openssh-portable/blob/V_9_9_P1/sshconnect.c",
+            "sha256": "073c61aaeac0a34c62c9fb829b3d7480ad769c6b329462b24a6b4928fcfc723e"
+          },
+          "sshconnect2.c": {
+            "url": "https://github.com/openssh/openssh-portable/blob/V_9_9_P1/sshconnect2.c",
+            "sha256": "ebc36980005908a8f8c3699042f71c560e0f279b69c218feeda9f5d948a0d250"
+          },
+          "clientloop.c": {
+            "url": "https://github.com/openssh/openssh-portable/blob/V_9_9_P1/clientloop.c",
+            "sha256": "569ff87dcdc76d29dc6d6e5ebaa27bf48bf9aa0eb8f433d95c0f096288264c58"
+          }
+        }
+      }
+    }
+  },
+  "cloud-init-24.4": {
+    "what": "DISABLE_USER_OPTS: the forced command cloud-init puts in front of root's key when disable_root is on, as RHEL's cloud.cfg sets it.",
+    "retrieved": "2026-12-08",
+    "files": {
+      "cloud-init-24.4/disable-user-opts.txt": {
+        "source": "https://github.com/canonical/cloud-init/blob/24.4/cloudinit/ssh_util.py#L58-L65",
+        "sha256": "49b2ebfe53bb1976edb7607185dafbd5edff9d7757b17925aff228e36256d77a"
+      }
+    }
+  },
+  "su": {
+    "what": "su's messages on RHEL 9: util-linux 2.37.4 for the missing user, Linux-PAM 1.5.1 for the password prompt and the failure.",
+    "retrieved": "2026-12-08",
+    "files": {
+      "su/strings.txt": {
+        "sources": {
+          "su-common.c": {
+            "url": "https://github.com/util-linux/util-linux/blob/v2.37.4/login-utils/su-common.c#L1152",
+            "sha256": "0264143d8bbab337f526b0e0a33407a0f530925911901adca4551359f0023475"
+          },
+          "pam_get_authtok.c": {
+            "url": "https://github.com/linux-pam/linux-pam/blob/v1.5.1/libpam/pam_get_authtok.c#L39",
+            "sha256": "a67a119dc34453fa8983bd6d30b149458a4ddd83e774d65bdf5c1f0752ccd01b"
+          },
+          "pam_strerror.c": {
+            "url": "https://github.com/linux-pam/linux-pam/blob/v1.5.1/libpam/pam_strerror.c#L56",
+            "sha256": "59dbc7aa786b1dd6253e9e8abf4b96670269847b1a81f2890062755646feb50f"
+          }
+        }
+      }
+    }
   }
 }
