@@ -59,7 +59,12 @@ usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-D directory] [-g group]
 [cloud-user@mongodb0 ~]$ sudo -i pwd
 /root
 [cloud-user@mongodb0 ~]$ su -
-(su asks for root's password, and this cloud image sets none. Use sudo -i, or sudo su -.)
+Password:
+#type: hunter2
+su: Authentication failure
+#note: Root has no password on a cloud image
+[cloud-user@mongodb0 ~]$ echo $?
+1
 [cloud-user@mongodb0 ~]$ exit
 logout
 Connection to 10.0.0.10 closed.

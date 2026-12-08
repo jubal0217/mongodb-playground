@@ -1,3 +1,5 @@
+import { rfc2822 } from './time';
+
 /**
  * Facts about the lab's server image: Red Hat's RHEL 9.8 KVM Guest Image (D14, D15).
  * Sources: the UBI 9.8 image for /etc/os-release (redhat-release-9.8-1.0.el9), the RHEL 9 qcow2
@@ -110,24 +112,27 @@ cloud-user:x:1000:
 `;
 
 /**
- * cloud-init's write_sudo_rules: a header, a blank line, then the rule from RHEL's cloud.cfg.
- * The version and date in the header are illustrative.
+ * cloud-init's write_sudo_rules: a header with the time cloud-init ran, a blank line, then the rule
+ * from RHEL's cloud.cfg.
  */
-export const CLOUD_INIT_SUDOERS = `# Created by cloud-init v. 24.4 on Sun, 06 Dec 2026 09:58:41 +0000
+export const cloudInitSudoers = (
+  ranAt: number,
+): string => `# Created by cloud-init v. ${CLOUD_INIT_VERSION} on ${rfc2822(ranAt)}
 
 # User rules for ${LOGIN_USER}
 ${LOGIN_USER} ALL=(ALL) NOPASSWD:ALL
 `;
+export const CLOUD_INIT_VERSION = '24.4';
 
-/** Files every server starts with: content, and mode when it isn't 644. All belong to root. */
-export const BASE_FILES: Record<string, string> = {
+/** Files every server starts with. All belong to root; FILE_MODES has the ones that aren't 644. */
+export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/os-release': OS_RELEASE,
   '/etc/redhat-release': 'Red Hat Enterprise Linux release 9.8 (Plow)\n',
   '/etc/hosts': DEFAULT_HOSTS,
   '/etc/passwd': PASSWD,
   '/etc/group': GROUP,
-  '/etc/sudoers.d/90-cloud-init-users': CLOUD_INIT_SUDOERS,
-};
+  '/etc/sudoers.d/90-cloud-init-users': cloudInitSudoers(boot + 12),
+});
 export const FILE_MODES: Record<string, number> = {
   '/etc/sudoers.d/90-cloud-init-users': 0o440,
 };
@@ -206,7 +211,7 @@ export const ON_IMAGE = new Set(
     'getenforce getent getsebool grep head hostname hostnamectl ip journalctl kill killall ' +
     'less ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
     'pgrep pidof ping pkill ps python3 renice restorecon rm rpm rsync scp sed semanage sestatus ' +
-    'setsebool sh source ss ssh stat subscription-manager sysctl systemctl tail tar tcpdump ' +
+    'setsebool sh source ss stat subscription-manager sysctl systemctl tail tar tcpdump ' +
     'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi visudo ' +
     'w watch wc which who xargs yum'
   ).split(' '),

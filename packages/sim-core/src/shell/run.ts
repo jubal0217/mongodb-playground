@@ -1,6 +1,6 @@
 import { dispatch } from '../commands';
 import { readFile, resolvePath, writeFile } from '../fs';
-import type { Host, Playground, ShellState } from '../playground';
+import type { Ask, Host, Playground, ShellState } from '../playground';
 import type { AndOr, Command, Pipeline, Script, Word } from './parse';
 import { parse } from './parse';
 
@@ -42,6 +42,8 @@ export interface Session {
   cleared: boolean;
   /** How deep in `$(...)` we are. */
   depth: number;
+  /** Running a command string handed to `bash -c`, as ssh does for `ssh host cmd`. */
+  inline?: boolean;
 }
 
 export type Sink = (text: string) => void;
@@ -59,7 +61,15 @@ export interface Ctl {
   exit: boolean;
   code: number;
   enter?: ShellState;
+  /** ssh logged in to this server: the learner types there next. */
+  login?: number;
+  /** A question to put to the learner (ssh's host key check, a password). */
+  ask?: { ask: Ask; prompt: string };
 }
+
+/** Something that ends the line typed: the rest waits, as when a real program takes the terminal. */
+const halted = (ctl: Ctl): boolean =>
+  ctl.exit || ctl.enter !== undefined || ctl.login !== undefined || ctl.ask !== undefined;
 
 /** What a command gets to work with. */
 export interface Call {
@@ -80,13 +90,14 @@ export type Cmd = (c: Call) => number;
 const MAX_DEPTH = 8;
 
 /** The shell's `$0`, which starts its error messages: `-bash` for a login shell, else `bash`. */
-export const bash = (s: Session): string => (s.host.shell.login ? '-bash' : 'bash');
+export const bash = (s: Session): string => (s.inline ? 'bash: line 1' : argv0(s));
+const argv0 = (s: Session): string => (s.host.shell.login && !s.inline ? '-bash' : 'bash');
 
 export function runScript(s: Session, script: Script, io: Io, ctl: Ctl): number {
   let status = s.host.shell.status;
   for (const node of script) {
     status = runAndOr(s, node, io, ctl);
-    if (ctl.exit || ctl.enter) break;
+    if (halted(ctl)) break;
   }
   return status;
 }
@@ -94,7 +105,7 @@ export function runScript(s: Session, script: Script, io: Io, ctl: Ctl): number 
 function runAndOr(s: Session, node: AndOr, io: Io, ctl: Ctl): number {
   let status = runPipeline(s, node.first, io, ctl);
   for (const { op, pipeline } of node.rest) {
-    if (ctl.exit || ctl.enter) break;
+    if (halted(ctl)) break;
     if ((op === '&&') === (status === 0)) status = runPipeline(s, pipeline, io, ctl);
   }
   return status;
@@ -179,20 +190,21 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
     for (const [name, value] of assigns) s.host.shell.vars[name] = value;
     return 0;
   }
-  return dispatch(
-    {
-      s,
-      argv,
-      stdin,
-      user,
-      ctl,
-      out: fds.get(1)!,
-      err: fds.get(2)!,
-      info: (text) => s.screen.write(text + '\n', 'info'),
-      note: (text, kind = 'mistake') => void s.notes.push({ text, kind }),
-    },
-    'shell',
-  );
+  return dispatch(makeCall(s, argv, { stdin, out: fds.get(1)!, err: fds.get(2)! }, ctl), 'shell');
+}
+
+export function makeCall(s: Session, argv: string[], io: Io, ctl: Ctl): Call {
+  return {
+    s,
+    argv,
+    stdin: io.stdin,
+    user: s.host.shell.user,
+    ctl,
+    out: io.out,
+    err: io.err,
+    info: (text) => s.screen.write(text + '\n', 'info'),
+    note: (text, kind = 'mistake') => void s.notes.push({ text, kind }),
+  };
 }
 
 /** The classic trap: `sudo echo x > /etc/file` runs echo as root, but the redirect is the shell's. */
@@ -214,7 +226,7 @@ function varValue(s: Session, name: string): string {
     case '?':
       return String(sh.status);
     case '0':
-      return bash(s);
+      return argv0(s);
     case '#':
       return '0';
     case 'PWD':

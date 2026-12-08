@@ -48,7 +48,7 @@ Labels in use: `good first issue`, `help wanted`, `sim-core`, `scenario`, `conte
 - The description says `Closes #N`.
 - We squash merge only.
 - CI is green, the Vercel preview builds, and the owner approves (see CODEOWNERS).
-- Keep the change under about 400 lines, not counting lockfiles and fixtures.
+- One feature or fix per pull request.
 - No AI attribution in commit messages, PR titles or PR descriptions: no Co-Authored-By line for an AI, no "Generated with" footer, no session links. CI checks this with `pnpm check-attribution`. If an AI tool helped you, say so in the PR text in your own words. You answer for every line you submit.
 
 ## Definition of done

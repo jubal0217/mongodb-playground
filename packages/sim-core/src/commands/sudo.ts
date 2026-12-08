@@ -172,17 +172,16 @@ export const su: Cmd = (c) => {
     return 1;
   }
   const name = p.operands[0] ?? 'root';
-  if (c.user !== 'root') {
-    c.info(
-      `(su asks for ${name}'s password, and this cloud image sets none. Use sudo -i, or sudo su -.)`,
-    );
-    return 1;
-  }
   const u = findUser(c.s.host, name);
   if (!u) {
     c.err(
       `su: user ${name} does not exist or the user entry does not contain all the required fields\n`,
     );
+    return 1;
+  }
+  if (c.user !== 'root') {
+    // pam_unix asks for the target's password. A cloud image locks root's, so it always fails.
+    c.ctl.ask = { ask: { kind: 'password', user: name }, prompt: 'Password: ' };
     return 1;
   }
   return enter(c, u, login, true);

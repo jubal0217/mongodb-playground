@@ -9,11 +9,13 @@ export interface Replay {
 }
 
 const NOTE = '#note: ';
+const TYPE = '#type: ';
 
 /**
  * Replays a transcript: the exact text a terminal shows, prompts included. Each line that starts
  * with the sim's current prompt is input; everything up to the next prompt is the expected output.
  * `#note: TEXT` lines check that the command before them produced a lab note containing TEXT.
+ * `#type: TEXT` after a password prompt is what was typed there, which the screen doesn't show.
  * Header lines at the top start with `#`. Trailing spaces don't count.
  */
 export function replay(text: string, start: Playground): Replay {
@@ -30,9 +32,14 @@ export function replay(text: string, start: Playground): Replay {
     const line = expected[at];
     const prefix = (open ? actual[at]! : '') + prompt(playground);
     if (line === undefined || !line.startsWith(prefix.trimEnd())) break;
-    const input = line.slice(prefix.length);
+    let input = line.slice(prefix.length);
     actual[at] = (prefix + input).trimEnd();
-    if (at === expected.length - 1 && !input) break;
+    // A password isn't shown on screen; the transcript gives it on a `#type:` line instead.
+    const typed = playground.ask?.kind === 'password' ? expected[at + 1] : undefined;
+    if (typed?.startsWith(TYPE)) {
+      input = typed.slice(TYPE.length);
+      actual.push(typed);
+    } else if (at === expected.length - 1 && !input) break;
     const r = exec(playground, input);
     playground = r.playground;
     for (const l of r.output) actual.push(l.text.trimEnd());

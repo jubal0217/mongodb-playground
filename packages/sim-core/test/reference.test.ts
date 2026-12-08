@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createPlayground } from '../src';
 import { GROUP, PASSWD, umaskFor } from '../src/image';
+import { START } from './playgrounds';
 
 const dir = new URL('../fixtures/reference/', import.meta.url);
 const ref = (name: string) => readFileSync(new URL(name, dir), 'utf8');
@@ -33,8 +34,8 @@ describe('reference samples (UBI 9.8)', () => {
   });
 
   it('gives the directories the image modes', () => {
-    const fs = createPlayground({ servers: [{ name: 'mongodb0', ip: '10.0.0.10' }] }).servers[0]!
-      .fs;
+    const fs = createPlayground({ servers: [{ name: 'mongodb0', ip: '10.0.0.10' }], start: START })
+      .servers[0]!.fs;
     for (const [path, mode] of Object.entries(sources['ubi-9.8'].modes)) {
       expect(fs.dirs[path]?.mode.toString(8).padStart(4, '0'), path).toBe(mode);
     }

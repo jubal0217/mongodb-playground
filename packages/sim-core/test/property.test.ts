@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createPlayground, exec } from '../src';
 import type { Playground } from '../src';
+import { START } from './playgrounds';
 
 const start = (): Playground =>
   createPlayground({
@@ -10,6 +11,7 @@ const start = (): Playground =>
       { name: 'mongodb1', ip: '10.0.0.11' },
     ],
     at: 0,
+    start: START,
   });
 
 // Shell-shaped input: the characters bash treats specially, plus words the lab knows.
@@ -62,6 +64,12 @@ const piece = fc.oneof(
     'id',
     'groups',
     '/root',
+    'ssh',
+    'cloud-user@10.0.0.11',
+    'root@10.0.0.10',
+    '10.0.0.10',
+    'yes',
+    'no',
   ),
   fc.string({ maxLength: 4 }),
 );

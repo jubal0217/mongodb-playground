@@ -1,6 +1,9 @@
 import { createPlayground } from '../src';
 import type { Playground } from '../src';
 
+/** Tuesday 8 December 2026, 09:00 UTC. The web app passes the real time instead. */
+export const START = Date.UTC(2026, 11, 8, 9, 0, 0) / 1000;
+
 const servers = [0, 1, 2].map((k) => ({
   name: `mongodb${k}`,
   ip: `10.0.0.1${k}`,
@@ -9,9 +12,9 @@ const servers = [0, 1, 2].map((k) => ({
 
 /** Playgrounds the transcripts can start from, by the name in their `#playground:` line. */
 export const PLAYGROUNDS: Record<string, () => Playground> = {
-  'one-server': () => createPlayground({ servers: servers.slice(0, 1), at: 0 }),
+  'one-server': () => createPlayground({ servers: servers.slice(0, 1), at: 0, start: START }),
   'fresh-server': () =>
-    createPlayground({ servers: [{ name: 'mongodb0', ip: '10.0.0.10' }], at: 0 }),
-  laptop: () => createPlayground({ servers: servers.slice(0, 1) }),
-  'three-servers': () => createPlayground({ servers, at: 0 }),
+    createPlayground({ servers: [{ name: 'mongodb0', ip: '10.0.0.10' }], at: 0, start: START }),
+  laptop: () => createPlayground({ servers: servers.slice(0, 1), start: START }),
+  'three-servers': () => createPlayground({ servers, at: 0, start: START }),
 };
