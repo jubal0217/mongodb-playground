@@ -78,7 +78,10 @@ export interface Playground {
   schemaVersion: typeof SCHEMA_VERSION;
   /** When the lab started, in seconds since 1970 (UTC). The web app passes the real time. */
   start: number;
-  /** Seconds since the lab started. */
+  /**
+   * Seconds since the lab started. It follows real time when the caller passes it to `exec`,
+   * plus whatever simulated commands take; it never goes back.
+   */
   clock: number;
   seed: number;
   /** Index into `servers` of the server the learner is logged in to, or null for the laptop. */
