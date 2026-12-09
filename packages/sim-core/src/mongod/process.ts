@@ -262,6 +262,7 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
   // The recorded runs started 10 ms in; the log's first line comes about that long after start.
   const t0 = t + 10;
   const out: string[] = [];
+  let listed = false;
   for (const [off, raw] of rec) {
     const when = t0 + off;
     let line = raw;
@@ -274,7 +275,10 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
       out.push(fill(line, when, t0, vars), ...extra.map((e) => e.replace('{{date}}', iso(when))));
       continue;
     }
-    if (line.includes('"id":23015,') && line.includes('{{address}}') && status === null) {
+    if (line.includes('"id":23015,') && status === null) {
+      // The recording listened on one address and the socket; this run lists its own.
+      if (listed) continue;
+      listed = true;
       for (const a of [...listen, `/tmp/mongodb-${port}.sock`]) {
         out.push(fill(line, when, t0, { ...vars, address: a }));
       }

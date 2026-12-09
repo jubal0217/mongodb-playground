@@ -186,7 +186,9 @@ function warnChanged(c: Call, sv: Server, name: string): void {
 
 function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number {
   const pg = c.s.playground;
-  const now = ms(c);
+  // Jobs run one after another: a second command on the same line starts after the first ends.
+  const last = sv.systemd.journal[sv.systemd.journal.length - 1]?.t ?? 0;
+  const now = Math.max(ms(c), last + 5);
   switch (verb) {
     case 'status': {
       const u = loadUnit(sv, name);

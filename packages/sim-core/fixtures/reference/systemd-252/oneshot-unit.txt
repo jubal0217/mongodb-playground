@@ -1,0 +1,68 @@
+### $ systemctl start enable-transparent-huge-pages
+### exit 0
+
+### $ systemctl daemon-reload
+### exit 0
+
+### $ systemctl start enable-transparent-huge-pages
+### exit 0
+
+### $ systemctl status enable-transparent-huge-pages
+○ enable-transparent-huge-pages.service - Enable Transparent Hugepages (THP)
+     Loaded: loaded (/etc/systemd/system/enable-transparent-huge-pages.service; disabled; preset: disabled)
+     Active: inactive (dead)
+
+Dec 09 15:51:22 mongodb0 systemd[1]: Starting Enable Transparent Hugepages …)...
+Dec 09 15:51:22 mongodb0 systemd[1]: enable-transparent-huge-pages.service:…lly.
+Dec 09 15:51:22 mongodb0 systemd[1]: Finished Enable Transparent Hugepages …HP).
+Dec 09 15:51:22 mongodb0 systemd[1]: Starting Enable Transparent Hugepages …)...
+Dec 09 15:51:22 mongodb0 systemd[1]: enable-transparent-huge-pages.service:…lly.
+Dec 09 15:51:22 mongodb0 systemd[1]: Finished Enable Transparent Hugepages …HP).
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 3
+
+### $ systemctl is-active enable-transparent-huge-pages
+inactive
+### exit 3
+
+### $ systemctl enable enable-transparent-huge-pages
+Created symlink /etc/systemd/system/basic.target.wants/enable-transparent-huge-pages.service → /etc/systemd/system/enable-transparent-huge-pages.service.
+### exit 0
+
+### $ systemctl is-enabled enable-transparent-huge-pages
+enabled
+### exit 0
+
+### $ cat /sys/kernel/mm/transparent_hugepage/enabled && cat /sys/kernel/mm/transparent_hugepage/defrag && cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none && cat /proc/sys/vm/overcommit_memory
+[always] madvise never
+always defer [defer+madvise] madvise never
+0
+1
+### exit 0
+
+### $ journalctl -u enable-transparent-huge-pages --no-pager
+Dec 09 15:51:22 mongodb0 systemd[1]: Starting Enable Transparent Hugepages (THP)...
+Dec 09 15:51:22 mongodb0 systemd[1]: enable-transparent-huge-pages.service: Deactivated successfully.
+Dec 09 15:51:22 mongodb0 systemd[1]: Finished Enable Transparent Hugepages (THP).
+Dec 09 15:51:22 mongodb0 systemd[1]: Starting Enable Transparent Hugepages (THP)...
+Dec 09 15:51:22 mongodb0 systemd[1]: enable-transparent-huge-pages.service: Deactivated successfully.
+Dec 09 15:51:22 mongodb0 systemd[1]: Finished Enable Transparent Hugepages (THP).
+### exit 0
+
+### $ systemctl status nosuch.timer
+Unit nosuch.timer could not be found.
+### exit 4
+
+### $ systemctl status sshd
+Unit sshd.service could not be found.
+### exit 4
+
+### $ systemctl disable enable-transparent-huge-pages
+Removed "/etc/systemd/system/basic.target.wants/enable-transparent-huge-pages.service".
+### exit 0
+
+### $ systemctl enable --now mongod
+### exit 0
+
+### $ systemctl restart enable-transparent-huge-pages
+### exit 0

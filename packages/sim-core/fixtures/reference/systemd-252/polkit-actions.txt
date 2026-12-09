@@ -1,0 +1,6 @@
+org.freedesktop.systemd1.reply-password | Authentication is required to send the entered passphrase back to the system. | [('allow_any', 'no'), ('allow_inactive', 'no'), ('allow_active', 'auth_admin_keep')]
+org.freedesktop.systemd1.manage-units | Authentication is required to manage system services or other units. | [('allow_any', 'auth_admin'), ('allow_inactive', 'auth_admin'), ('allow_active', 'auth_admin_keep')]
+org.freedesktop.systemd1.manage-unit-files | Authentication is required to manage system service or unit files. | [('allow_any', 'auth_admin'), ('allow_inactive', 'auth_admin'), ('allow_active', 'auth_admin_keep')]
+org.freedesktop.systemd1.set-environment | Authentication is required to set or unset system and service manager environment variables. | [('allow_any', 'auth_admin'), ('allow_inactive', 'auth_admin'), ('allow_active', 'auth_admin_keep')]
+org.freedesktop.systemd1.reload-daemon | Authentication is required to reload the systemd state. | [('allow_any', 'auth_admin'), ('allow_inactive', 'auth_admin'), ('allow_active', 'auth_admin_keep')]
+org.freedesktop.systemd1.bypass-dump-ratelimit | Authentication is required to dump the systemd state without rate limits. | [('allow_any', 'auth_admin'), ('allow_inactive', 'auth_admin'), ('allow_active', 'auth_admin_keep')]

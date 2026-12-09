@@ -1,0 +1,243 @@
+### $ systemctl status mongod
+○ mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: inactive (dead)
+       Docs: https://docs.mongodb.org/manual
+### exit 3
+
+### $ systemctl is-active mongod
+inactive
+### exit 3
+
+### $ systemctl is-enabled mongod
+enabled
+### exit 0
+
+### $ systemctl start mongod
+### exit 0
+
+### $ systemctl status mongod
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-09 15:45:28 UTC; 3s ago
+       Docs: https://docs.mongodb.org/manual
+   Main PID: 361 (mongod)
+     CGroup: /system.slice/mongod.service
+             └─361 /usr/bin/mongod -f /etc/mongod.conf
+
+Dec 09 15:45:28 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:45:28 mongodb0 mongod[361]: {"t":{"$date":"2026-12-09T15:45:28.70…94}}
+Dec 09 15:45:28 mongodb0 mongod[361]: {"t":{"$date":"2026-12-09T15:45:28.71…se"}
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 0
+
+### $ systemctl is-active mongod
+active
+### exit 0
+
+### $ systemctl enable mongod
+### exit 0
+
+### $ systemctl disable mongod
+Removed "/etc/systemd/system/multi-user.target.wants/mongod.service".
+### exit 0
+
+### $ systemctl enable mongod
+Created symlink /etc/systemd/system/multi-user.target.wants/mongod.service → /usr/lib/systemd/system/mongod.service.
+### exit 0
+
+### $ systemctl enable --now mongod
+### exit 0
+
+### $ systemctl start mongod
+### exit 0
+
+### $ systemctl status mongo
+Unit mongo.service could not be found.
+### exit 4
+
+### $ systemctl start mongo
+Failed to start mongo.service: Unit mongo.service not found.
+### exit 5
+
+### $ systemctl stop mongo
+Failed to stop mongo.service: Unit mongo.service not loaded.
+### exit 5
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ systemctl status mongod
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-09 15:45:31 UTC; 2s ago
+       Docs: https://docs.mongodb.org/manual
+   Main PID: 497 (mongod)
+     CGroup: /system.slice/mongod.service
+             └─497 /usr/bin/mongod -f /etc/mongod.conf
+
+Dec 09 15:45:31 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.97…89}}
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.98…se"}
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 0
+
+### $ time systemctl stop mongod
+
+real	0m0.034s
+user	0m0.006s
+sys	0m0.006s
+### exit 0
+
+### $ systemctl status mongod
+○ mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: inactive (dead) since Wed 2026-12-09 15:45:33 UTC; 10ms ago
+   Duration: 2.021s
+       Docs: https://docs.mongodb.org/manual
+    Process: 497 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=0/SUCCESS)
+   Main PID: 497 (code=exited, status=0/SUCCESS)
+
+Dec 09 15:45:31 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.97…89}}
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.98…se"}
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopping MongoDB Database Server...
+Dec 09 15:45:33 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 3
+
+### $ systemctl is-active mongod
+inactive
+### exit 3
+
+### $ systemctl stop mongod
+### exit 0
+
+### $ journalctl -u mongod
+Dec 09 15:45:28 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:45:28 mongodb0 mongod[361]: {"t":{"$date":"2026-12-09T15:45:28.709+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":3118415594}}
+Dec 09 15:45:28 mongodb0 mongod[361]: {"t":{"$date":"2026-12-09T15:45:28.712+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:45:31 mongodb0 systemd[1]: Stopping MongoDB Database Server...
+Dec 09 15:45:31 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+Dec 09 15:45:31 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+Dec 09 15:45:31 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.977+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":747848889}}
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.981+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopping MongoDB Database Server...
+Dec 09 15:45:33 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+### exit 0
+
+### $ journalctl -u mongod -n 3
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopping MongoDB Database Server...
+Dec 09 15:45:33 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+### exit 0
+
+### $ journalctl -xeu mongod.service
+Dec 09 15:45:28 mongodb0 systemd[1]: Started MongoDB Database Server.
+░░ Subject: A start job for unit mongod.service has finished successfully
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A start job for unit mongod.service has finished successfully.
+░░ 
+░░ The job identifier is 51.
+Dec 09 15:45:28 mongodb0 mongod[361]: {"t":{"$date":"2026-12-09T15:45:28.709+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":3118415594}}
+Dec 09 15:45:28 mongodb0 mongod[361]: {"t":{"$date":"2026-12-09T15:45:28.712+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:45:31 mongodb0 systemd[1]: Stopping MongoDB Database Server...
+░░ Subject: A stop job for unit mongod.service has begun execution
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A stop job for unit mongod.service has begun execution.
+░░ 
+░░ The job identifier is 156.
+Dec 09 15:45:31 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+░░ Subject: Unit succeeded
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ The unit mongod.service has successfully entered the 'dead' state.
+Dec 09 15:45:31 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+░░ Subject: A stop job for unit mongod.service has finished
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A stop job for unit mongod.service has finished.
+░░ 
+░░ The job identifier is 156 and the job result is done.
+Dec 09 15:45:31 mongodb0 systemd[1]: Started MongoDB Database Server.
+░░ Subject: A start job for unit mongod.service has finished successfully
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A start job for unit mongod.service has finished successfully.
+░░ 
+░░ The job identifier is 156.
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.977+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":747848889}}
+Dec 09 15:45:31 mongodb0 mongod[497]: {"t":{"$date":"2026-12-09T15:45:31.981+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopping MongoDB Database Server...
+░░ Subject: A stop job for unit mongod.service has begun execution
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A stop job for unit mongod.service has begun execution.
+░░ 
+░░ The job identifier is 191.
+Dec 09 15:45:33 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+░░ Subject: Unit succeeded
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ The unit mongod.service has successfully entered the 'dead' state.
+Dec 09 15:45:33 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+░░ Subject: A stop job for unit mongod.service has finished
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A stop job for unit mongod.service has finished.
+░░ 
+░░ The job identifier is 191 and the job result is done.
+### exit 0
+
+### $ systemctl cat mongod
+# /usr/lib/systemd/system/mongod.service
+[Unit]
+Description=MongoDB Database Server
+Documentation=https://docs.mongodb.org/manual
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mongod
+Group=mongod
+Environment="OPTIONS=-f /etc/mongod.conf"
+Environment="MONGODB_CONFIG_OVERRIDE_NOFORK=1"
+Environment="GLIBC_TUNABLES=glibc.pthread.rseq=0"
+EnvironmentFile=-/etc/sysconfig/mongod
+ExecStart=/usr/bin/mongod $OPTIONS
+RuntimeDirectory=mongodb
+# file size
+LimitFSIZE=infinity
+# cpu time
+LimitCPU=infinity
+# virtual memory size
+LimitAS=infinity
+# open files
+LimitNOFILE=64000
+# processes/threads
+LimitNPROC=64000
+# locked memory
+LimitMEMLOCK=infinity
+# total threads (user+kernel)
+TasksMax=infinity
+TasksAccounting=false
+# Recommended limits for mongod as specified in
+# https://docs.mongodb.com/manual/reference/ulimit/#recommended-ulimit-settings
+
+[Install]
+WantedBy=multi-user.target
+### exit 0
+

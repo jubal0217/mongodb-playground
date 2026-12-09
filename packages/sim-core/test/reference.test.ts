@@ -162,3 +162,70 @@ describe("reference samples (MongoDB's packages, content/upstream)", () => {
     expect(plan.reduce((a, [, i]) => a + i!, 0)).toBe(981_393_828);
   });
 });
+
+describe('reference samples (systemd 252 on RHEL 9.8)', () => {
+  const recorded = ['mongod-service.txt', 'mongod-failures.txt', 'polkit.txt', 'oneshot-unit.txt']
+    .map((f) => ref(`systemd-252/${f}`))
+    .join('\n');
+  // polkit's own text for each action, from the policy file RHEL 9.8's systemd installs.
+  const policy = ref('systemd-252/polkit-actions.txt')
+    .trim()
+    .split('\n')
+    .flatMap((l) => {
+      const [action, message] = l.split(' | ');
+      return [`==== AUTHENTICATING FOR ${action} ====`, message!];
+    });
+  // What changes from run to run: times, PIDs, job IDs, the hostname, durations, the cut point.
+  const normalize = (l: string, units = true) =>
+    (units ? l.replace(/[\w@-]+\.(service|timer)\b/g, 'UNIT') : l)
+      .replace(/^[A-Z][a-z]{2} \d\d \d\d:\d\d:\d\d \S+ /, 'TIME HOST ')
+      .replace(/\[\d+\]/g, '[PID]')
+      .replace(/since [A-Z][a-z]{2} \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC; .*$/, 'since WHEN')
+      .replace(/Duration: .*$/, 'Duration: SPAN')
+      .replace(/(Process|Main PID): \d+/, '$1: PID')
+      .replace(/job identifier is \d+/, 'job identifier is JOB')
+      .trimEnd();
+  const real = new Set([...recorded.split('\n'), ...policy].map((l) => normalize(l)));
+  const whole = recorded
+    .split('\n')
+    .map((l) => normalize(l, false))
+    .filter((l) => !l.includes('…'));
+  // Lines a cgroup v2 VM prints that the recording couldn't show (sources.json, systemd-252).
+  const cgroupV2 = /Consumed .* CPU time\.$|^ {5}Memory: |^ {8}CPU: |^ {5}CGroup: |^ {13}└─/;
+  const transcripts = ['systemd-mongod', 'systemd-mistakes', 'systemd-thp', 'systemd-unit-files'];
+
+  for (const t of transcripts) {
+    it(`prints only lines systemd printed: ${t}`, () => {
+      const text = readFileSync(new URL(`./transcripts/${t}.txt`, import.meta.url), 'utf8');
+      const lines = text
+        .split('\n')
+        .filter(
+          (l) =>
+            /systemd\[1\]: |^ {5}(Loaded|Active): |^ {4}Process: |^ {3}Main PID: |^(Job for|See |Hint: |Warning: The unit|Unit \S+ could not|Failed to |Created symlink|Removed "|polkit-agent|====|Authentication is|Authenticating as)|^░░ /.test(
+              l,
+            ) && !cgroupV2.test(l),
+        )
+        // Units and settings the recording didn't have: the docs' THP unit enabled, sshd.
+        // Not run in the recording, though the code paths are the same: the docs' THP unit
+        // once enabled, a status after the start limit, and units that don't exist.
+        .filter(
+          (l) =>
+            !/enable-transparent-huge-pages\.service; enabled|Result: start-limit-hit|reload|Failed to enable unit|Failed to restart/.test(
+              l,
+            ),
+        )
+        .map((l) => normalize(l, !l.includes('…')));
+      // A line cut to 80 columns cuts elsewhere with a longer hostname: match its two ends.
+      const seen = (l: string) => {
+        if (real.has(l)) return true;
+        if (!l.includes('…')) return false;
+        const [pre, post] = l.split('…') as [string, string];
+        // The tail of "Consumed ... CPU time.", which only a cgroup v2 machine prints.
+        if (pre.includes('Consumed') || post === 'me.') return true;
+        return whole.some((r) => r.startsWith(pre) && r.endsWith(post));
+      };
+      const missing = [...new Set(lines)].filter((l) => !seen(l));
+      expect(missing).toEqual([]);
+    });
+  }
+});

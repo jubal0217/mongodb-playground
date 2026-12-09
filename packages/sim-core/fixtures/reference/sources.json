@@ -90,5 +90,22 @@
         }
       }
     }
+  },
+  "systemd-252": {
+    "what": "systemctl, journalctl and polkit output recorded on RHEL 9.8's systemd and polkit, booted as PID 1 in Red Hat's UBI 9.8 init image, with mongodb-org 9.0.9 installed from MongoDB's repository. Colours and terminal hyperlinks are removed. The container's cgroup path is removed from CGroup lines. ### lines are the commands run and their exit codes.",
+    "image": "registry.access.redhat.com/ubi9/ubi-init:9.8",
+    "manifest": "sha256:832747e358174ee06c1c81573cbe22aff41efb94d857acc1bacba111576d2448",
+    "packages": ["systemd-252-67.el9_8.6", "polkit-0.117-16.el9", "mongodb-org-server-9.0.9-1.el9"],
+    "terminal": "80 columns, 24 rows, TERM=xterm-256color, pager off",
+    "retrieved": "2026-12-09",
+    "notes": "The host used cgroup v1, so status shows no Memory: or CPU: lines and the journal no \"Consumed ... CPU time\" lines. RHEL 9.8 on a VM uses cgroup v2 and prints both; the lab prints them with made-up numbers. Format of both from src/systemctl/systemctl-show.c and src/core/unit.c in redhat-plumbers/systemd-rhel9 at tag v252-67.6.",
+    "files": ["mongod-service.txt", "mongod-failures.txt", "polkit.txt", "oneshot-unit.txt"]
+  },
+  "mongod-9.0.9": {
+    "what": "How mongod 9.0.9 reads /etc/mongod.conf: the shipped file changed by each sed expression, run with `mongod -f <file> --outputConfig` and as the mongod service. Recorded in the same container as systemd-252.",
+    "package": "mongodb-org-server-9.0.9-1.el9.x86_64",
+    "retrieved": "2026-12-09",
+    "files": ["config-errors.json"],
+    "also": "src/mongod/recorded-log.json holds the log lines of the same runs (first start, restart, shutdown, and the failures), with the parts that change between runs replaced by {{placeholders}}. Container-only lines (FTDC ethtool on the container's bridge, the container's open-files limit) were left out, and the THP warnings are added by the lab from its own sysfs. src/mongod/options.ts lists the option names this mongod accepted."
   }
 }
