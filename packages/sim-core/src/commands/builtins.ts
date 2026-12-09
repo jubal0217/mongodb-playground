@@ -195,7 +195,7 @@ const exportCmd: Cmd = (c) => {
 };
 
 const exit: Cmd = (c) => {
-  if (c.s.playground.at === null) {
+  if (c.s.host === c.s.playground.laptop) {
     c.info("(this is your laptop, outside the lab; there's no server session to close)");
     return 0;
   }

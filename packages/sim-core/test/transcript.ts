@@ -1,5 +1,5 @@
 import { exec, prompt } from '../src';
-import type { Playground } from '../src';
+import type { Note, Playground } from '../src';
 
 export interface Replay {
   /** The screen the sim produced, line by line, with expected notes kept in place. */
@@ -9,11 +9,13 @@ export interface Replay {
 }
 
 const NOTE = '#note: ';
+const TYPE = '#type:';
 
 /**
  * Replays a transcript: the exact text a terminal shows, prompts included. Each line that starts
  * with the sim's current prompt is input; everything up to the next prompt is the expected output.
  * `#note: TEXT` lines check that the command before them produced a lab note containing TEXT.
+ * `#type: TEXT` after a password prompt is what was typed there, which the screen doesn't show.
  * Header lines at the top start with `#`. Trailing spaces don't count.
  */
 export function replay(text: string, start: Playground): Replay {
@@ -24,25 +26,37 @@ export function replay(text: string, start: Playground): Replay {
   const actual: string[] = [];
   let playground = start;
   let open = false;
+  // Notes from a command that ended on an open question belong after the line that answers it.
+  let notes: Note[] = [];
+  const checkNotes = () => {
+    while (expected[actual.length]?.startsWith(NOTE)) {
+      const want = expected[actual.length]!.slice(NOTE.length);
+      actual.push(
+        notes.some((n) => n.text.includes(want)) ? `${NOTE}${want}` : `${NOTE}(missing) ${want}`,
+      );
+    }
+  };
   for (;;) {
     // After output with no final newline, the prompt shares that line.
     const at = open ? actual.length - 1 : actual.length;
     const line = expected[at];
     const prefix = (open ? actual[at]! : '') + prompt(playground);
     if (line === undefined || !line.startsWith(prefix.trimEnd())) break;
-    const input = line.slice(prefix.length);
+    let input = line.slice(prefix.length);
     actual[at] = (prefix + input).trimEnd();
-    if (at === expected.length - 1 && !input) break;
+    // A password isn't shown on screen; the transcript gives it on a `#type:` line instead.
+    const typed = playground.ask?.kind === 'password' ? expected[at + 1] : undefined;
+    if (typed?.startsWith(TYPE)) {
+      input = typed.slice(TYPE.length).replace(/^ /, '');
+      actual.push(typed);
+    } else if (at === expected.length - 1 && !input) break;
+    if (open) checkNotes();
     const r = exec(playground, input);
     playground = r.playground;
     for (const l of r.output) actual.push(l.text.trimEnd());
     open = r.partial;
-    while (expected[actual.length]?.startsWith(NOTE)) {
-      const want = expected[actual.length]!.slice(NOTE.length);
-      actual.push(
-        r.notes.some((n) => n.text.includes(want)) ? `${NOTE}${want}` : `${NOTE}(missing) ${want}`,
-      );
-    }
+    notes = r.notes;
+    if (!open) checkNotes();
   }
   return { actual, expected };
 }

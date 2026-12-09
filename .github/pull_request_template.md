@@ -17,4 +17,4 @@ Closes #
 - [ ] Nothing from the "What never goes in the repository" list in CONTRIBUTING.md is in the diff.
 - [ ] If AI helped, this description says so.
 
-The title uses the Conventional Commits form. The change is under about 400 lines, not counting lockfiles and fixtures.
+The title uses the Conventional Commits form. One feature or fix per pull request.

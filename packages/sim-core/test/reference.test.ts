@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createPlayground } from '../src';
+import { createPlayground, exec } from '../src';
+import type { ExecResult, Playground } from '../src';
 import { GROUP, PASSWD, umaskFor } from '../src/image';
+import { PLAYGROUNDS, START } from './playgrounds';
 
 const dir = new URL('../fixtures/reference/', import.meta.url);
 const ref = (name: string) => readFileSync(new URL(name, dir), 'utf8');
@@ -33,8 +35,8 @@ describe('reference samples (UBI 9.8)', () => {
   });
 
   it('gives the directories the image modes', () => {
-    const fs = createPlayground({ servers: [{ name: 'mongodb0', ip: '10.0.0.10' }] }).servers[0]!
-      .fs;
+    const fs = createPlayground({ servers: [{ name: 'mongodb0', ip: '10.0.0.10' }], start: START })
+      .servers[0]!.fs;
     for (const [path, mode] of Object.entries(sources['ubi-9.8'].modes)) {
       expect(fs.dirs[path]?.mode.toString(8).padStart(4, '0'), path).toBe(mode);
     }
@@ -46,5 +48,81 @@ describe('reference samples (UBI 9.8)', () => {
     expect(ref('ubi-9.8/etc-login.defs.excerpt')).toMatch(/^USERGROUPS_ENAB yes$/m);
     expect(umaskFor('root')).toBe(0o022);
     expect(umaskFor('cloud-user')).toBe(0o002);
+  });
+});
+
+/** Runs lines from a start, returning everything printed and the last result. */
+function session(start: Playground, lines: string[]) {
+  let pg = start;
+  let text = '';
+  let last: ExecResult | undefined;
+  for (const l of lines) {
+    last = exec(pg, l);
+    pg = last.playground;
+    text += last.output.map((o) => o.text).join('\n') + '\n';
+  }
+  return { text, last: last!, pg };
+}
+
+/** A printf-style format as a pattern: each %s, with or without a precision, stands for any text. */
+const pattern = (fmt: string) =>
+  new RegExp(
+    fmt
+      .split(/%(?:\.\d+)?s/)
+      .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.+'),
+  );
+
+describe('reference samples (OpenSSH, cloud-init, su)', () => {
+  const laptop = () => PLAYGROUNDS['laptop-three-servers']!();
+
+  it('prints the usage text from OpenSSH 9.9p1', () => {
+    const { text } = session(laptop(), ['ssh']);
+    expect(text.trimEnd()).toBe(ref('openssh-9.9p1/ssh-usage.txt').trimEnd());
+  });
+
+  it('prints every OpenSSH message it uses in the source format', () => {
+    const { text } = session(laptop(), [
+      'ssh nosuchname',
+      'ssh 10.0.0.99',
+      'ssh bob@10.0.0.10',
+      'maybe',
+      'yes',
+      'ssh cloud-user@10.0.0.11',
+      'no',
+      'ssh cloud-user@10.0.0.10',
+      'exit',
+    ]);
+    const formats = ref('openssh-9.9p1/strings.txt')
+      .split('\n')
+      .filter((l) => l && !l.startsWith('#'));
+    for (const fmt of formats) expect(text, fmt).toMatch(pattern(fmt.trimEnd()));
+  });
+
+  it("answers root with cloud-init's forced command: the message, 10 seconds, exit 142", () => {
+    const opts = ref('cloud-init-24.4/disable-user-opts.txt');
+    const message = /echo '(.*?)';echo;sleep (\d+);exit (\d+)"/.exec(opts)!;
+    const said = message[1]!
+      .replaceAll('\\"', '"')
+      .replace('$USER', 'cloud-user')
+      .replace('$DISABLE_USER', 'root');
+    const before = session(laptop(), ['ssh root@10.0.0.10']);
+    const { text, last, pg } = session(before.pg, ['yes']);
+    expect(text).toContain(`${said}\n\n`);
+    expect(pg.laptop.shell.status).toBe(Number(message[3]));
+    expect(pg.clock - before.pg.clock).toBeGreaterThanOrEqual(Number(message[2]));
+    expect(last.playground.at).toBeNull();
+  });
+
+  it('asks for a password and fails the way su and PAM word it', () => {
+    const [missing, prompt, failure] = ref('su/strings.txt')
+      .split('\n')
+      .filter((l) => l && !l.startsWith('#'));
+    const start = PLAYGROUNDS['one-server']!();
+    const asked = session(start, ['su -']);
+    expect(asked.text.trimEnd()).toBe(prompt!.trimEnd());
+    expect(asked.last.secret).toBe(true);
+    expect(session(asked.pg, ['guess']).text).toContain(failure);
+    expect(session(start, ['su - nobody2']).text).toMatch(pattern(missing!));
   });
 });

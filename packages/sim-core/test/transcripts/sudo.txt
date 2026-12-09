@@ -9,7 +9,7 @@ uid=0(root) gid=0(root) groups=0(root) context=unconfined_u:unconfined_r:unconfi
 cloud-user
 root
 [cloud-user@mongodb0 ~]$ sudo cat /etc/sudoers.d/90-cloud-init-users
-# Created by cloud-init v. 24.4 on Sun, 06 Dec 2026 09:58:41 +0000
+# Created by cloud-init v. 24.4-8.el9 on Tue, 08 Dec 2026 08:58:37 +0000
 
 # User rules for cloud-user
 cloud-user ALL=(ALL) NOPASSWD:ALL

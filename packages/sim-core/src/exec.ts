@@ -1,8 +1,11 @@
+import { answerHostKey } from './commands/ssh';
+import { LOGIN_USER } from './image';
 import { parse } from './shell/parse';
-import type { Ctl, Line, Note, Session } from './shell/run';
-import { Screen, bash, runScript } from './shell/run';
-import type { Playground } from './playground';
-import { clonePlayground, currentHost } from './playground';
+import type { Ctl, Io, Line, Note, Session } from './shell/run';
+import { Screen, bash, makeCall, runScript } from './shell/run';
+import type { Ask, Playground } from './playground';
+import { clonePlayground, currentHost, loginShell } from './playground';
+import { now } from './time';
 
 export interface ExecResult {
   playground: Playground;
@@ -12,6 +15,8 @@ export interface ExecResult {
   notes: Note[];
   /** `clear` ran: the terminal empties its screen before showing `output`. */
   clear: boolean;
+  /** The next line typed is a password: the terminal doesn't show it. */
+  secret: boolean;
 }
 
 /** The lab clock moves this much per command, for the time it takes to read and type. Illustrative. */
@@ -29,8 +34,22 @@ export function exec(prev: Playground, input: string): ExecResult {
     partial: screen.open,
     notes: s.notes,
     clear: s.cleared,
+    secret: playground.ask?.kind === 'password',
   });
+  const ctl: Ctl = { exit: false, code: 0 };
+  const io: Io = {
+    stdin: '',
+    out: (t) => screen.write(t, 'out'),
+    err: (t) => screen.write(t, 'err'),
+  };
 
+  if (playground.ask) {
+    const ask = playground.ask;
+    playground.ask = null;
+    playground.clock += 2;
+    host.shell.status = answer(makeCall(s, [], io, ctl), ask, input);
+    return finish(s, ctl, io, done);
+  }
   if (!playground.pending && !input.trim()) return done();
   const src = playground.pending ? [...playground.pending, input].join('\n') : input;
   const r = parse(src);
@@ -52,31 +71,57 @@ export function exec(prev: Playground, input: string): ExecResult {
     screen.write(`(the lab doesn't run ${r.what})\n`, 'info');
     return done();
   }
-  const ctl: Ctl = { exit: false, code: 0 };
-  const out = (t: string) => screen.write(t, 'out');
-  const err = (t: string) => screen.write(t, 'err');
-  runScript(s, r.script, { stdin: '', out, err }, ctl);
-  if (ctl.enter) {
+  runScript(s, r.script, io, ctl);
+  return finish(s, ctl, io, done);
+}
+
+function answer(c: ReturnType<typeof makeCall>, ask: Ask, input: string): number {
+  if (ask.kind === 'hostkey') return answerHostKey(c, ask, input);
+  // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
+  // PAM waits about 2 seconds after a failure, then su about 1.
+  c.s.playground.clock += 1;
+  c.err('su: Authentication failure\n');
+  if (ask.user === 'root')
+    c.note('Root has no password on a cloud image. Use sudo -i, or sudo su -.', 'info');
+  return 1;
+}
+
+/** What the line typed leads to once it has run: a question, a new shell, a login, a logout. */
+function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResult {
+  const { playground, host } = s;
+  if (ctl.ask) {
+    playground.ask = ctl.ask.ask;
+    io.out(ctl.ask.prompt);
+  } else if (ctl.enter) {
     host.outer.push(host.shell);
     host.shell = ctl.enter;
-    return done();
-  }
-  if (ctl.exit && host.outer.length) {
+  } else if (ctl.login !== undefined) {
+    // sshd starts a login shell; bash reads back the history it saved at the last logout.
+    const server = playground.servers[ctl.login]!;
+    server.shell = {
+      ...loginShell(LOGIN_USER, `/home/${LOGIN_USER}`),
+      history: server.shell.history,
+    };
+    server.outer = [];
+    server.lastLogin = now(playground);
+    playground.at = ctl.login;
+  } else if (ctl.exit && host.outer.length) {
     // Back to the shell that started this one, as when `sudo -i` returns.
-    out(host.shell.login ? 'logout\n' : 'exit\n');
+    io.out(host.shell.login ? 'logout\n' : 'exit\n');
     host.shell = host.outer.pop()!;
     host.shell.status = ctl.code;
   } else if (ctl.exit && playground.at !== null) {
     // bash prints "logout" as the login shell ends, then OpenSSH reports the closed connection.
-    out(`logout\nConnection to ${playground.servers[playground.at]!.ip} closed.\n`);
+    io.out(`logout\nConnection to ${playground.servers[playground.at]!.ip} closed.\n`);
     playground.at = null;
     playground.laptop.shell.status = ctl.code;
   }
   return done();
 }
 
-/** Bash's PS1 on RHEL, `[\u@\h \W]\$ `, or PS2 while a command is unfinished. */
+/** Bash's PS1 on RHEL, `[\u@\h \W]\$ `, PS2 while a command is unfinished, or nothing while a question waits. */
 export function prompt(playground: Playground): string {
+  if (playground.ask) return '';
   if (playground.pending) return '> ';
   const host = currentHost(playground);
   const sh = host.shell;

@@ -4,6 +4,7 @@ import { bash } from '../shell/run';
 import { BUILTINS, echo, falseCmd, printf, pwd, trueCmd } from './builtins';
 import { cat, clear, tee } from './files';
 import { groupsCmd, id, whoami } from './ids';
+import { ssh } from './ssh';
 import { su, sudo } from './sudo';
 
 /** Programs on the lab servers, looked up after the builtins. sudo sees only these. */
@@ -16,6 +17,8 @@ const PROGRAMS = new Map<string, Cmd>([
   ['id', id],
   ['printf', printf],
   ['pwd', pwd],
+  // Looked up when called: ssh.ts imports the shell runner, which imports this file.
+  ['ssh', (c) => ssh(c)],
   ['su', su],
   ['sudo', (c) => sudo(c, dispatch)],
   ['tee', tee],
@@ -28,7 +31,7 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
   const name = c.argv[0]!;
   const builtin = from === 'shell' ? BUILTINS.get(name) : undefined;
   if (builtin) return builtin(c);
-  if (c.s.playground.at === null) return onLaptop(c, name);
+  if (c.s.host === c.s.playground.laptop) return onLaptop(c, name);
   const prog = PROGRAMS.get(name);
   if (prog) return prog(c);
 
@@ -51,6 +54,7 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
 
 function onLaptop(c: Call, name: string): number {
   if (name === 'clear') return clear(c);
+  if (name === 'ssh') return ssh(c);
   if (PROGRAMS.has(name) || ON_IMAGE.has(name)) {
     c.info("(the lab doesn't simulate your laptop's own tools; ssh to a server first)");
     return 1;

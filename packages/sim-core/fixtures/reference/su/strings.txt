@@ -1,0 +1,6 @@
+# util-linux v2.37.4 login-utils/su-common.c:1152
+user %s does not exist or the user entry does not contain all the required fields
+# linux-pam v1.5.1 libpam/pam_get_authtok.c:39
+Password: 
+# linux-pam v1.5.1 libpam/pam_strerror.c:56
+Authentication failure

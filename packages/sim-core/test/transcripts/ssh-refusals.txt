@@ -1,0 +1,51 @@
+#playground: laptop
+# What ssh says when it can't log in. The laptop has no DNS for lab names. Wrong users get the
+# methods sshd offers once the key is refused (cloud-init turns password logins off). root gets
+# cloud-init's forced command, waits 10 seconds and exits 142.
+you@laptop:~$ ssh
+usage: ssh [-46AaCfGgKkMNnqsTtVvXxYy] [-B bind_interface] [-b bind_address]
+           [-c cipher_spec] [-D [bind_address:]port] [-E log_file]
+           [-e escape_char] [-F configfile] [-I pkcs11] [-i identity_file]
+           [-J destination] [-L address] [-l login_name] [-m mac_spec]
+           [-O ctl_cmd] [-o option] [-P tag] [-p port] [-R address]
+           [-S ctl_path] [-W host:port] [-w local_tun[:remote_tun]]
+           destination [command [argument ...]]
+       ssh [-Q query_option]
+you@laptop:~$ ssh -z 10.0.0.10
+ssh: invalid option -- 'z'
+usage: ssh [-46AaCfGgKkMNnqsTtVvXxYy] [-B bind_interface] [-b bind_address]
+           [-c cipher_spec] [-D [bind_address:]port] [-E log_file]
+           [-e escape_char] [-F configfile] [-I pkcs11] [-i identity_file]
+           [-J destination] [-L address] [-l login_name] [-m mac_spec]
+           [-O ctl_cmd] [-o option] [-P tag] [-p port] [-R address]
+           [-S ctl_path] [-W host:port] [-w local_tun[:remote_tun]]
+           destination [command [argument ...]]
+       ssh [-Q query_option]
+you@laptop:~$ ssh cloud-user@mongodb0.example.net
+ssh: Could not resolve hostname mongodb0.example.net: Name or service not known
+#note: SSH in by IP, for example ssh cloud-user@10.0.0.10
+you@laptop:~$ ssh cloud-user@10.0.0.99
+ssh: connect to host 10.0.0.99 port 22: No route to host
+#note: The servers are at 10.0.0.10.
+you@laptop:~$ ssh -p 2222 cloud-user@10.0.0.10
+ssh: connect to host 10.0.0.10 port 2222: Connection refused
+you@laptop:~$ ssh root@10.0.0.10
+The authenticity of host '10.0.0.10 (10.0.0.10)' can't be established.
+ED25519 key fingerprint is SHA256:uHTF/j3BJ1JpPya5kyBDDJ/dPf23Zk2t8+yx69XvHQo.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '10.0.0.10' (ED25519) to the list of known hosts.
+Please login as the user "cloud-user" rather than the user "root".
+
+Connection to 10.0.0.10 closed.
+#note: The security checklist says to disable direct SSH root access
+you@laptop:~$ echo $?
+142
+you@laptop:~$ ssh mongod@10.0.0.10
+mongod@10.0.0.10: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+#note: The lab servers have one login: cloud-user.
+you@laptop:~$ ssh 10.0.0.10
+you@10.0.0.10: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+you@laptop:~$ echo $?
+255
+you@laptop:~$

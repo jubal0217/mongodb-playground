@@ -1,4 +1,5 @@
-import { BASE_DIRS, BASE_FILES, FILE_MODES, LOGIN_USER } from './image';
+import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER } from './image';
+import { nextRandom } from './rng';
 
 /** Bumped whenever a saved playground can no longer be read as is. */
 export const SCHEMA_VERSION = 1;
@@ -49,7 +50,25 @@ export interface Server extends Host {
   /** The name the lab uses for this server, for example mongodb0. */
   name: string;
   ip: string;
+  /** The server's ED25519 host key as known_hosts shows it, and its SHA256 fingerprint. Made up. */
+  hostKey: string;
+  fingerprint: string;
+  /** When cloud-user last logged in over SSH (lab time), for sshd's "Last login" line. */
+  lastLogin: number | null;
 }
+
+/** A question the terminal is waiting on, instead of a shell prompt. */
+export type Ask =
+  | {
+      kind: 'hostkey';
+      /** The server being connected to, and the user and host as typed. */
+      target: number;
+      user: string;
+      host: string;
+      /** A command to run instead of a login shell (`ssh host cmd`). */
+      command: string | null;
+    }
+  | { kind: 'password'; user: string };
 
 /**
  * Everything the lab knows. Plain JSON, so it can be saved, compared and sent to a worker.
@@ -57,6 +76,8 @@ export interface Server extends Host {
  */
 export interface Playground {
   schemaVersion: typeof SCHEMA_VERSION;
+  /** When the lab started, in seconds since 1970 (UTC). The web app passes the real time. */
+  start: number;
   /** Seconds since the lab started. */
   clock: number;
   seed: number;
@@ -64,6 +85,8 @@ export interface Playground {
   at: number | null;
   /** Lines typed so far of a command that isn't finished (open quote, heredoc, trailing pipe). */
   pending: string[] | null;
+  /** Set while a prompt such as ssh's host key question waits for an answer. */
+  ask: Ask | null;
   laptop: Host;
   servers: Server[];
 }
@@ -77,6 +100,8 @@ export interface ServerSpec {
 
 export interface PlaygroundSpec {
   servers: ServerSpec[];
+  /** When the lab starts, in seconds since 1970 (UTC). */
+  start: number;
   /** Where the learner starts: a server index, or null for the laptop (the default). */
   at?: number | null;
   seed?: number;
@@ -101,10 +126,10 @@ export function makeShell(
   };
 }
 
-function baseFs(): Fs {
+function baseFs(boot: number): Fs {
   const fs: Fs = { files: {}, dirs: {} };
   for (const [path, mode] of BASE_DIRS) fs.dirs[path] = { owner: 'root', group: 'root', mode };
-  for (const [path, content] of Object.entries(BASE_FILES)) {
+  for (const [path, content] of Object.entries(baseFiles(boot))) {
     fs.files[path] = { content, owner: 'root', group: 'root', mode: FILE_MODES[path] ?? 0o644 };
   }
   const home = `/home/${LOGIN_USER}`;
@@ -117,13 +142,14 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
     throw new Error(`a lab has 1 to 6 servers, not ${spec.servers.length}`);
   }
   const home = `/home/${LOGIN_USER}`;
-  const path = `${home}/.local/bin:${home}/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin`;
-  return {
+  const pg: Playground = {
     schemaVersion: SCHEMA_VERSION,
+    start: Math.floor(spec.start),
     clock: 0,
     seed: (spec.seed ?? 1) >>> 0,
     at: spec.at ?? null,
     pending: null,
+    ask: null,
     laptop: {
       hostname: 'laptop',
       fs: {
@@ -137,15 +163,53 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
       shell: makeShell('you', '/home/you', '/usr/bin:/bin'),
       outer: [],
     },
-    servers: spec.servers.map((s) => ({
+    servers: [],
+  };
+  pg.servers = spec.servers.map((s) => {
+    const key = hostKey(pg);
+    return {
       name: s.name,
       ip: s.ip,
       hostname: s.hostname ?? 'localhost.localdomain',
-      fs: baseFs(),
-      shell: makeShell(LOGIN_USER, home, path),
+      fs: baseFs(pg.start - BOOT_LEAD),
+      shell: loginShell(LOGIN_USER, home),
       outer: [],
-    })),
-  };
+      ...key,
+      lastLogin: null,
+    };
+  });
+  return pg;
+}
+
+/** The servers booted, and cloud-init ran, this long before the lab starts. Illustrative. */
+const BOOT_LEAD = 95;
+
+/** What sshd starts for cloud-user: a login shell with the PATH from /etc/profile and ~/.bashrc. */
+export function loginShell(user: string, home: string): ShellState {
+  return makeShell(
+    user,
+    home,
+    `${home}/.local/bin:${home}/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin`,
+  );
+}
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function base64(bytes: number[]): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    const chars = [18, 12, 6, 0].map((sh) => B64[(n >> sh) & 63]);
+    out += chars.slice(0, Math.ceil((Math.min(3, bytes.length - i) * 8) / 6)).join('');
+  }
+  return out;
+}
+
+/** A made-up ED25519 host key: the real blob layout around 32 random bytes from the seed. */
+function hostKey(pg: Playground): { hostKey: string; fingerprint: string } {
+  const random = (n: number) => Array.from({ length: n }, () => Math.floor(nextRandom(pg) * 256));
+  const name = [...'ssh-ed25519'].map((ch) => ch.charCodeAt(0));
+  const blob = [0, 0, 0, name.length, ...name, 0, 0, 0, 32, ...random(32)];
+  return { hostKey: base64(blob), fingerprint: base64(random(32)) };
 }
 
 /** The host the learner is typing on. */

@@ -1,0 +1,22 @@
+# ssh.c:277
+%s: Could not resolve hostname %.100s: %s
+# sshconnect.c:525
+ssh: connect to host %s port %s: %s
+# sshconnect.c:579
+Please type 'yes', 'no' or the fingerprint: 
+# sshconnect.c:850
+This key is not known by any other names.
+# sshconnect.c:1184 (the full stop is added at line 1190 when no other key types are known)
+The authenticity of host '%.200s (%s)' can't be established.
+# sshconnect.c:1199 (the leading "\n" is the separator xextendf adds)
+%s key fingerprint is %s.
+# sshconnect.c:1216
+Are you sure you want to continue connecting (yes/no/[fingerprint])? 
+# sshconnect.c:1257
+Warning: Permanently added '%.200s' (%s) to the list of known hosts.
+# sshconnect2.c:103
+Host key verification failed.
+# sshconnect2.c:542
+%s@%s: Permission denied (%s).
+# clientloop.c:1636
+Connection to %s closed.

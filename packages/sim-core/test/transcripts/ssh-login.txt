@@ -1,0 +1,54 @@
+#playground: laptop-three-servers
+# Logging in from the laptop. The first visit asks about the host key (OpenSSH 9.6 on the laptop).
+# cloud-user sees no message of the day: cockpit's file is for root and wheel only, and the servers
+# are registered with rhc, so Insights has none. sshd prints Last login from the second login on.
+# The lab starts at Tue Dec 8 09:00:00 2026 UTC and its clock moves 7 seconds per command.
+you@laptop:~$ ssh cloud-user@10.0.0.10
+The authenticity of host '10.0.0.10 (10.0.0.10)' can't be established.
+ED25519 key fingerprint is SHA256:uHTF/j3BJ1JpPya5kyBDDJ/dPf23Zk2t8+yx69XvHQo.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? y
+Please type 'yes', 'no' or the fingerprint: yes
+#note: ssh wants the whole word yes here, not y.
+Warning: Permanently added '10.0.0.10' (ED25519) to the list of known hosts.
+[cloud-user@mongodb0 ~]$ hostname; whoami
+(hostname is on RHEL 9, but the lab doesn't act it out yet)
+cloud-user
+[cloud-user@mongodb0 ~]$ exit
+logout
+Connection to 10.0.0.10 closed.
+you@laptop:~$ ssh -l cloud-user 10.0.0.10
+Last login: Tue Dec  8 09:00:11 2026 from 10.0.0.1
+[cloud-user@mongodb0 ~]$ history
+    1  hostname; whoami
+    2  exit
+    3  history
+[cloud-user@mongodb0 ~]$ logout
+logout
+Connection to 10.0.0.10 closed.
+you@laptop:~$ ssh cloud-user@10.0.0.11 'whoami; pwd; echo $0; nosuch'
+The authenticity of host '10.0.0.11 (10.0.0.11)' can't be established.
+ED25519 key fingerprint is SHA256:JBFNrKYdgoU2ykD99N4ALgf7VLjdGEDey8o4GCZoikk.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? SHA256:JBFNrKYdgoU2ykD99N4ALgf7VLjdGEDey8o4GCZoikk
+Warning: Permanently added '10.0.0.11' (ED25519) to the list of known hosts.
+cloud-user
+/home/cloud-user
+bash
+bash: line 1: nosuch: command not found
+you@laptop:~$ echo $?
+127
+you@laptop:~$ ssh cloud-user@10.0.0.11 'exit 7'; echo $?
+7
+you@laptop:~$ ssh cloud-user@10.0.0.12 true
+The authenticity of host '10.0.0.12 (10.0.0.12)' can't be established.
+ED25519 key fingerprint is SHA256:DDWhpQdTbd+mW1qZA+yKkaQfEdAktUakS4vsEhwsrgs.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+Host key verification failed.
+you@laptop:~$ echo $?
+255
+you@laptop:~$ ssh -o StrictHostKeyChecking=accept-new cloud-user@10.0.0.12 true; echo $?
+Warning: Permanently added '10.0.0.12' (ED25519) to the list of known hosts.
+0
+you@laptop:~$
