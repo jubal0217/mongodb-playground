@@ -138,3 +138,67 @@ export function fill(text: string, first: string, rest: string, width = COLS): s
   }
   return out.join('\n') + '\n';
 }
+
+export const rule = (ch: string): string => ch.repeat(COLS) + '\n';
+
+export type Row = [name: string, arch: string, evr: string, repo: string, size: string];
+
+/**
+ * output.py list_transaction: a table of sections, its columns fitted with calcColumns. A value
+ * wider than its column goes on a line of its own and the row carries on below it, as
+ * fmtColumns() does.
+ */
+export function txTable(sections: [string, Row[]][]): string {
+  const rows = sections.flatMap(([, r]) => r);
+  const len = (k: number) => rows.map((r) => r[k]!.length);
+  const archWidth = Math.max(...len(1));
+  const w = calcColumns([len(0), [], len(2), len(3), []], [1, archWidth, 1, 1, 5], 2, COLS, '  ');
+  const pick = (width: number, short: string, long: string) =>
+    width >= long.length ? long : short;
+  const row = (r: Row) => {
+    let out = ' ';
+    let total = 1;
+    for (let k = 0; k < 4; k++) {
+      const v = r[k]!;
+      const width = w[k]!;
+      out += v.length <= width ? v.padEnd(width) + ' ' : v + '\n' + ' '.repeat(total + width + 1);
+      total += width + 1;
+    }
+    return out + r[4].padStart(w[4]!) + '\n';
+  };
+  let s =
+    rule('=') +
+    row([
+      'Package',
+      pick(w[1]!, 'Arch', 'Architecture'),
+      'Version',
+      pick(w[3]!, 'Repo', 'Repository'),
+      'Size',
+    ]);
+  s += rule('=');
+  for (const [title, list] of sections) {
+    if (list.length)
+      s +=
+        title +
+        '\n' +
+        [...list]
+          .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+          .map(row)
+          .join('');
+  }
+  return s;
+}
+
+/** The "Transaction Summary" block: actions padded to the longest, counts to the widest. */
+export function summary(actions: [string, number][]): string {
+  const shown = actions.filter(([, n]) => n > 0);
+  const aw = Math.max(...shown.map(([a]) => a.length));
+  const nw = Math.max(...shown.map(([, n]) => String(n).length));
+  return (
+    `\nTransaction Summary\n${rule('=')}` +
+    shown
+      .map(([a, n]) => `${a.padEnd(aw)}  ${String(n).padStart(nw)} Package${n === 1 ? '' : 's'}\n`)
+      .join('') +
+    '\n'
+  );
+}

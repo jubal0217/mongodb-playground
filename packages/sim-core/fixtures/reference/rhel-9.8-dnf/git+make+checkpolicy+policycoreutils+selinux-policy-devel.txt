@@ -1,0 +1,38 @@
+Package checkpolicy-3.6-1.el9.x86_64 is already installed.
+Package policycoreutils-3.6-5.el9.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package          Arch   Version         Repository                        Size
+================================================================================
+Installing:
+ git              x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  39 k
+ make             x86_64 1:4.3-8.el9     rhel-9-for-x86_64-baseos-rpms    530 k
+ selinux-policy-devel
+                  noarch 38.1.86-1.el9   rhel-9-for-x86_64-appstream-rpms 1.2 M
+Upgrading:
+ policycoreutils  x86_64 3.6-9.el9       rhel-9-for-x86_64-baseos-rpms    205 k
+ policycoreutils-python-utils
+                  noarch 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms  70 k
+ python3-policycoreutils
+                  noarch 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms 2.0 M
+ selinux-policy   noarch 38.1.86-1.el9   rhel-9-for-x86_64-baseos-rpms     41 k
+ selinux-policy-targeted
+                  noarch 38.1.86-1.el9   rhel-9-for-x86_64-baseos-rpms    6.6 M
+Installing dependencies:
+ git-core         x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 5.0 M
+ git-core-doc     noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 2.9 M
+ m4               x86_64 1.4.19-1.el9    rhel-9-for-x86_64-appstream-rpms 294 k
+ perl-DynaLoader  x86_64 1.47-484.el9_8  rhel-9-for-x86_64-appstream-rpms  24 k
+ perl-Error       noarch 1:0.17029-7.el9 rhel-9-for-x86_64-appstream-rpms  41 k
+ perl-Git         noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  37 k
+ perl-TermReadKey x86_64 2.38-11.el9     rhel-9-for-x86_64-appstream-rpms  36 k
+ perl-lib         x86_64 0.65-484.el9_8  rhel-9-for-x86_64-appstream-rpms  14 k
+ policycoreutils-devel
+                  x86_64 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms 142 k
+
+Transaction Summary
+================================================================================
+Install  12 Packages
+Upgrade   5 Packages
+
+Total download size: 19 M

@@ -1,0 +1,6 @@
+(cd selinux; make -f /usr/share/selinux/devel/Makefile)
+make[1]: Entering directory '/home/cloud-user/mongodb-selinux/selinux'
+make[1]: /usr/share/selinux/devel/Makefile: No such file or directory
+make[1]: *** No rule to make target '/usr/share/selinux/devel/Makefile'.  Stop.
+make[1]: Leaving directory '/home/cloud-user/mongodb-selinux/selinux'
+make: *** [Makefile:25: build/targeted/mongodb.pp] Error 2

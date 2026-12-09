@@ -1,0 +1,221 @@
+#playground: one-server
+# The install page's SELinux step on RHEL 9.8, which enforces SELinux: install the build
+# packages, clone MongoDB's policy, build it, install it. selinux-policy-devel needs the newer
+# selinux-policy, so dnf upgrades the image's SELinux packages along the way.
+[cloud-user@mongodb0 ~]$ getenforce
+Enforcing
+[cloud-user@mongodb0 ~]$ sestatus
+SELinux status:                 enabled
+SELinuxfs mount:                /sys/fs/selinux
+SELinux root directory:         /etc/selinux
+Loaded policy name:             targeted
+Current mode:                   enforcing
+Mode from config file:          enforcing
+Policy MLS status:              enabled
+Policy deny_unknown status:     allowed
+Memory protection checking:     actual (secure)
+Max kernel policy version:      33
+[cloud-user@mongodb0 ~]$ git clone https://github.com/mongodb/mongodb-selinux
+-bash: git: command not found
+[cloud-user@mongodb0 ~]$ rpm -q git make checkpolicy policycoreutils selinux-policy
+package git is not installed
+package make is not installed
+checkpolicy-3.6-1.el9.x86_64
+policycoreutils-3.6-5.el9.x86_64
+selinux-policy-38.1.75-2.el9_8.noarch
+[cloud-user@mongodb0 ~]$ sudo yum install git make checkpolicy policycoreutils selinux-policy-devel
+Updating Subscription Management repositories.
+Last metadata expiration check: 0:01:30 ago on Tue 08 Dec 2026 08:59:05 AM UTC.
+Package checkpolicy-3.6-1.el9.x86_64 is already installed.
+Package policycoreutils-3.6-5.el9.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package          Arch   Version         Repository                        Size
+================================================================================
+Installing:
+ git              x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  39 k
+ make             x86_64 1:4.3-8.el9     rhel-9-for-x86_64-baseos-rpms    530 k
+ selinux-policy-devel
+                  noarch 38.1.86-1.el9   rhel-9-for-x86_64-appstream-rpms 1.2 M
+Upgrading:
+ policycoreutils  x86_64 3.6-9.el9       rhel-9-for-x86_64-baseos-rpms    205 k
+ policycoreutils-python-utils
+                  noarch 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms  70 k
+ python3-policycoreutils
+                  noarch 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms 2.0 M
+ selinux-policy   noarch 38.1.86-1.el9   rhel-9-for-x86_64-baseos-rpms     41 k
+ selinux-policy-targeted
+                  noarch 38.1.86-1.el9   rhel-9-for-x86_64-baseos-rpms    6.6 M
+Installing dependencies:
+ git-core         x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 5.0 M
+ git-core-doc     noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 2.9 M
+ m4               x86_64 1.4.19-1.el9    rhel-9-for-x86_64-appstream-rpms 294 k
+ perl-DynaLoader  x86_64 1.47-484.el9_8  rhel-9-for-x86_64-appstream-rpms  24 k
+ perl-Error       noarch 1:0.17029-7.el9 rhel-9-for-x86_64-appstream-rpms  41 k
+ perl-Git         noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  37 k
+ perl-TermReadKey x86_64 2.38-11.el9     rhel-9-for-x86_64-appstream-rpms  36 k
+ perl-lib         x86_64 0.65-484.el9_8  rhel-9-for-x86_64-appstream-rpms  14 k
+ policycoreutils-devel
+                  x86_64 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms 142 k
+
+Transaction Summary
+================================================================================
+Install  12 Packages
+Upgrade   5 Packages
+
+Total download size: 19 M
+Is this ok [y/N]:y
+Downloading Packages:
+(1/17): git-2.52.1-1.el9_9.x86_64.rpm            39 kB/s |  39 kB     00:01
+(2/17): make-4.3-8.el9.x86_64.rpm               530 kB/s | 530 kB     00:01
+(3/17): git-core-doc-2.52.1-1.el9_9.noarch.rpm  2.9 MB/s | 2.9 MB     00:01
+(4/17): m4-1.4.19-1.el9.x86_64.rpm              294 kB/s | 294 kB     00:01
+(5/17): perl-Error-0.17029-7.el9.noarch.rpm      41 kB/s |  41 kB     00:01
+(6/17): perl-DynaLoader-1.47-484.el9_8.x86_64.r  24 kB/s |  24 kB     00:01
+(7/17): perl-Git-2.52.1-1.el9_9.noarch.rpm       37 kB/s |  37 kB     00:01
+(8/17): perl-TermReadKey-2.38-11.el9.x86_64.rpm  36 kB/s |  36 kB     00:01
+(9/17): perl-lib-0.65-484.el9_8.x86_64.rpm       14 kB/s |  14 kB     00:01
+(10/17): policycoreutils-devel-3.6-9.el9.x86_64 142 kB/s | 142 kB     00:01
+(11/17): policycoreutils-3.6-9.el9.x86_64.rpm   205 kB/s | 205 kB     00:01
+(12/17): selinux-policy-devel-38.1.86-1.el9.noa 1.2 MB/s | 1.2 MB     00:01
+(13/17): selinux-policy-38.1.86-1.el9.noarch.rp  41 kB/s |  41 kB     00:01
+(14/17): git-core-2.52.1-1.el9_9.x86_64.rpm     5.0 MB/s | 5.0 MB     00:01
+(15/17): selinux-policy-targeted-38.1.86-1.el9. 6.6 MB/s | 6.6 MB     00:01
+(16/17): policycoreutils-python-utils-3.6-9.el9  70 kB/s |  70 kB     00:01
+(17/17): python3-policycoreutils-3.6-9.el9.noar 2.0 MB/s | 2.0 MB     00:01
+--------------------------------------------------------------------------------
+Total                                           9.5 MB/s |  19 MB     00:02
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch           1/1
+  Preparing        :                                                        1/1
+  Upgrading        : policycoreutils-3.6-9.el9.x86_64                        1/22
+  Running scriptlet: policycoreutils-3.6-9.el9.x86_64                        1/22
+  Upgrading        : selinux-policy-38.1.86-1.el9.noarch                     2/22
+  Running scriptlet: selinux-policy-38.1.86-1.el9.noarch                     2/22
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch            3/22
+  Upgrading        : selinux-policy-targeted-38.1.86-1.el9.noarch            3/22
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch            3/22
+  Installing       : git-core-2.52.1-1.el9_9.x86_64                          4/22
+  Installing       : make-1:4.3-8.el9.x86_64                                 5/22
+  Installing       : git-core-doc-2.52.1-1.el9_9.noarch                      6/22
+  Upgrading        : python3-policycoreutils-3.6-9.el9.noarch                7/22
+  Upgrading        : policycoreutils-python-utils-3.6-9.el9.noarch           8/22
+  Installing       : perl-lib-0.65-484.el9_8.x86_64                          9/22
+  Installing       : perl-Error-1:0.17029-7.el9.noarch                      10/22
+  Installing       : perl-DynaLoader-1.47-484.el9_8.x86_64                  11/22
+  Installing       : perl-TermReadKey-2.38-11.el9.x86_64                    12/22
+  Installing       : perl-Git-2.52.1-1.el9_9.noarch                         13/22
+  Installing       : git-2.52.1-1.el9_9.x86_64                              14/22
+  Installing       : m4-1.4.19-1.el9.x86_64                                 15/22
+  Installing       : policycoreutils-devel-3.6-9.el9.x86_64                 16/22
+  Installing       : selinux-policy-devel-38.1.86-1.el9.noarch              17/22
+  Running scriptlet: selinux-policy-devel-38.1.86-1.el9.noarch              17/22
+  Running scriptlet: selinux-policy-38.1.75-2.el9_8.noarch                  18/22
+  Cleanup          : selinux-policy-38.1.75-2.el9_8.noarch                  18/22
+  Running scriptlet: selinux-policy-38.1.75-2.el9_8.noarch                  18/22
+  Cleanup          : selinux-policy-targeted-38.1.75-2.el9_8.noarch         19/22
+  Running scriptlet: selinux-policy-targeted-38.1.75-2.el9_8.noarch         19/22
+  Cleanup          : policycoreutils-python-utils-3.6-5.el9.noarch          20/22
+  Cleanup          : python3-policycoreutils-3.6-5.el9.noarch               21/22
+  Running scriptlet: policycoreutils-3.6-5.el9.x86_64                       22/22
+  Cleanup          : policycoreutils-3.6-5.el9.x86_64                       22/22
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch           22/22
+  Running scriptlet: policycoreutils-3.6-5.el9.x86_64                       22/22
+  Verifying        : make-1:4.3-8.el9.x86_64                                 1/22
+  Verifying        : git-2.52.1-1.el9_9.x86_64                               2/22
+  Verifying        : git-core-2.52.1-1.el9_9.x86_64                          3/22
+  Verifying        : git-core-doc-2.52.1-1.el9_9.noarch                      4/22
+  Verifying        : m4-1.4.19-1.el9.x86_64                                  5/22
+  Verifying        : perl-DynaLoader-1.47-484.el9_8.x86_64                   6/22
+  Verifying        : perl-Error-1:0.17029-7.el9.noarch                       7/22
+  Verifying        : perl-Git-2.52.1-1.el9_9.noarch                          8/22
+  Verifying        : perl-TermReadKey-2.38-11.el9.x86_64                     9/22
+  Verifying        : perl-lib-0.65-484.el9_8.x86_64                         10/22
+  Verifying        : policycoreutils-devel-3.6-9.el9.x86_64                 11/22
+  Verifying        : selinux-policy-devel-38.1.86-1.el9.noarch              12/22
+  Verifying        : policycoreutils-3.6-9.el9.x86_64                       13/22
+  Verifying        : policycoreutils-3.6-5.el9.x86_64                       14/22
+  Verifying        : selinux-policy-38.1.86-1.el9.noarch                    15/22
+  Verifying        : selinux-policy-38.1.75-2.el9_8.noarch                  16/22
+  Verifying        : selinux-policy-targeted-38.1.86-1.el9.noarch           17/22
+  Verifying        : selinux-policy-targeted-38.1.75-2.el9_8.noarch         18/22
+  Verifying        : policycoreutils-python-utils-3.6-9.el9.noarch          19/22
+  Verifying        : policycoreutils-python-utils-3.6-5.el9.noarch          20/22
+  Verifying        : python3-policycoreutils-3.6-9.el9.noarch               21/22
+  Verifying        : python3-policycoreutils-3.6-5.el9.noarch               22/22
+
+Upgraded:
+  policycoreutils-3.6-9.el9.x86_64
+  policycoreutils-python-utils-3.6-9.el9.noarch
+  python3-policycoreutils-3.6-9.el9.noarch
+  selinux-policy-38.1.86-1.el9.noarch
+  selinux-policy-targeted-38.1.86-1.el9.noarch
+Installed:
+  git-2.52.1-1.el9_9.x86_64
+  git-core-2.52.1-1.el9_9.x86_64
+  git-core-doc-2.52.1-1.el9_9.noarch
+  m4-1.4.19-1.el9.x86_64
+  make-1:4.3-8.el9.x86_64
+  perl-DynaLoader-1.47-484.el9_8.x86_64
+  perl-Error-1:0.17029-7.el9.noarch
+  perl-Git-2.52.1-1.el9_9.noarch
+  perl-TermReadKey-2.38-11.el9.x86_64
+  perl-lib-0.65-484.el9_8.x86_64
+  policycoreutils-devel-3.6-9.el9.x86_64
+  selinux-policy-devel-38.1.86-1.el9.noarch
+
+Complete!
+[cloud-user@mongodb0 ~]$ rpm -q git make checkpolicy policycoreutils selinux-policy
+git-2.52.1-1.el9_9.x86_64
+make-4.3-8.el9.x86_64
+checkpolicy-3.6-1.el9.x86_64
+policycoreutils-3.6-9.el9.x86_64
+selinux-policy-38.1.86-1.el9.noarch
+[cloud-user@mongodb0 ~]$ git clone https://github.com/mongodb/mongodb-selinux
+Cloning into 'mongodb-selinux'...
+remote: Enumerating objects: 56, done.
+remote: Counting objects: 100% (56/56), done.
+remote: Compressing objects: 100% (44/44), done.
+remote: Total 56 (delta 23), reused 33 (delta 10), pack-reused 0 (from 0)
+Receiving objects: 100% (56/56), 23.44 KiB | 23.44 MiB/s, done.
+Resolving deltas: 100% (23/23), done.
+[cloud-user@mongodb0 ~]$ cd mongodb-selinux
+[cloud-user@mongodb0 mongodb-selinux]$ make
+(cd selinux; make -f /usr/share/selinux/devel/Makefile)
+make[1]: Entering directory '/home/cloud-user/mongodb-selinux/selinux'
+Compiling targeted mongodb module
+Creating targeted mongodb.pp policy package
+rm tmp/mongodb.mod.fc tmp/mongodb.mod
+make[1]: Leaving directory '/home/cloud-user/mongodb-selinux/selinux'
+mkdir -p build/targeted
+mv selinux/mongodb.pp build/targeted/
+[cloud-user@mongodb0 mongodb-selinux]$ make
+make: Nothing to be done for 'default'.
+[cloud-user@mongodb0 mongodb-selinux]$ make install
+cp build/targeted/mongodb.pp /usr/share/selinux/targeted/mongodb.pp
+cp: cannot create regular file '/usr/share/selinux/targeted/mongodb.pp': Permission denied
+make: *** [Makefile:36: install] Error 1
+#note: Installing a policy module needs root: sudo make install, as the docs show.
+[cloud-user@mongodb0 mongodb-selinux]$ sudo make install
+cp build/targeted/mongodb.pp /usr/share/selinux/targeted/mongodb.pp
+/usr/sbin/semodule --priority 200 --store targeted --install /usr/share/selinux/targeted/mongodb.pp
+libsemanage.semanage_direct_install_info: Overriding mongodb module at lower priority 100 with module at priority 200.
+/sbin/fixfiles -R mongodb-enterprise-server restore || true
+mongodb-enterprise-server not found
+
+/sbin/fixfiles -R mongodb-org-server restore || true
+
+/sbin/restorecon -R /var/lib/mongo || true
+/sbin/restorecon -R /run/mongodb || true
+[cloud-user@mongodb0 mongodb-selinux]$ semodule -l
+libsemanage.semanage_create_store: Could not read from module store, active modules subdirectory at /var/lib/selinux/targeted/active/modules. (Permission denied).
+libsemanage.semanage_direct_connect: could not establish direct connection (Permission denied).
+semodule:  Could not connect to policy handler
+[cloud-user@mongodb0 mongodb-selinux]$ setenforce 0
+setenforce:  security_setenforce() failed:  Permission denied
+[cloud-user@mongodb0 mongodb-selinux]$ getenforce
+Enforcing

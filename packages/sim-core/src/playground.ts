@@ -71,6 +71,8 @@ export interface Server extends Host {
   mongod: MongodRun | null;
   /** The made-up UUIDs in each data directory's file names, so a restart finds the same files. */
   mongodData: Record<string, string[]>;
+  /** SELinux: the running mode, and the priorities each policy module is installed at. */
+  selinux: { enforcing: boolean; modules: Record<string, number[]> };
 }
 
 export interface InstalledPackage {
@@ -106,6 +108,8 @@ export type Ask =
       packages: string[];
       requested: string[];
       quiet: boolean;
+      /** RHEL's own packages, not MongoDB's. */
+      rhel?: boolean;
     };
 
 /**
@@ -226,6 +230,8 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
       systemd: { loaded: {}, units: {}, journal: [], nextPid: 0, nextJob: 0 },
       mongod: null,
       mongodData: {},
+      // RHEL's targeted policy ships its own mongodb module, at the default priority.
+      selinux: { enforcing: true, modules: { mongodb: [100] } },
     };
   });
   // After boot a RHEL 9 VM has used a couple of thousand PIDs and a few hundred job IDs.

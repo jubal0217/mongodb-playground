@@ -1,0 +1,8 @@
+(cd selinux; make -f /usr/share/selinux/devel/Makefile)
+make[1]: Entering directory '/home/cloud-user/mongodb-selinux/selinux'
+Compiling targeted mongodb module
+Creating targeted mongodb.pp policy package
+rm tmp/mongodb.mod.fc tmp/mongodb.mod
+make[1]: Leaving directory '/home/cloud-user/mongodb-selinux/selinux'
+mkdir -p build/targeted
+mv selinux/mongodb.pp build/targeted/

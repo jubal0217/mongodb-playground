@@ -1,0 +1,17 @@
+Package policycoreutils-3.6-5.el9.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package                Arch   Version   Repository                        Size
+================================================================================
+Upgrading:
+ policycoreutils        x86_64 3.6-9.el9 rhel-9-for-x86_64-baseos-rpms    205 k
+ policycoreutils-python-utils
+                        noarch 3.6-9.el9 rhel-9-for-x86_64-appstream-rpms  70 k
+ python3-policycoreutils
+                        noarch 3.6-9.el9 rhel-9-for-x86_64-appstream-rpms 2.0 M
+
+Transaction Summary
+================================================================================
+Upgrade  3 Packages
+
+Total download size: 2.3 M

@@ -229,3 +229,81 @@ describe('reference samples (systemd 252 on RHEL 9.8)', () => {
     });
   }
 });
+
+describe('reference samples (RHEL 9.8 dnf, the SELinux policy build)', () => {
+  const run = (pg: Playground, ...lines: string[]): { pg: Playground; out: string } => {
+    let out = '';
+    for (const l of lines) {
+      const r = exec(pg, l);
+      pg = r.playground;
+      out = r.output.map((x) => x.text.trimEnd()).join('\n');
+    }
+    return { pg, out };
+  };
+  const requests = [
+    'git',
+    'make',
+    'checkpolicy',
+    'policycoreutils',
+    'selinux-policy-devel',
+    'git+make',
+    'git+make+checkpolicy+policycoreutils+selinux-policy-devel',
+  ];
+  for (const name of requests) {
+    it(`prints dnf's table for: dnf install ${name.replaceAll('+', ' ')}`, () => {
+      const { out } = run(
+        PLAYGROUNDS['one-server']!(),
+        `sudo dnf install ${name.replaceAll('+', ' ')}`,
+      );
+      const table = out
+        .split('\n')
+        .filter((l) => !/^Updating Subscription|^Last metadata|^Is this ok/.test(l))
+        .join('\n')
+        .trimEnd();
+      expect(table).toBe(ref(`rhel-9.8-dnf/${name}.txt`).trimEnd());
+    });
+  }
+
+  const docs = [
+    'sudo yum install -y -q git make checkpolicy policycoreutils selinux-policy-devel',
+    'git clone https://github.com/mongodb/mongodb-selinux',
+    'cd mongodb-selinux',
+  ];
+
+  it('clones, builds and installs the policy with the recorded output', () => {
+    const cloned = run(PLAYGROUNDS['one-server']!(), docs[0]!, docs[1]!);
+    expect(cloned.out).toBe(
+      "Cloning into 'mongodb-selinux'...\n" +
+        ref('mongodb-selinux/git-clone.txt').split('\n').slice(1).join('\n').trimEnd(),
+    );
+    const built = run(cloned.pg, docs[2]!, 'make');
+    expect(built.out).toBe(ref('mongodb-selinux/make.txt').trimEnd());
+    // The recording ran with SELinux off, where restorecon -p skips its closing newline.
+    const installed = run(built.pg, 'sudo make install');
+    expect(installed.out.split('\n').filter(Boolean)).toEqual(
+      ref('mongodb-selinux/sudo-make-install.txt').trimEnd().split('\n'),
+    );
+    const list = run(installed.pg, 'sudo semodule --list-modules=full');
+    expect(list.out).toBe(ref('selinux-9.8/semodule-list-full-after-policy.txt').trimEnd());
+  });
+
+  it('fails the build as RHEL does without selinux-policy-devel', () => {
+    const { out } = run(
+      PLAYGROUNDS['one-server']!(),
+      'sudo yum install -y -q git make',
+      docs[1]!,
+      docs[2]!,
+      'make',
+    );
+    expect(out).toBe(ref('mongodb-selinux/make-without-selinux-policy-devel.txt').trimEnd());
+  });
+
+  it("lists the image's policy modules and keeps its /etc/selinux/config", () => {
+    const { out } = run(PLAYGROUNDS['one-server']!(), 'sudo semodule --list-modules=full');
+    expect(out).toBe(ref('selinux-9.8/semodule-list-full.txt').trimEnd());
+    const pg = PLAYGROUNDS['one-server']!();
+    expect(pg.servers[0]!.fs.files['/etc/selinux/config']!.content).toBe(
+      ref('selinux-9.8/etc-selinux-config'),
+    );
+  });
+});

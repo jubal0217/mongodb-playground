@@ -1,0 +1,21 @@
+Dependencies resolved.
+================================================================================
+ Package          Arch   Version         Repository                        Size
+================================================================================
+Installing:
+ git              x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  39 k
+Installing dependencies:
+ git-core         x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 5.0 M
+ git-core-doc     noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 2.9 M
+ perl-DynaLoader  x86_64 1.47-484.el9_8  rhel-9-for-x86_64-appstream-rpms  24 k
+ perl-Error       noarch 1:0.17029-7.el9 rhel-9-for-x86_64-appstream-rpms  41 k
+ perl-Git         noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  37 k
+ perl-TermReadKey x86_64 2.38-11.el9     rhel-9-for-x86_64-appstream-rpms  36 k
+ perl-lib         x86_64 0.65-484.el9_8  rhel-9-for-x86_64-appstream-rpms  14 k
+
+Transaction Summary
+================================================================================
+Install  8 Packages
+
+Total download size: 8.0 M
+Installed size: 42 M
