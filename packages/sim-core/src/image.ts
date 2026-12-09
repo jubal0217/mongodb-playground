@@ -133,7 +133,21 @@ export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/passwd': PASSWD,
   '/etc/group': GROUP,
   '/etc/sudoers.d/90-cloud-init-users': cloudInitSudoers(boot + 12),
+  ...KERNEL_SETTINGS,
 });
+
+/**
+ * Kernel settings the lab reads and the docs change. RHEL 9's kernel enables transparent huge
+ * pages for everything (CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS), and the tuned profile a KVM guest
+ * gets (virtual-guest, from throughput-performance) keeps it at always. The others are the
+ * kernel's defaults.
+ */
+export const KERNEL_SETTINGS: Record<string, string> = {
+  '/sys/kernel/mm/transparent_hugepage/enabled': '[always] madvise never\n',
+  '/sys/kernel/mm/transparent_hugepage/defrag': 'always defer defer+madvise [madvise] never\n',
+  '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': '511\n',
+  '/proc/sys/vm/overcommit_memory': '0\n',
+};
 export const FILE_MODES: Record<string, number> = {
   '/etc/sudoers.d/90-cloud-init-users': 0o440,
 };
@@ -143,6 +157,9 @@ export const FILE_MODES: Record<string, number> = {
  * /etc/login.defs: a user whose primary group has their own name gets 002, root gets 022.
  */
 export const umaskFor = (user: string): number => (user === 'root' ? 0o022 : 0o002);
+
+/** RHEL 9.8's kernel at release (RHBA-2026:18586), as uname -r and mongod print it. */
+export const KERNEL = '5.14.0-687.5.1.el9_8.x86_64';
 
 /** `id` on SELinux in enforcing mode, for a user who logged in over SSH. */
 export const SELINUX_CONTEXT = 'unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023';
@@ -167,6 +184,14 @@ export const BASE_DIRS: [string, number][] = [
   ['/var', 0o755],
   ['/var/lib', 0o755],
   ['/var/log', 0o755],
+  ['/proc', 0o555],
+  ['/proc/sys', 0o555],
+  ['/proc/sys/vm', 0o555],
+  ['/sys', 0o555],
+  ['/sys/kernel', 0o755],
+  ['/sys/kernel/mm', 0o755],
+  ['/sys/kernel/mm/transparent_hugepage', 0o755],
+  ['/sys/kernel/mm/transparent_hugepage/khugepaged', 0o755],
 ];
 
 /**
@@ -209,10 +234,10 @@ export const NOT_INSTALLED: Record<string, string> = {
 export const ON_IMAGE = new Set(
   (
     'alias awk bash chmod chown chronyc cp crontab curl cut date df dmesg du env file find free ' +
-    'getenforce getent getsebool grep head hostname hostnamectl ip journalctl kill killall less ' +
+    'getenforce getent getsebool grep head hostname hostnamectl ip kill killall less ' +
     'ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
     'pgrep pidof ping pkill ps python3 renice restorecon rm rsync scp sed semanage sestatus ' +
-    'setsebool sh source ss stat subscription-manager sysctl systemctl tail tar tcpdump ' +
+    'setsebool sh source ss stat subscription-manager sysctl tail tar tcpdump ' +
     'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi ' +
     'visudo w watch wc which who xargs'
   ).split(' '),

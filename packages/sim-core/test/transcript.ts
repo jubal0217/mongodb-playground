@@ -45,7 +45,8 @@ export function replay(text: string, start: Playground): Replay {
     let input = line.slice(prefix.length);
     actual[at] = (prefix + input).trimEnd();
     // A password isn't shown on screen; the transcript gives it on a `#type:` line instead.
-    const typed = playground.ask?.kind === 'password' ? expected[at + 1] : undefined;
+    const hidden = playground.ask?.kind === 'password' || playground.ask?.kind === 'polkit';
+    const typed = hidden ? expected[at + 1] : undefined;
     if (typed?.startsWith(TYPE)) {
       input = typed.slice(TYPE.length).replace(/^ /, '');
       actual.push(typed);

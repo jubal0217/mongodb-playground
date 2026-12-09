@@ -8,6 +8,8 @@ import { cat, clear, tee } from './files';
 import { groupsCmd, id, whoami } from './ids';
 import { ssh } from './ssh';
 import { su, sudo } from './sudo';
+import { journalctl } from './journalctl';
+import { systemctl } from './systemctl';
 
 /** Programs on the lab servers, looked up after the builtins. sudo sees only these. */
 const PROGRAMS = new Map<string, Cmd>([
@@ -18,6 +20,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['false', falseCmd],
   ['groups', groupsCmd],
   ['id', id],
+  ['journalctl', journalctl],
   ['printf', printf],
   ['rpm', rpm],
   ['pwd', pwd],
@@ -25,6 +28,8 @@ const PROGRAMS = new Map<string, Cmd>([
   ['ssh', (c) => ssh(c)],
   ['su', su],
   ['sudo', (c) => sudo(c, dispatch)],
+  // systemctl runs ExecStart= scripts through the shell runner, which imports this file.
+  ['systemctl', (c) => systemctl(c)],
   ['tee', tee],
   ['true', trueCmd],
   ['whoami', whoami],

@@ -1,4 +1,5 @@
 import { answerDnf } from './commands/dnf';
+import { answerPolkit } from './commands/systemctl';
 import { answerHostKey } from './commands/ssh';
 import { LOGIN_USER } from './image';
 import { parse } from './shell/parse';
@@ -52,7 +53,7 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
     partial: screen.open,
     notes: s.notes,
     clear: s.cleared,
-    secret: playground.ask?.kind === 'password',
+    secret: playground.ask?.kind === 'password' || playground.ask?.kind === 'polkit',
   });
   const ctl: Ctl = { exit: false, code: 0 };
   const io: Io = {
@@ -96,6 +97,7 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
 function answer(c: ReturnType<typeof makeCall>, ask: Ask, input: string): number {
   if (ask.kind === 'hostkey') return answerHostKey(c, ask, input);
   if (ask.kind === 'dnf') return answerDnf(c, ask, input);
+  if (ask.kind === 'polkit') return answerPolkit(c, ask.verb, ask.unit);
   // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
   // PAM waits about 2 seconds after a failure, then su about 1.
   c.s.playground.clock += 1;
