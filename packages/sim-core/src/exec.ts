@@ -19,12 +19,29 @@ export interface ExecResult {
   secret: boolean;
 }
 
-/** The lab clock moves this much per command, for the time it takes to read and type. Illustrative. */
+/**
+ * Without a real time from the caller, the lab clock moves this much per command, for the time it
+ * takes to read and type, and `ANSWER_SECONDS` per answer to a question. Tests rely on this.
+ */
 export const SECONDS_PER_COMMAND = 7;
+const ANSWER_SECONDS = 2;
 
-/** Runs one line of input. The playground passed in is never changed. */
-export function exec(prev: Playground, input: string): ExecResult {
+/**
+ * Runs one line of input. The playground passed in is never changed.
+ *
+ * `now` is the real time the learner pressed Enter, in seconds since 1970 (UTC). With it the lab
+ * clock follows real time: it moves to `now`, unless commands that take time (a download, a
+ * sleep) have already moved it further. Without it the clock steps by fixed amounts, so the same
+ * input always gives the same output.
+ */
+export function exec(prev: Playground, input: string, now?: number): ExecResult {
   const playground = clonePlayground(prev);
+  if (now !== undefined) {
+    playground.clock = Math.max(playground.clock, Math.floor(now) - playground.start);
+  }
+  const tick = (step: number) => {
+    if (now === undefined) playground.clock += step;
+  };
   const host = currentHost(playground);
   const screen = new Screen();
   const s: Session = { playground, host, screen, notes: [], cleared: false, depth: 0 };
@@ -46,7 +63,7 @@ export function exec(prev: Playground, input: string): ExecResult {
   if (playground.ask) {
     const ask = playground.ask;
     playground.ask = null;
-    playground.clock += 2;
+    tick(ANSWER_SECONDS);
     host.shell.status = answer(makeCall(s, [], io, ctl), ask, input);
     return finish(s, ctl, io, done);
   }
@@ -58,7 +75,7 @@ export function exec(prev: Playground, input: string): ExecResult {
     return done();
   }
   playground.pending = null;
-  playground.clock += SECONDS_PER_COMMAND;
+  tick(SECONDS_PER_COMMAND);
   // RHEL's /etc/profile sets HISTCONTROL=ignoredups.
   if (host.shell.history[host.shell.history.length - 1] !== src) host.shell.history.push(src);
 

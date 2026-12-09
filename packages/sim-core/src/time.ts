@@ -1,9 +1,9 @@
 import type { Playground } from './playground';
 
 /**
- * The lab's wall clock. The web app passes the real time in as `start` when a lab opens, so dates
- * look like today; tests pass a fixed one. sim-core never reads the machine's clock itself.
- * The servers' timezone is UTC, as on a cloud image.
+ * The lab's wall clock. The web app passes the real time in as `start` when a lab opens, and with
+ * each line typed (see `exec`), so dates follow real time; tests pass fixed ones. sim-core never
+ * reads the machine's clock itself. The servers' timezone is UTC, as on a cloud image.
  */
 export const now = (playground: Playground): number => playground.start + playground.clock;
 

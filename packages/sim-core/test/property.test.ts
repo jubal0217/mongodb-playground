@@ -144,6 +144,23 @@ describe('engine properties', () => {
     expect(exec(start(), "printf '\\'").output).toEqual([{ text: '\\', kind: 'out' }]);
   });
 
+  it('never moves the clock back, whatever real times are passed in', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(line, fc.integer({ min: -100, max: 100_000 })), { maxLength: 8 }),
+        (steps) => {
+          let pg = start();
+          for (const [l, t] of steps) {
+            const next = exec(pg, l, START + t).playground;
+            expect(next.clock).toBeGreaterThanOrEqual(Math.max(pg.clock, t));
+            pg = next;
+          }
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
   it('leaves the playground it was given unchanged', () => {
     fc.assert(
       fc.property(line, (l) => {
