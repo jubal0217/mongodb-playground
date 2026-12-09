@@ -307,3 +307,12 @@ describe('reference samples (RHEL 9.8 dnf, the SELinux policy build)', () => {
     );
   });
 });
+
+describe("MongoDB's SELinux policy files (content/upstream)", () => {
+  it('still match their sha256', async () => {
+    const { default: policy } = await import('../../../content/upstream/mongodb-selinux.json');
+    for (const [path, f] of Object.entries(policy.files)) {
+      expect(createHash('sha256').update(f.text).digest('hex'), path).toBe(f.sha256);
+    }
+  });
+});

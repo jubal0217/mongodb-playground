@@ -1,13 +1,14 @@
 # Licensing
 
-The repository holds material under four licenses.
+The repository holds material under four licenses. It also holds output recorded from real program runs, in the table's last row.
 
-| Path                                    | What it is                                                                                                   | License                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Everything not listed below             | The code                                                                                                     | MIT, in LICENSE                                                         |
-| `content/docmap/`, `content/en/`        | Lesson text, and text quoted from the MongoDB documentation                                                  | CC BY-NC-SA 3.0 US, in LICENSE-content                                  |
-| `content/upstream/`                     | Files and data copied from MongoDB's packages                                                                | The license of the package each came from (below)                       |
-| `packages/sim-core/fixtures/reference/` | Short samples from Red Hat's UBI 9.8 image and from open source projects' source code, used as test evidence | Each sample keeps its source's license; `sources.json` names the source |
+| Path                                             | What it is                                                                                                                                                                                           | License                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Everything not listed below                      | The code                                                                                                                                                                                             | MIT, in LICENSE                                                                     |
+| `content/docmap/`, `content/en/`                 | Lesson text, and text quoted from the MongoDB documentation                                                                                                                                          | CC BY-NC-SA 3.0 US, in LICENSE-content                                              |
+| `content/upstream/`                              | Files and data copied from MongoDB's packages and SELinux policy                                                                                                                                     | The license of the package or repository each came from (below)                     |
+| `packages/sim-core/fixtures/reference/`          | Short samples from Red Hat's UBI 9.8 image, from open source projects' source code, and from runs of systemd, mongod, dnf, git and make in UBI 9.8 and AlmaLinux 9 containers, used as test evidence | Each sample keeps its source's license; `sources.json` names the source             |
+| `packages/sim-core/src/mongod/recorded-log.json` | The lines mongod 9.0.9 wrote to its log on test runs, with the parts that change on each run swapped for placeholders                                                                                | Output of mongod (SSPL v1, MongoDB, Inc.); see `sources.json`, entry `mongod-9.0.9` |
 
 ## Files from MongoDB's packages
 
@@ -21,3 +22,7 @@ These are in `content/upstream/mongodb-org-9.0.json`, copied unchanged.
 | The same for mongodb-mongosh                                                                     | The same repository                                           | Apache 2.0 and proprietary, as the package states |
 
 The lab copies these files so that a simulated install shows exactly what a real one does. If you redistribute them, follow the package's license.
+
+## MongoDB's SELinux policy
+
+`content/upstream/mongodb-selinux.json` has the files of github.com/mongodb/mongodb-selinux at commit 18181652, copied unchanged. They are under the GPL, version 2 or later, and the repository's COPYING file is one of them. A simulated `git clone` of the policy creates these files, and the tests check that each still matches its sha256.
