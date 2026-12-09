@@ -70,3 +70,34 @@ export function primaryGroup(host: Host, user: string): string {
   const u = findUser(host, user);
   return u ? (groups(host).find((g) => g.gid === u.gid)?.name ?? String(u.gid)) : user;
 }
+
+/**
+ * `groupadd -r NAME` then `useradd -M -r -g NAME ...`, as a package's %pre scriptlet runs them:
+ * each takes the highest free system ID (999 down, SYS_UID_MAX and SYS_GID_MAX in login.defs).
+ * Does nothing if the user exists.
+ */
+export function addSystemAccount(
+  host: Host,
+  name: string,
+  { home, shell, comment }: { home: string; shell: string; comment: string },
+): void {
+  const free = (used: number[]) => {
+    let id = 999;
+    while (used.includes(id)) id--;
+    return id;
+  };
+  let group = groups(host).find((g) => g.name === name);
+  if (!group) {
+    const gid = free(groups(host).map((g) => g.gid));
+    appendLine(host, '/etc/group', `${name}:x:${gid}:`);
+    group = { name, gid, members: [] };
+  }
+  if (findUser(host, name)) return;
+  const uid = free(users(host).map((u) => u.uid));
+  appendLine(host, '/etc/passwd', `${name}:x:${uid}:${group.gid}:${comment}:${home}:${shell}`);
+}
+
+function appendLine(host: Host, path: string, line: string): void {
+  const f = host.fs.files[path];
+  if (f) f.content = f.content.replace(/\n?$/, '\n') + line + '\n';
+}
