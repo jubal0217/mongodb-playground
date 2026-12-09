@@ -1,0 +1,1153 @@
+{
+  "_about": "Copied from MongoDB's own RPM packages and repository metadata, not typed: the packages, their files and scripts as dnf and rpm see them, and the text of two files the server package installs. File texts are copied unchanged and keep their package's license (SSPL for mongodb-org-server). Built from the downloads listed under sources.",
+  "retrieved": "2026-12-09",
+  "sources": {
+    "el9": "https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/",
+    "el10": "https://repo.mongodb.org/yum/redhat/10/mongodb-org/9.0/x86_64/",
+    "serverRpm": {
+      "url": "https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/RPMS/mongodb-org-server-9.0.9-1.el9.x86_64.rpm",
+      "sha256": "11bccf1e03e7e7b0b8bd8dee889bd7e6cafe6b68215dfdc16cbbeaebf272816e"
+    },
+    "gpgkey": {
+      "url": "https://pgp.mongodb.com/server-9.asc",
+      "sha256": "a8ec953b159e65ee2e327dde5506008d7693c3c6c3841beed421ec429bd10162"
+    }
+  },
+  "repo": {
+    "id": "mongodb-org-9.0",
+    "metadataBytes": 20085,
+    "versions": {
+      "mongodb-database-tools": [
+        "100.18.0-1",
+        "100.19.0-1",
+        "100.19.1-1",
+        "100.20.0-1",
+        "100.20.1-1"
+      ],
+      "mongodb-mongosh": [
+        "2.10.0-1.el8",
+        "2.11.1-1.el8",
+        "2.12.0-1.el8",
+        "2.13.0-1.el8",
+        "2.14.0-1.el8",
+        "2.14.1-1.el8",
+        "2.14.2-1.el8",
+        "2.14.3-1.el8"
+      ],
+      "mongodb-org": [
+        "9.0.1-1.el9",
+        "9.0.2-1.el9",
+        "9.0.4-1.el9",
+        "9.0.7-1.el9",
+        "9.0.8-1.el9",
+        "9.0.9-1.el9"
+      ],
+      "mongodb-org-database": [
+        "9.0.1-1.el9",
+        "9.0.2-1.el9",
+        "9.0.4-1.el9",
+        "9.0.7-1.el9",
+        "9.0.8-1.el9",
+        "9.0.9-1.el9"
+      ],
+      "mongodb-org-database-tools-extra": [
+        "9.0.1-1.el9",
+        "9.0.2-1.el9",
+        "9.0.4-1.el9",
+        "9.0.7-1.el9",
+        "9.0.8-1.el9",
+        "9.0.9-1.el9"
+      ],
+      "mongodb-org-mongos": [
+        "9.0.1-1.el9",
+        "9.0.2-1.el9",
+        "9.0.4-1.el9",
+        "9.0.7-1.el9",
+        "9.0.8-1.el9",
+        "9.0.9-1.el9"
+      ],
+      "mongodb-org-server": [
+        "9.0.1-1.el9",
+        "9.0.2-1.el9",
+        "9.0.4-1.el9",
+        "9.0.7-1.el9",
+        "9.0.8-1.el9",
+        "9.0.9-1.el9"
+      ],
+      "mongodb-org-tools": [
+        "9.0.1-1.el9",
+        "9.0.2-1.el9",
+        "9.0.4-1.el9",
+        "9.0.7-1.el9",
+        "9.0.8-1.el9",
+        "9.0.9-1.el9"
+      ]
+    },
+    "newest": [
+      {
+        "name": "mongodb-atlas",
+        "arch": "noarch",
+        "evr": "1.60.2-1",
+        "summary": "MongoDB Atlas Command Line Interface (atlascli) is a tool for managing your MongoDB Atlas account."
+      },
+      {
+        "name": "mongodb-atlas-cli",
+        "arch": "x86_64",
+        "evr": "1.60.2-1",
+        "summary": "MongoDB Atlas Command Line Interface (atlascli) is a tool for managing your MongoDB Atlas account."
+      },
+      {
+        "name": "mongodb-database-tools",
+        "arch": "x86_64",
+        "evr": "100.20.1-1",
+        "summary": "MongoDB Database Tools"
+      },
+      {
+        "name": "mongodb-mongosh",
+        "arch": "x86_64",
+        "evr": "2.14.3-1.el8",
+        "summary": "MongoDB Shell CLI REPL Package"
+      },
+      {
+        "name": "mongodb-mongosh-shared-openssl11",
+        "arch": "x86_64",
+        "evr": "2.14.3-1.el8",
+        "summary": "MongoDB Shell CLI REPL Package"
+      },
+      {
+        "name": "mongodb-mongosh-shared-openssl3",
+        "arch": "x86_64",
+        "evr": "2.14.3-1.el8",
+        "summary": "MongoDB Shell CLI REPL Package"
+      },
+      {
+        "name": "mongodb-org",
+        "arch": "x86_64",
+        "evr": "9.0.9-1.el9",
+        "summary": "MongoDB open source document-oriented database system (metapackage)"
+      },
+      {
+        "name": "mongodb-org-database",
+        "arch": "x86_64",
+        "evr": "9.0.9-1.el9",
+        "summary": "MongoDB open source document-oriented database system (metapackage)"
+      },
+      {
+        "name": "mongodb-org-database-tools-extra",
+        "arch": "x86_64",
+        "evr": "9.0.9-1.el9",
+        "summary": "MongoDB extra database tools"
+      },
+      {
+        "name": "mongodb-org-mongos",
+        "arch": "x86_64",
+        "evr": "9.0.9-1.el9",
+        "summary": "MongoDB sharded cluster query router"
+      },
+      {
+        "name": "mongodb-org-server",
+        "arch": "x86_64",
+        "evr": "9.0.9-1.el9",
+        "summary": "MongoDB database server"
+      },
+      {
+        "name": "mongodb-org-tools",
+        "arch": "x86_64",
+        "evr": "9.0.9-1.el9",
+        "summary": "MongoDB tools metapackage"
+      }
+    ]
+  },
+  "el10": {
+    "versions": {
+      "mongodb-database-tools": [
+        "100.18.0-1",
+        "100.19.0-1",
+        "100.19.1-1",
+        "100.20.0-1",
+        "100.20.1-1"
+      ],
+      "mongodb-mongosh": [
+        "2.10.0-1.el8",
+        "2.11.1-1.el8",
+        "2.12.0-1.el8",
+        "2.13.0-1.el8",
+        "2.14.0-1.el8",
+        "2.14.1-1.el8",
+        "2.14.2-1.el8",
+        "2.14.3-1.el8"
+      ],
+      "mongodb-org": [
+        "9.0.1-1.el10",
+        "9.0.2-1.el10",
+        "9.0.4-1.el10",
+        "9.0.7-1.el10",
+        "9.0.8-1.el10",
+        "9.0.9-1.el10"
+      ],
+      "mongodb-org-database": [
+        "9.0.1-1.el10",
+        "9.0.2-1.el10",
+        "9.0.4-1.el10",
+        "9.0.7-1.el10",
+        "9.0.8-1.el10",
+        "9.0.9-1.el10"
+      ],
+      "mongodb-org-database-tools-extra": [
+        "9.0.1-1.el10",
+        "9.0.2-1.el10",
+        "9.0.4-1.el10",
+        "9.0.7-1.el10",
+        "9.0.8-1.el10",
+        "9.0.9-1.el10"
+      ],
+      "mongodb-org-mongos": [
+        "9.0.1-1.el10",
+        "9.0.2-1.el10",
+        "9.0.4-1.el10",
+        "9.0.7-1.el10",
+        "9.0.8-1.el10",
+        "9.0.9-1.el10"
+      ],
+      "mongodb-org-server": [
+        "9.0.1-1.el10",
+        "9.0.2-1.el10",
+        "9.0.4-1.el10",
+        "9.0.7-1.el10",
+        "9.0.8-1.el10",
+        "9.0.9-1.el10"
+      ],
+      "mongodb-org-tools": [
+        "9.0.1-1.el10",
+        "9.0.2-1.el10",
+        "9.0.4-1.el10",
+        "9.0.7-1.el10",
+        "9.0.8-1.el10",
+        "9.0.9-1.el10"
+      ]
+    },
+    "release": "1.el10",
+    "unsatisfied": {
+      "mongodb-org-server": [
+        "libc.so.6(GLIBC_2.39)(64bit)",
+        "libm.so.6(GLIBC_2.35)(64bit)"
+      ],
+      "mongodb-org-mongos": [
+        "libc.so.6(GLIBC_2.39)(64bit)",
+        "libm.so.6(GLIBC_2.35)(64bit)"
+      ]
+    }
+  },
+  "gpgkey": {
+    "keyId": "0x602E502D",
+    "userid": "MongoDB 9 Release Signing Key <packaging@mongodb.com>",
+    "fingerprint": "B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D",
+    "bytes": 3353
+  },
+  "packages": [
+    {
+      "name": "mongodb-org",
+      "epoch": 0,
+      "version": "9.0.9",
+      "release": "1.el9",
+      "arch": "x86_64",
+      "file": "mongodb-org-9.0.9-1.el9.x86_64.rpm",
+      "downloadSize": 9481,
+      "installedSize": 0,
+      "requires": [
+        "mongodb-mongosh",
+        "mongodb-org-database",
+        "mongodb-org-tools"
+      ],
+      "summary": "MongoDB open source document-oriented database system (metapackage)",
+      "description": "MongoDB is built for scalability, performance and high availability, scaling from single server deployments to large, complex multi-site architectures. By leveraging in-memory computing, MongoDB provides high performance for both reads and writes. MongoDB’s native replication and automated failover enable enterprise-grade reliability and operational flexibility.\n\nMongoDB is an open-source database used by companies of all sizes, across all industries and for a wide variety of applications. It is an agile database that allows schemas to change quickly as applications evolve, while still providing the functionality developers expect from traditional databases, such as secondary indexes, a full query language and strict consistency.\n\nMongoDB has a rich client ecosystem including hadoop integration, officially supported drivers for 10 programming languages and environments, as well as 40 drivers supported by the user community.\n\nMongoDB features:\n* JSON Data Model with Dynamic Schemas\n* Auto-Sharding for Horizontal Scalability\n* Built-In Replication for High Availability\n* Rich Secondary Indexes, including geospatial\n* TTL indexes\n* Text Search\n* Aggregation Framework & Native MapReduce\n\nThis metapackage will install the mongo shell, import/export tools, other client utilities, server software, default configuration, and systemd service files.",
+      "license": "SSPL",
+      "group": "Applications/Databases",
+      "url": "http://www.mongodb.org",
+      "sourceRpm": "mongodb-org-database-9.0.9-1.el9.src.rpm",
+      "buildHost": "ip-10-8-21-248.ec2.internal",
+      "buildTime": 1794891128,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-12-08 19:39:24 UTC"
+      },
+      "files": [],
+      "relocations": [
+        "/usr",
+        "/var",
+        "/etc"
+      ]
+    },
+    {
+      "name": "mongodb-org-database",
+      "epoch": 0,
+      "version": "9.0.9",
+      "release": "1.el9",
+      "arch": "x86_64",
+      "file": "mongodb-org-database-9.0.9-1.el9.x86_64.rpm",
+      "downloadSize": 9589,
+      "installedSize": 0,
+      "requires": [
+        "mongodb-org-database-tools-extra",
+        "mongodb-org-mongos",
+        "mongodb-org-server"
+      ],
+      "summary": "MongoDB open source document-oriented database system (metapackage)",
+      "description": "MongoDB is built for scalability, performance and high availability, scaling from single server deployments to large, complex multi-site architectures. By leveraging in-memory computing, MongoDB provides high performance for both reads and writes. MongoDB’s native replication and automated failover enable enterprise-grade reliability and operational flexibility.\n\nMongoDB is an open-source database used by companies of all sizes, across all industries and for a wide variety of applications. It is an agile database that allows schemas to change quickly as applications evolve, while still providing the functionality developers expect from traditional databases, such as secondary indexes, a full query language and strict consistency.\n\nMongoDB has a rich client ecosystem including hadoop integration, officially supported drivers for 10 programming languages and environments, as well as 40 drivers supported by the user community.\n\nMongoDB features:\n* JSON Data Model with Dynamic Schemas\n* Auto-Sharding for Horizontal Scalability\n* Built-In Replication for High Availability\n* Rich Secondary Indexes, including geospatial\n* TTL indexes\n* Text Search\n* Aggregation Framework & Native MapReduce\n\nThis metapackage will install the mongo shell, import/export tools, other client utilities, server software, default configuration, and systemd service files.",
+      "license": "SSPL",
+      "group": "Applications/Databases",
+      "url": "http://www.mongodb.org",
+      "sourceRpm": "mongodb-org-database-9.0.9-1.el9.src.rpm",
+      "buildHost": "ip-10-8-21-248.ec2.internal",
+      "buildTime": 1794891128,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-12-08 19:39:26 UTC"
+      },
+      "files": [],
+      "relocations": [
+        "/usr",
+        "/var",
+        "/etc"
+      ]
+    },
+    {
+      "name": "mongodb-org-server",
+      "epoch": 0,
+      "version": "9.0.9",
+      "release": "1.el9",
+      "arch": "x86_64",
+      "file": "mongodb-org-server-9.0.9-1.el9.x86_64.rpm",
+      "downloadSize": 65648602,
+      "installedSize": 321554995,
+      "requires": [],
+      "summary": "MongoDB database server",
+      "description": "MongoDB is built for scalability, performance and high availability, scaling from single server deployments to large, complex multi-site architectures. By leveraging in-memory computing, MongoDB provides high performance for both reads and writes. MongoDB’s native replication and automated failover enable enterprise-grade reliability and operational flexibility.\n\nMongoDB is an open-source database used by companies of all sizes, across all industries and for a wide variety of applications. It is an agile database that allows schemas to change quickly as applications evolve, while still providing the functionality developers expect from traditional databases, such as secondary indexes, a full query language and strict consistency.\n\nMongoDB has a rich client ecosystem including hadoop integration, officially supported drivers for 10 programming languages and environments, as well as 40 drivers supported by the user community.\n\nMongoDB features:\n* JSON Data Model with Dynamic Schemas\n* Auto-Sharding for Horizontal Scalability\n* Built-In Replication for High Availability\n* Rich Secondary Indexes, including geospatial\n* TTL indexes\n* Text Search\n* Aggregation Framework & Native MapReduce\n\nThis package contains the MongoDB server software, default configuration files, and systemd service files.",
+      "license": "SSPL",
+      "group": "Applications/Databases",
+      "url": "http://www.mongodb.org",
+      "sourceRpm": "mongodb-org-database-9.0.9-1.el9.src.rpm",
+      "buildHost": "ip-10-8-21-248.ec2.internal",
+      "buildTime": 1794891128,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-12-08 19:39:29 UTC"
+      },
+      "files": [
+        {
+          "path": "/etc/mongod.conf",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 658,
+          "flags": [
+            "config",
+            "noreplace"
+          ]
+        },
+        {
+          "path": "/run/mongodb",
+          "mode": "0755",
+          "type": "dir",
+          "user": "mongod",
+          "group": "mongod",
+          "size": 0
+        },
+        {
+          "path": "/usr/bin/mongod",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 321284424
+        },
+        {
+          "path": "/usr/lib/.build-id",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/83",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/83/f84c013e658a43e00a8ac0be405f3ce278c616",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 26,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongod"
+        },
+        {
+          "path": "/usr/lib/systemd/system/mongod.service",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 861
+        },
+        {
+          "path": "/usr/share/doc/mongodb-org-server",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0
+        },
+        {
+          "path": "/usr/share/doc/mongodb-org-server/LICENSE-Community.txt",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 30608,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-org-server/MPL-2",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 16726,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-org-server/README",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 1948,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-org-server/THIRD-PARTY-NOTICES",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 145335,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/man/man1/mongod.1.gz",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 26253,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/man/man5/mongodb-parameters.5.gz",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 48156,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/var/lib/mongo",
+          "mode": "0755",
+          "type": "dir",
+          "user": "mongod",
+          "group": "mongod",
+          "size": 0
+        },
+        {
+          "path": "/var/log/mongodb",
+          "mode": "0755",
+          "type": "dir",
+          "user": "mongod",
+          "group": "mongod",
+          "size": 0
+        },
+        {
+          "path": "/var/log/mongodb/mongod.log",
+          "mode": "0640",
+          "type": "file",
+          "user": "mongod",
+          "group": "mongod",
+          "size": 0,
+          "flags": [
+            "config",
+            "noreplace"
+          ]
+        }
+      ],
+      "scripts": {
+        "pre": "if ! /usr/bin/id -g mongod &>/dev/null; then\n    /usr/sbin/groupadd -r mongod\nfi\nif ! /usr/bin/id mongod &>/dev/null; then\n    /usr/sbin/useradd -M -r -g mongod -d /var/lib/mongo -s /bin/false   -c mongod mongod > /dev/null 2>&1\nfi",
+        "post": "if test $1 = 1\nthen\n  /usr/bin/systemctl enable mongod\nfi\nif test $1 = 2\nthen\n  /usr/bin/systemctl daemon-reload\nfi",
+        "preun": "if test $1 = 0\nthen\n  /usr/bin/systemctl disable mongod\nfi",
+        "postun": "if test $1 -ge 1\nthen\n  /usr/bin/systemctl try-restart mongod >/dev/null 2>&1 || :\nfi"
+      },
+      "relocations": [
+        "/usr",
+        "/var",
+        "/etc"
+      ]
+    },
+    {
+      "name": "mongodb-org-mongos",
+      "epoch": 0,
+      "version": "9.0.9",
+      "release": "1.el9",
+      "arch": "x86_64",
+      "file": "mongodb-org-mongos-9.0.9-1.el9.x86_64.rpm",
+      "downloadSize": 47601536,
+      "installedSize": 236414272,
+      "requires": [],
+      "summary": "MongoDB sharded cluster query router",
+      "description": "MongoDB is built for scalability, performance and high availability, scaling from single server deployments to large, complex multi-site architectures. By leveraging in-memory computing, MongoDB provides high performance for both reads and writes. MongoDB’s native replication and automated failover enable enterprise-grade reliability and operational flexibility.\n\nMongoDB is an open-source database used by companies of all sizes, across all industries and for a wide variety of applications. It is an agile database that allows schemas to change quickly as applications evolve, while still providing the functionality developers expect from traditional databases, such as secondary indexes, a full query language and strict consistency.\n\nMongoDB has a rich client ecosystem including hadoop integration, officially supported drivers for 10 programming languages and environments, as well as 40 drivers supported by the user community.\n\nMongoDB features:\n* JSON Data Model with Dynamic Schemas\n* Auto-Sharding for Horizontal Scalability\n* Built-In Replication for High Availability\n* Rich Secondary Indexes, including geospatial\n* TTL indexes\n* Text Search\n* Aggregation Framework & Native MapReduce\n\nThis package contains mongos, the MongoDB sharded cluster query router.",
+      "license": "SSPL",
+      "group": "Applications/Databases",
+      "url": "http://www.mongodb.org",
+      "sourceRpm": "mongodb-org-database-9.0.9-1.el9.src.rpm",
+      "buildHost": "ip-10-8-21-248.ec2.internal",
+      "buildTime": 1794891128,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-12-08 19:39:28 UTC"
+      },
+      "files": [
+        {
+          "path": "/usr/bin/mongos",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 236397056
+        },
+        {
+          "path": "/usr/lib/.build-id",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/ca",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/ca/1def22b0ebc29f1440499a767a7e8d2eb2ec23",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 26,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongos"
+        },
+        {
+          "path": "/usr/share/man/man1/mongos.1.gz",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 17190,
+          "flags": [
+            "doc"
+          ]
+        }
+      ],
+      "relocations": [
+        "/usr",
+        "/var",
+        "/etc"
+      ]
+    },
+    {
+      "name": "mongodb-org-tools",
+      "epoch": 0,
+      "version": "9.0.9",
+      "release": "1.el9",
+      "arch": "x86_64",
+      "file": "mongodb-org-tools-9.0.9-1.el9.x86_64.rpm",
+      "downloadSize": 9477,
+      "installedSize": 0,
+      "requires": [
+        "mongodb-database-tools",
+        "mongodb-org-database-tools-extra"
+      ],
+      "summary": "MongoDB tools metapackage",
+      "description": "MongoDB is built for scalability, performance and high availability, scaling from single server deployments to large, complex multi-site architectures. By leveraging in-memory computing, MongoDB provides high performance for both reads and writes. MongoDB’s native replication and automated failover enable enterprise-grade reliability and operational flexibility.\n\nMongoDB is an open-source database used by companies of all sizes, across all industries and for a wide variety of applications. It is an agile database that allows schemas to change quickly as applications evolve, while still providing the functionality developers expect from traditional databases, such as secondary indexes, a full query language and strict consistency.\n\nMongoDB has a rich client ecosystem including hadoop integration, officially supported drivers for 10 programming languages and environments, as well as 40 drivers supported by the user community.\n\nMongoDB features:\n* JSON Data Model with Dynamic Schemas\n* Auto-Sharding for Horizontal Scalability\n* Built-In Replication for High Availability\n* Rich Secondary Indexes, including geospatial\n* TTL indexes\n* Text Search\n* Aggregation Framework & Native MapReduce\n\nThis metapackage exists to simplfy acquisition of both the database tools and the extra database tools.",
+      "license": "SSPL",
+      "group": "Applications/Databases",
+      "url": "http://www.mongodb.org",
+      "sourceRpm": "mongodb-org-database-9.0.9-1.el9.src.rpm",
+      "buildHost": "ip-10-8-21-248.ec2.internal",
+      "buildTime": 1794891128,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-12-08 19:39:31 UTC"
+      },
+      "files": [],
+      "relocations": [
+        "/usr",
+        "/var",
+        "/etc"
+      ]
+    },
+    {
+      "name": "mongodb-org-database-tools-extra",
+      "epoch": 0,
+      "version": "9.0.9",
+      "release": "1.el9",
+      "arch": "x86_64",
+      "file": "mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64.rpm",
+      "downloadSize": 14737,
+      "installedSize": 15159,
+      "requires": [],
+      "summary": "MongoDB extra database tools",
+      "description": "MongoDB is built for scalability, performance and high availability, scaling from single server deployments to large, complex multi-site architectures. By leveraging in-memory computing, MongoDB provides high performance for both reads and writes. MongoDB’s native replication and automated failover enable enterprise-grade reliability and operational flexibility.\n\nMongoDB is an open-source database used by companies of all sizes, across all industries and for a wide variety of applications. It is an agile database that allows schemas to change quickly as applications evolve, while still providing the functionality developers expect from traditional databases, such as secondary indexes, a full query language and strict consistency.\n\nMongoDB has a rich client ecosystem including hadoop integration, officially supported drivers for 10 programming languages and environments, as well as 40 drivers supported by the user community.\n\nMongoDB features:\n* JSON Data Model with Dynamic Schemas\n* Auto-Sharding for Horizontal Scalability\n* Built-In Replication for High Availability\n* Rich Secondary Indexes, including geospatial\n* TTL indexes\n* Text Search\n* Aggregation Framework & Native MapReduce\n\nThis package contains extra database tools, like the Compass installer.",
+      "license": "SSPL",
+      "group": "Applications/Databases",
+      "url": "http://www.mongodb.org",
+      "sourceRpm": "mongodb-org-database-9.0.9-1.el9.src.rpm",
+      "buildHost": "ip-10-8-21-248.ec2.internal",
+      "buildTime": 1794891128,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-12-08 19:39:27 UTC"
+      },
+      "files": [
+        {
+          "path": "/usr/bin/install_compass",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 15159
+        }
+      ],
+      "relocations": [
+        "/usr",
+        "/var",
+        "/etc"
+      ]
+    },
+    {
+      "name": "mongodb-database-tools",
+      "epoch": 0,
+      "version": "100.20.1",
+      "release": "1",
+      "arch": "x86_64",
+      "file": "mongodb-database-tools-100.20.1-1.x86_64.rpm",
+      "downloadSize": 38221425,
+      "installedSize": 130926858,
+      "requires": [],
+      "summary": "MongoDB Database Tools",
+      "description": "mongodb-database-tools package provides tools for working with the MongoDB server:\n *bsondump - display BSON files in a human-readable format\n *mongoimport - Convert data from JSON, TSV or CSV and insert them into a collection\n *mongoexport - Write an existing collection to CSV or JSON format\n *mongodump/mongorestore - Dump MongoDB backups to disk in .BSON format,\n    or restore them to a live database\n *mongostat - Monitor live MongoDB servers, replica sets, or sharded clusters\n *mongofiles - Read, write, delete, or update files in GridFS\n    (see: http://docs.mongodb.org/manual/core/gridfs/)\n *mongotop - Monitor read/write activity on a mongo server",
+      "license": "Apache",
+      "group": "Applications/Databases",
+      "url": "http://www.mongodb.com",
+      "sourceRpm": "mongodb-database-tools-100.20.1-1.src.rpm",
+      "buildHost": "ip-10-128-234-9.ec2.internal",
+      "buildTime": 1793638329,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-11-02 17:03:07 UTC"
+      },
+      "files": [
+        {
+          "path": "/usr/bin/bsondump",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 11274128
+        },
+        {
+          "path": "/usr/bin/mongodump",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 17219424
+        },
+        {
+          "path": "/usr/bin/mongoexport",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 16952728
+        },
+        {
+          "path": "/usr/bin/mongofiles",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 17056352
+        },
+        {
+          "path": "/usr/bin/mongoimport",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 17159112
+        },
+        {
+          "path": "/usr/bin/mongorestore",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 17532200
+        },
+        {
+          "path": "/usr/bin/mongostat",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 16811296
+        },
+        {
+          "path": "/usr/bin/mongotop",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 16460616
+        },
+        {
+          "path": "/usr/lib/.build-id",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/1f",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/1f/7045fdb6159777e8d3ec19fdea206342e3afed",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 32,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongorestore"
+        },
+        {
+          "path": "/usr/lib/.build-id/27",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/27/9e0f72e8b58ac82e8124eeca6476d495fa9261",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 29,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongostat"
+        },
+        {
+          "path": "/usr/lib/.build-id/2d",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/2d/c3b60c6485d69be59aa418b406b422cdfed567",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 31,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongoexport"
+        },
+        {
+          "path": "/usr/lib/.build-id/67",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/67/f8501ee22c016e0b50e557797176a3da6a6336",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 28,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/bsondump"
+        },
+        {
+          "path": "/usr/lib/.build-id/69",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/69/c4167766f3d1feeb1bdd54696ceda4c1e30039",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 29,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongodump"
+        },
+        {
+          "path": "/usr/lib/.build-id/98",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/98/a2fec8aacf27fabf61281b7a63f3ddfa4ce7b7",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 31,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongoimport"
+        },
+        {
+          "path": "/usr/lib/.build-id/c8",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/c8/3c10e783c9460362adb12c78db7260c2c787f2",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 30,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongofiles"
+        },
+        {
+          "path": "/usr/lib/.build-id/d3",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0,
+          "flags": [
+            "artifact"
+          ]
+        },
+        {
+          "path": "/usr/lib/.build-id/d3/2b5aecfc950d836aff623fa3dbb71bed39332a",
+          "mode": "0777",
+          "type": "link",
+          "user": "root",
+          "group": "root",
+          "size": 28,
+          "flags": [
+            "artifact"
+          ],
+          "link": "../../../../usr/bin/mongotop"
+        },
+        {
+          "path": "/usr/share/doc/mongodb-database-tools/LICENSE.md",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 554,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-database-tools/README.md",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 3419,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-database-tools/THIRD-PARTY-NOTICES",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 410689,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-database-tools/mongodb-database-tools-100.20.1-1.x86_64.rpm.cdx.json",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 38188,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-database-tools/mongodb-database-tools-100.20.1-1.x86_64.rpm.sarif.json",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 7914,
+          "flags": [
+            "doc"
+          ]
+        }
+      ],
+      "scripts": {
+        "pre": "# On install\nif test $1 = 1; then\n    if ! /usr/bin/id -g mongod &>/dev/null; then\n        /usr/sbin/groupadd -r mongod\n    fi\n    if ! /usr/bin/id mongod &>/dev/null; then\n        /usr/sbin/useradd -M -r -g mongod -d /var/lib/mongo -s /bin/false -c mongod mongod > /dev/null 2>&1\n    fi\nfi\n\nexit 0",
+        "post": "if [ -d /usr/doc -a ! -e /usr/doc/mongodb-database-tools -a -d /usr/share/doc/mongodb-database-tools ]; then\n  ln -sf ../share/doc/mongodb-database-tools /usr/doc/mongodb-database-tools\nfi\nexit 0",
+        "postun": "if test $1 = 0; then\n   rm -f /usr/bin/bsondump\n   rm -f /usr/bin/bsondump\n   rm -f /usr/bin/mongodump\n   rm -f /usr/bin/mongoexport\n   rm -f /usr/bin/mongofiles\n   rm -f /usr/bin/mongoimport\n   rm -f /usr/bin/mongorestore\n   rm -f /usr/bin/mongostat\n   rm -f /usr/bin/mongotop\n   rm -f /usr/share/doc/mongodb-database-tools/*\n   # remove the symlink too.\n   rm -f /usr/doc/mongodb-database-tools\nfi\n\nexit 0"
+      }
+    },
+    {
+      "name": "mongodb-mongosh",
+      "epoch": 0,
+      "version": "2.14.3",
+      "release": "1.el8",
+      "arch": "x86_64",
+      "file": "mongodb-mongosh-2.14.3.x86_64.rpm",
+      "downloadSize": 67305536,
+      "installedSize": 292482544,
+      "requires": [],
+      "summary": "MongoDB Shell CLI REPL Package",
+      "description": "MongoDB Shell CLI REPL Package",
+      "license": "ASL 2.0 and Proprietary",
+      "group": "Development/Tools",
+      "url": "https://github.com/mongodb-js/mongosh",
+      "sourceRpm": "mongodb-mongosh-2.14.3-1.el8.src.rpm",
+      "buildHost": "ip-10-128-111-172.ec2.internal",
+      "buildTime": 1795086881,
+      "signed": {
+        "keyId": "f366d55b602e502d",
+        "at": "2026-11-19 14:54:00 UTC"
+      },
+      "files": [
+        {
+          "path": "/usr/bin/mongosh",
+          "mode": "0755",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 194042368
+        },
+        {
+          "path": "/usr/lib64/mongosh_crypt_v1.so",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 95930096
+        },
+        {
+          "path": "/usr/share/doc/mongodb-mongosh",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0
+        },
+        {
+          "path": "/usr/share/doc/mongodb-mongosh/.sbom.json",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 541874,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-mongosh/README",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 393,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/doc/mongodb-mongosh/THIRD_PARTY_NOTICES",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 1931772,
+          "flags": [
+            "doc"
+          ]
+        },
+        {
+          "path": "/usr/share/licenses/mongodb-mongosh",
+          "mode": "0755",
+          "type": "dir",
+          "user": "root",
+          "group": "root",
+          "size": 0
+        },
+        {
+          "path": "/usr/share/licenses/mongodb-mongosh/LICENSE-crypt-library",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 17524,
+          "flags": [
+            "license"
+          ]
+        },
+        {
+          "path": "/usr/share/licenses/mongodb-mongosh/LICENSE-mongosh",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 10759,
+          "flags": [
+            "license"
+          ]
+        },
+        {
+          "path": "/usr/share/man/man1/mongosh.1.gz",
+          "mode": "0644",
+          "type": "file",
+          "user": "root",
+          "group": "root",
+          "size": 7758,
+          "flags": [
+            "doc"
+          ]
+        }
+      ]
+    }
+  ],
+  "files": {
+    "/etc/mongod.conf": {
+      "sha256": "e4af785521f9b5b4c44fb30281e1cd4aa850b8b5a3ad2f68277ecfc05ec7ae17",
+      "text": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    "/usr/lib/systemd/system/mongod.service": {
+      "sha256": "27b9595d199ac5cbe864a385ce81ed28a3eb2bea95b1ee5dce08cbe601ba544b",
+      "text": "[Unit]\nDescription=MongoDB Database Server\nDocumentation=https://docs.mongodb.org/manual\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nUser=mongod\nGroup=mongod\nEnvironment=\"OPTIONS=-f /etc/mongod.conf\"\nEnvironment=\"MONGODB_CONFIG_OVERRIDE_NOFORK=1\"\nEnvironment=\"GLIBC_TUNABLES=glibc.pthread.rseq=0\"\nEnvironmentFile=-/etc/sysconfig/mongod\nExecStart=/usr/bin/mongod $OPTIONS\nRuntimeDirectory=mongodb\n# file size\nLimitFSIZE=infinity\n# cpu time\nLimitCPU=infinity\n# virtual memory size\nLimitAS=infinity\n# open files\nLimitNOFILE=64000\n# processes/threads\nLimitNPROC=64000\n# locked memory\nLimitMEMLOCK=infinity\n# total threads (user+kernel)\nTasksMax=infinity\nTasksAccounting=false\n# Recommended limits for mongod as specified in\n# https://docs.mongodb.com/manual/reference/ulimit/#recommended-ulimit-settings\n\n[Install]\nWantedBy=multi-user.target\n"
+    }
+  }
+}

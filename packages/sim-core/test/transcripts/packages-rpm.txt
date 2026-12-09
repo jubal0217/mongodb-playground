@@ -1,0 +1,79 @@
+#playground: one-server
+# rpm 4.16 queries on the packages the lab installed. The exit code of rpm -q is the number of
+# names not found. Asking about one of the image's own packages gets a dim line.
+[cloud-user@mongodb0 ~]$ rpm -q mongodb-org
+package mongodb-org is not installed
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ rpm -q mongodb-org mongodb-org-server mongodb-org-foo; echo $?
+mongodb-org-9.0.9-1.el9.x86_64
+mongodb-org-server-9.0.9-1.el9.x86_64
+package mongodb-org-foo is not installed
+1
+[cloud-user@mongodb0 ~]$ rpm -qa 'mongodb-org*'
+mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64
+mongodb-org-mongos-9.0.9-1.el9.x86_64
+mongodb-org-server-9.0.9-1.el9.x86_64
+mongodb-org-database-9.0.9-1.el9.x86_64
+mongodb-org-tools-9.0.9-1.el9.x86_64
+mongodb-org-9.0.9-1.el9.x86_64
+(rpm -qa lists the packages the lab installed, not the image's own)
+[cloud-user@mongodb0 ~]$ rpm -ql mongodb-org-server mongodb-org
+/etc/mongod.conf
+/run/mongodb
+/usr/bin/mongod
+/usr/lib/.build-id
+/usr/lib/.build-id/83
+/usr/lib/.build-id/83/f84c013e658a43e00a8ac0be405f3ce278c616
+/usr/lib/systemd/system/mongod.service
+/usr/share/doc/mongodb-org-server
+/usr/share/doc/mongodb-org-server/LICENSE-Community.txt
+/usr/share/doc/mongodb-org-server/MPL-2
+/usr/share/doc/mongodb-org-server/README
+/usr/share/doc/mongodb-org-server/THIRD-PARTY-NOTICES
+/usr/share/man/man1/mongod.1.gz
+/usr/share/man/man5/mongodb-parameters.5.gz
+/var/lib/mongo
+/var/log/mongodb
+/var/log/mongodb/mongod.log
+(contains no files)
+[cloud-user@mongodb0 ~]$ rpm -qi mongodb-org-server
+Name        : mongodb-org-server
+Version     : 9.0.9
+Release     : 1.el9
+Architecture: x86_64
+Install Date: Tue 08 Dec 2026 09:00:25 AM UTC
+Group       : Applications/Databases
+Size        : 321554995
+License     : SSPL
+Signature   : RSA/SHA256, Tue 08 Dec 2026 07:39:29 PM UTC, Key ID f366d55b602e502d
+Source RPM  : mongodb-org-database-9.0.9-1.el9.src.rpm
+Build Date  : Tue 17 Nov 2026 04:52:08 AM UTC
+Build Host  : ip-10-8-21-248.ec2.internal
+Relocations : /usr /var /etc
+URL         : http://www.mongodb.org
+Summary     : MongoDB database server
+Description :
+MongoDB is built for scalability, performance and high availability, scaling from single server deployments to large, complex multi-site architectures. By leveraging in-memory computing, MongoDB provides high performance for both reads and writes. MongoDB’s native replication and automated failover enable enterprise-grade reliability and operational flexibility.
+
+MongoDB is an open-source database used by companies of all sizes, across all industries and for a wide variety of applications. It is an agile database that allows schemas to change quickly as applications evolve, while still providing the functionality developers expect from traditional databases, such as secondary indexes, a full query language and strict consistency.
+
+MongoDB has a rich client ecosystem including hadoop integration, officially supported drivers for 10 programming languages and environments, as well as 40 drivers supported by the user community.
+
+MongoDB features:
+* JSON Data Model with Dynamic Schemas
+* Auto-Sharding for Horizontal Scalability
+* Built-In Replication for High Availability
+* Rich Secondary Indexes, including geospatial
+* TTL indexes
+* Text Search
+* Aggregation Framework & Native MapReduce
+
+This package contains the MongoDB server software, default configuration files, and systemd service files.
+[cloud-user@mongodb0 ~]$ rpm -q bash
+(the lab's rpm database has only the packages it installs; bash isn't simulated)
+[cloud-user@mongodb0 ~]$

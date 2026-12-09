@@ -22,7 +22,11 @@ export const isDir = (host: Host, path: string): boolean => path in host.fs.dirs
 export const isFile = (host: Host, path: string): boolean => path in host.fs.files;
 
 export type FsError =
-  'No such file or directory' | 'Is a directory' | 'Not a directory' | 'Permission denied';
+  | 'No such file or directory'
+  | 'Is a directory'
+  | 'Not a directory'
+  | 'Permission denied'
+  | 'Too many levels of symbolic links';
 
 /** Path lookup as the kernel does it: every directory on the way must exist and be searchable. */
 function walk(host: Host, path: string, user: string): FsError | null {
@@ -52,6 +56,7 @@ export function readFile(
   host: Host,
   path: string,
   user: string,
+  depth = 0,
 ): { content: string } | { error: FsError } {
   if (path === '/dev/null') return { content: '' };
   const e = walk(host, path, user);
@@ -60,7 +65,24 @@ export function readFile(
   if (d) return { error: allowed(host, d, user, R) ? 'Is a directory' : 'Permission denied' };
   const f = host.fs.files[path];
   if (!f) return { error: 'No such file or directory' };
+  if (f.link !== undefined) {
+    // Follow a symbolic link, relative to its own directory. The kernel gives up after 40.
+    if (depth >= 40) return { error: 'Too many levels of symbolic links' };
+    const target = f.link.startsWith('/') ? f.link : `${parentOf(path)}/${f.link}`;
+    return readFile(host, normalize(target), user, depth + 1);
+  }
   return allowed(host, f, user, R) ? { content: f.content } : { error: 'Permission denied' };
+}
+
+/** Removes `.`, `..` and repeated slashes from an absolute path. */
+function normalize(path: string): string {
+  const parts: string[] = [];
+  for (const p of path.split('/')) {
+    if (!p || p === '.') continue;
+    if (p === '..') parts.pop();
+    else parts.push(p);
+  }
+  return '/' + parts.join('/');
 }
 
 /** Writes or appends as `user`. Returns the error a real open(2) would give, or null. */

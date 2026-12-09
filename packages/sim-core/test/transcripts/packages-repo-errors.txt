@@ -1,0 +1,66 @@
+#playground: one-server
+# Wrong repository files. The RHEL 10 baseurl: its server needs glibc 2.39 and RHEL 9.8 has
+# 2.35 (the Problem lines' order is illustrative; their format is libdnf's). A baseurl that
+# doesn't exist: repo.mongodb.org answers 404 with a 390-byte page. The gpgkey server-9.0.asc:
+# a 404 after the download, and nothing installed.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/10/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y mongodb-org
+Updating Subscription Management repositories.
+MongoDB Repository                               53 kB/s |  20 kB     00:00
+Error:
+ Problem: package mongodb-org-9.0.9-1.el10.x86_64 from mongodb-org-9.0 requires mongodb-org-database, but none of the providers can be installed
+  - package mongodb-org-database-9.0.9-1.el10.x86_64 from mongodb-org-9.0 requires mongodb-org-mongos, but none of the providers can be installed
+  - cannot install the best candidate for the job
+  - nothing provides libc.so.6(GLIBC_2.39)(64bit) needed by mongodb-org-mongos-9.0.9-1.el10.x86_64 from mongodb-org-9.0
+  - nothing provides libm.so.6(GLIBC_2.35)(64bit) needed by mongodb-org-mongos-9.0.9-1.el10.x86_64 from mongodb-org-9.0
+(try to add '--skip-broken' to skip uninstallable packages or '--nobest' to use not only best candidate packages)
+#note: The baseurl points at MongoDB's RHEL 10 packages, which need a newer glibc than RHEL 9 has. Use the install page's RHEL 9 tab: .../yum/redhat/9/mongodb-org/9.0/x86_64/
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.1/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y mongodb-org
+Updating Subscription Management repositories.
+MongoDB Repository                              1.1 kB/s | 390  B     00:00
+Errors during downloading metadata for repository 'mongodb-org-9.0':
+  - Status code: 404 for https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.1/x86_64/repodata/repomd.xml (IP: 18.161.97.21)
+Error: Failed to download metadata for repo 'mongodb-org-9.0': Cannot download repomd.xml: Cannot download repodata/repomd.xml: All mirrors were tried
+#note: The baseurl in the repo file doesn't point at a MongoDB repository. Check it against the install page's RHEL 9 tab: https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.0.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y mongodb-org
+Updating Subscription Management repositories.
+MongoDB Repository                               53 kB/s |  20 kB     00:00
+Dependencies resolved.
+================================================================================
+ Package                           Arch    Version       Repository        Size
+================================================================================
+Installing:
+ mongodb-org                       x86_64  9.0.9-1.el9   mongodb-org-9.0  9.3 k
+Installing dependencies:
+ mongodb-database-tools            x86_64  100.20.1-1    mongodb-org-9.0   36 M
+ mongodb-mongosh                   x86_64  2.14.3-1.el8  mongodb-org-9.0   64 M
+ mongodb-org-database              x86_64  9.0.9-1.el9   mongodb-org-9.0  9.4 k
+ mongodb-org-database-tools-extra  x86_64  9.0.9-1.el9   mongodb-org-9.0   14 k
+ mongodb-org-mongos                x86_64  9.0.9-1.el9   mongodb-org-9.0   45 M
+ mongodb-org-server                x86_64  9.0.9-1.el9   mongodb-org-9.0   63 M
+ mongodb-org-tools                 x86_64  9.0.9-1.el9   mongodb-org-9.0  9.3 k
+
+Transaction Summary
+================================================================================
+Install  8 Packages
+
+Total download size: 209 M
+Installed size: 936 M
+Downloading Packages:
+(1/8): mongodb-org-tools-9.0.9-1.el9.x86_64.rpm 9.3 kB/s | 9.3 kB     00:01
+(2/8): mongodb-org-9.0.9-1.el9.x86_64.rpm       9.3 kB/s | 9.3 kB     00:01
+(3/8): mongodb-org-database-9.0.9-1.el9.x86_64. 9.4 kB/s | 9.4 kB     00:01
+(4/8): mongodb-org-database-tools-extra-9.0.9-1  14 kB/s |  14 kB     00:01
+(5/8): mongodb-database-tools-100.20.1-1.x86_64  36 MB/s |  36 MB     00:01
+(6/8): mongodb-org-mongos-9.0.9-1.el9.x86_64.rp  45 MB/s |  45 MB     00:01
+(7/8): mongodb-org-server-9.0.9-1.el9.x86_64.rp  63 MB/s |  63 MB     00:01
+(8/8): mongodb-mongosh-2.14.3.x86_64.rpm         64 MB/s |  64 MB     00:01
+--------------------------------------------------------------------------------
+Total                                            70 MB/s | 209 MB     00:03
+Status code: 404 for https://pgp.mongodb.com/server-9.0.asc (IP: 18.161.97.21)
+#note: MongoDB's 9.0 key is server-9.asc, not server-9.0.asc. Fix gpgkey in the repo file.
+[cloud-user@mongodb0 ~]$ rpm -q mongodb-org
+package mongodb-org is not installed
+[cloud-user@mongodb0 ~]$

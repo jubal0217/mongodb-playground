@@ -1,0 +1,156 @@
+#playground: one-server
+# dnf list, info and remove. list installed doesn't load repositories. An available package
+# at the installed version is hidden. remove takes the dependencies dnf installed along
+# (clean_requirements_on_remove), and keeps a changed config file as .rpmsave.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ dnf list available 'mongodb-org*'
+Not root, Subscription Management repositories not updated
+MongoDB Repository                               53 kB/s |  20 kB     00:00
+Available Packages
+mongodb-org.x86_64                            9.0.9-1.el9        mongodb-org-9.0
+mongodb-org-database.x86_64                   9.0.9-1.el9        mongodb-org-9.0
+mongodb-org-database-tools-extra.x86_64       9.0.9-1.el9        mongodb-org-9.0
+mongodb-org-mongos.x86_64                     9.0.9-1.el9        mongodb-org-9.0
+mongodb-org-server.x86_64                     9.0.9-1.el9        mongodb-org-9.0
+mongodb-org-tools.x86_64                      9.0.9-1.el9        mongodb-org-9.0
+[cloud-user@mongodb0 ~]$ sudo dnf install -y -q mongodb-org
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ dnf list installed 'mongodb*'
+Not root, Subscription Management repositories not updated
+Installed Packages
+mongodb-database-tools.x86_64                100.20.1-1         @mongodb-org-9.0
+mongodb-mongosh.x86_64                       2.14.3-1.el8       @mongodb-org-9.0
+mongodb-org.x86_64                           9.0.9-1.el9        @mongodb-org-9.0
+mongodb-org-database.x86_64                  9.0.9-1.el9        @mongodb-org-9.0
+mongodb-org-database-tools-extra.x86_64      9.0.9-1.el9        @mongodb-org-9.0
+mongodb-org-mongos.x86_64                    9.0.9-1.el9        @mongodb-org-9.0
+mongodb-org-server.x86_64                    9.0.9-1.el9        @mongodb-org-9.0
+mongodb-org-tools.x86_64                     9.0.9-1.el9        @mongodb-org-9.0
+[cloud-user@mongodb0 ~]$ dnf list available 'mongodb-org*'
+Not root, Subscription Management repositories not updated
+Last metadata expiration check: 0:00:39 ago on Tue 08 Dec 2026 09:00:15 AM UTC.
+Error: No matching Packages to list
+[cloud-user@mongodb0 ~]$ dnf info mongodb-org
+Not root, Subscription Management repositories not updated
+Last metadata expiration check: 0:00:46 ago on Tue 08 Dec 2026 09:00:15 AM UTC.
+Installed Packages
+Name         : mongodb-org
+Version      : 9.0.9
+Release      : 1.el9
+Architecture : x86_64
+Size         : 0.0
+Source       : mongodb-org-database-9.0.9-1.el9.src.rpm
+Repository   : @System
+From repo    : mongodb-org-9.0
+Summary      : MongoDB open source document-oriented database system
+             : (metapackage)
+URL          : http://www.mongodb.org
+License      : SSPL
+Description  : MongoDB is built for scalability, performance and high
+             : availability, scaling from single server deployments to large,
+             : complex multi-site architectures. By leveraging in-memory
+             : computing, MongoDB provides high performance for both reads and
+             : writes. MongoDB’s native replication and automated failover
+             : enable enterprise-grade reliability and operational flexibility.
+             :
+             : MongoDB is an open-source database used by companies of all
+             : sizes, across all industries and for a wide variety of
+             : applications. It is an agile database that allows schemas to
+             : change quickly as applications evolve, while still providing the
+             : functionality developers expect from traditional databases, such
+             : as secondary indexes, a full query language and strict
+             : consistency.
+             :
+             : MongoDB has a rich client ecosystem including hadoop integration,
+             : officially supported drivers for 10 programming languages and
+             : environments, as well as 40 drivers supported by the user
+             : community.
+             :
+             : MongoDB features:
+             : * JSON Data Model with Dynamic Schemas
+             : * Auto-Sharding for Horizontal Scalability
+             : * Built-In Replication for High Availability
+             : * Rich Secondary Indexes, including geospatial
+             : * TTL indexes
+             : * Text Search
+             : * Aggregation Framework & Native MapReduce
+             :
+             : This metapackage will install the mongo shell, import/export
+             : tools, other client utilities, server software, default
+             : configuration, and systemd service files.
+
+[cloud-user@mongodb0 ~]$ echo 'replication:' | sudo tee -a /etc/mongod.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo dnf remove mongodb-org
+Updating Subscription Management repositories.
+Dependencies resolved.
+================================================================================
+ Package                          Arch   Version         Repository        Size
+================================================================================
+Removing:
+ mongodb-org                      x86_64 9.0.9-1.el9     @mongodb-org-9.0   0
+Removing unused dependencies:
+ mongodb-database-tools           x86_64 100.20.1-1      @mongodb-org-9.0 125 M
+ mongodb-mongosh                  x86_64 2.14.3-1.el8    @mongodb-org-9.0 279 M
+ mongodb-org-database             x86_64 9.0.9-1.el9     @mongodb-org-9.0   0
+ mongodb-org-database-tools-extra x86_64 9.0.9-1.el9     @mongodb-org-9.0  15 k
+ mongodb-org-mongos               x86_64 9.0.9-1.el9     @mongodb-org-9.0 225 M
+ mongodb-org-server               x86_64 9.0.9-1.el9     @mongodb-org-9.0 307 M
+ mongodb-org-tools                x86_64 9.0.9-1.el9     @mongodb-org-9.0   0
+
+Transaction Summary
+================================================================================
+Remove  8 Packages
+
+Freed space: 936 M
+Is this ok [y/N]: y
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1
+  Erasing          : mongodb-org-9.0.9-1.el9.x86_64                         1/8
+  Erasing          : mongodb-org-tools-9.0.9-1.el9.x86_64                   2/8
+  Erasing          : mongodb-org-database-9.0.9-1.el9.x86_64                3/8
+  Running scriptlet: mongodb-org-server-9.0.9-1.el9.x86_64                  4/8
+Removed "/etc/systemd/system/multi-user.target.wants/mongod.service".
+
+  Erasing          : mongodb-org-server-9.0.9-1.el9.x86_64                  4/8
+warning: /etc/mongod.conf saved as /etc/mongod.conf.rpmsave
+
+  Running scriptlet: mongodb-org-server-9.0.9-1.el9.x86_64                  4/8
+  Erasing          : mongodb-org-mongos-9.0.9-1.el9.x86_64                  5/8
+  Erasing          : mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64    6/8
+  Erasing          : mongodb-mongosh-2.14.3-1.el8.x86_64                    7/8
+  Erasing          : mongodb-database-tools-100.20.1-1.x86_64               8/8
+  Running scriptlet: mongodb-database-tools-100.20.1-1.x86_64               8/8
+  Verifying        : mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Verifying        : mongodb-mongosh-2.14.3-1.el8.x86_64                    2/8
+  Verifying        : mongodb-org-9.0.9-1.el9.x86_64                         3/8
+  Verifying        : mongodb-org-database-9.0.9-1.el9.x86_64                4/8
+  Verifying        : mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64    5/8
+  Verifying        : mongodb-org-mongos-9.0.9-1.el9.x86_64                  6/8
+  Verifying        : mongodb-org-server-9.0.9-1.el9.x86_64                  7/8
+  Verifying        : mongodb-org-tools-9.0.9-1.el9.x86_64                   8/8
+
+Removed:
+  mongodb-database-tools-100.20.1-1.x86_64
+  mongodb-mongosh-2.14.3-1.el8.x86_64
+  mongodb-org-9.0.9-1.el9.x86_64
+  mongodb-org-database-9.0.9-1.el9.x86_64
+  mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64
+  mongodb-org-mongos-9.0.9-1.el9.x86_64
+  mongodb-org-server-9.0.9-1.el9.x86_64
+  mongodb-org-tools-9.0.9-1.el9.x86_64
+
+Complete!
+[cloud-user@mongodb0 ~]$ rpm -q mongodb-org-server
+package mongodb-org-server is not installed
+[cloud-user@mongodb0 ~]$ cat /etc/mongod.conf
+cat: /etc/mongod.conf: No such file or directory
+[cloud-user@mongodb0 ~]$ id mongod
+uid=994(mongod) gid=994(mongod) groups=994(mongod)
+[cloud-user@mongodb0 ~]$

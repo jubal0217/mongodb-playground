@@ -1,0 +1,95 @@
+#playground: one-server
+# Without -y, dnf asks before the transaction and again before importing MongoDB's key.
+# yes, y and YES all mean yes.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum repolist
+Updating Subscription Management repositories.
+repo id                          repo name
+mongodb-org-9.0                  MongoDB Repository
+rhel-9-for-x86_64-appstream-rpms Red Hat Enterprise Linux 9 for x86_64 - AppStream (RPMs)
+rhel-9-for-x86_64-baseos-rpms    Red Hat Enterprise Linux 9 for x86_64 - BaseOS (RPMs)
+[cloud-user@mongodb0 ~]$ sudo yum install mongodb-org
+Updating Subscription Management repositories.
+MongoDB Repository                               53 kB/s |  20 kB     00:00
+Dependencies resolved.
+================================================================================
+ Package                           Arch    Version       Repository        Size
+================================================================================
+Installing:
+ mongodb-org                       x86_64  9.0.9-1.el9   mongodb-org-9.0  9.3 k
+Installing dependencies:
+ mongodb-database-tools            x86_64  100.20.1-1    mongodb-org-9.0   36 M
+ mongodb-mongosh                   x86_64  2.14.3-1.el8  mongodb-org-9.0   64 M
+ mongodb-org-database              x86_64  9.0.9-1.el9   mongodb-org-9.0  9.4 k
+ mongodb-org-database-tools-extra  x86_64  9.0.9-1.el9   mongodb-org-9.0   14 k
+ mongodb-org-mongos                x86_64  9.0.9-1.el9   mongodb-org-9.0   45 M
+ mongodb-org-server                x86_64  9.0.9-1.el9   mongodb-org-9.0   63 M
+ mongodb-org-tools                 x86_64  9.0.9-1.el9   mongodb-org-9.0  9.3 k
+
+Transaction Summary
+================================================================================
+Install  8 Packages
+
+Total download size: 209 M
+Installed size: 936 M
+Is this ok [y/N]: y
+Downloading Packages:
+(1/8): mongodb-org-tools-9.0.9-1.el9.x86_64.rpm 9.3 kB/s | 9.3 kB     00:01
+(2/8): mongodb-org-9.0.9-1.el9.x86_64.rpm       9.3 kB/s | 9.3 kB     00:01
+(3/8): mongodb-org-database-9.0.9-1.el9.x86_64. 9.4 kB/s | 9.4 kB     00:01
+(4/8): mongodb-org-database-tools-extra-9.0.9-1  14 kB/s |  14 kB     00:01
+(5/8): mongodb-database-tools-100.20.1-1.x86_64  36 MB/s |  36 MB     00:01
+(6/8): mongodb-org-mongos-9.0.9-1.el9.x86_64.rp  45 MB/s |  45 MB     00:01
+(7/8): mongodb-org-server-9.0.9-1.el9.x86_64.rp  63 MB/s |  63 MB     00:01
+(8/8): mongodb-mongosh-2.14.3.x86_64.rpm         64 MB/s |  64 MB     00:01
+--------------------------------------------------------------------------------
+Total                                            70 MB/s | 209 MB     00:03
+MongoDB Repository                              9.1 kB/s | 3.3 kB     00:00
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+Is this ok [y/N]: YES
+Key imported successfully
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1
+  Running scriptlet: mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Installing       : mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Running scriptlet: mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Installing       : mongodb-mongosh-2.14.3-1.el8.x86_64                    2/8
+  Installing       : mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64    3/8
+  Installing       : mongodb-org-mongos-9.0.9-1.el9.x86_64                  4/8
+  Running scriptlet: mongodb-org-server-9.0.9-1.el9.x86_64                  5/8
+  Installing       : mongodb-org-server-9.0.9-1.el9.x86_64                  5/8
+  Running scriptlet: mongodb-org-server-9.0.9-1.el9.x86_64                  5/8
+Created symlink /etc/systemd/system/multi-user.target.wants/mongod.service → /usr/lib/systemd/system/mongod.service.
+
+  Installing       : mongodb-org-database-9.0.9-1.el9.x86_64                6/8
+  Installing       : mongodb-org-tools-9.0.9-1.el9.x86_64                   7/8
+  Installing       : mongodb-org-9.0.9-1.el9.x86_64                         8/8
+  Running scriptlet: mongodb-org-9.0.9-1.el9.x86_64                         8/8
+  Verifying        : mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Verifying        : mongodb-mongosh-2.14.3-1.el8.x86_64                    2/8
+  Verifying        : mongodb-org-9.0.9-1.el9.x86_64                         3/8
+  Verifying        : mongodb-org-database-9.0.9-1.el9.x86_64                4/8
+  Verifying        : mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64    5/8
+  Verifying        : mongodb-org-mongos-9.0.9-1.el9.x86_64                  6/8
+  Verifying        : mongodb-org-server-9.0.9-1.el9.x86_64                  7/8
+  Verifying        : mongodb-org-tools-9.0.9-1.el9.x86_64                   8/8
+
+Installed:
+  mongodb-database-tools-100.20.1-1.x86_64
+  mongodb-mongosh-2.14.3-1.el8.x86_64
+  mongodb-org-9.0.9-1.el9.x86_64
+  mongodb-org-database-9.0.9-1.el9.x86_64
+  mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64
+  mongodb-org-mongos-9.0.9-1.el9.x86_64
+  mongodb-org-server-9.0.9-1.el9.x86_64
+  mongodb-org-tools-9.0.9-1.el9.x86_64
+
+Complete!
+[cloud-user@mongodb0 ~]$

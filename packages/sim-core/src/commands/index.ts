@@ -2,6 +2,8 @@ import { NOT_INSTALLED, ON_IMAGE } from '../image';
 import type { Call, Cmd } from '../shell/run';
 import { bash } from '../shell/run';
 import { BUILTINS, echo, falseCmd, printf, pwd, trueCmd } from './builtins';
+import { dnf } from './dnf';
+import { rpm } from './rpm';
 import { cat, clear, tee } from './files';
 import { groupsCmd, id, whoami } from './ids';
 import { ssh } from './ssh';
@@ -11,11 +13,13 @@ import { su, sudo } from './sudo';
 const PROGRAMS = new Map<string, Cmd>([
   ['cat', cat],
   ['clear', clear],
+  ['dnf', (c) => dnf(c)],
   ['echo', echo],
   ['false', falseCmd],
   ['groups', groupsCmd],
   ['id', id],
   ['printf', printf],
+  ['rpm', rpm],
   ['pwd', pwd],
   // Looked up when called: ssh.ts imports the shell runner, which imports this file.
   ['ssh', (c) => ssh(c)],
@@ -24,6 +28,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['tee', tee],
   ['true', trueCmd],
   ['whoami', whoami],
+  ['yum', (c) => dnf(c)],
 ]);
 
 /** Finds and runs `argv[0]`: a builtin, then a program, then the real error for a missing one. */

@@ -1,4 +1,4 @@
-import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER } from './image';
+import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER, RHEL_REPOS } from './image';
 import { nextRandom } from './rng';
 
 /** Bumped whenever a saved playground can no longer be read as is. */
@@ -9,6 +9,10 @@ export interface FileNode {
   owner: string;
   group: string;
   mode: number;
+  /** The real size, for files whose content the lab doesn't hold (binaries from a package). */
+  size?: number;
+  /** A symbolic link: where it points. */
+  link?: string;
 }
 
 export interface DirNode {
@@ -55,6 +59,21 @@ export interface Server extends Host {
   fingerprint: string;
   /** When cloud-user last logged in over SSH (lab time), for sshd's "Last login" line. */
   lastLogin: number | null;
+  /** The rpm database: installed packages by name. The image's own packages aren't listed. */
+  rpm: Record<string, InstalledPackage>;
+  /** dnf's cache: when each repository's metadata was fetched (lab time), and the imported keys. */
+  dnf: { fetched: Record<string, number>; keys: string[] };
+}
+
+export interface InstalledPackage {
+  /** epoch:version-release, as in the repository. */
+  evr: string;
+  arch: string;
+  repo: string;
+  /** Installed by name, or pulled in as a dependency (dnf remove cleans those up). */
+  reason: 'user' | 'dependency';
+  /** Lab time. */
+  installedAt: number;
 }
 
 /** A question the terminal is waiting on, instead of a shell prompt. */
@@ -68,7 +87,16 @@ export type Ask =
       /** A command to run instead of a login shell (`ssh host cmd`). */
       command: string | null;
     }
-  | { kind: 'password'; user: string };
+  | { kind: 'password'; user: string }
+  | {
+      kind: 'dnf';
+      /** Waiting on "Is this ok" for an install or a removal, or on importing the repository's key. */
+      step: 'confirm' | 'gpg' | 'remove';
+      /** Package names to install or remove, and what dnf was told on the command line. */
+      packages: string[];
+      requested: string[];
+      quiet: boolean;
+    };
 
 /**
  * Everything the lab knows. Plain JSON, so it can be saved, compared and sent to a worker.
@@ -179,6 +207,12 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
       outer: [],
       ...key,
       lastLogin: null,
+      rpm: {},
+      // The image's own repositories were fetched when the server registered at first boot.
+      dnf: {
+        fetched: Object.fromEntries(RHEL_REPOS.map((r) => [r.id, -BOOT_LEAD + 40])),
+        keys: [],
+      },
     };
   });
   return pg;

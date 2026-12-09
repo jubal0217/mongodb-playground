@@ -208,12 +208,27 @@ export const NOT_INSTALLED: Record<string, string> = {
  */
 export const ON_IMAGE = new Set(
   (
-    'alias awk bash chmod chown chronyc cp crontab curl cut date df dmesg dnf du env file find free ' +
-    'getenforce getent getsebool grep head hostname hostnamectl ip journalctl kill killall ' +
-    'less ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
-    'pgrep pidof ping pkill ps python3 renice restorecon rm rpm rsync scp sed semanage sestatus ' +
+    'alias awk bash chmod chown chronyc cp crontab curl cut date df dmesg du env file find free ' +
+    'getenforce getent getsebool grep head hostname hostnamectl ip journalctl kill killall less ' +
+    'ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
+    'pgrep pidof ping pkill ps python3 renice restorecon rm rsync scp sed semanage sestatus ' +
     'setsebool sh source ss stat subscription-manager sysctl systemctl tail tar tcpdump ' +
-    'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi visudo ' +
-    'w watch wc which who xargs yum'
+    'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi ' +
+    'visudo w watch wc which who xargs'
   ).split(' '),
 );
+
+/**
+ * The Red Hat repositories a registered RHEL 9 server has (from /etc/yum.repos.d/redhat.repo,
+ * which subscription-manager writes and the lab doesn't show as a file).
+ */
+export const RHEL_REPOS = [
+  {
+    id: 'rhel-9-for-x86_64-appstream-rpms',
+    name: 'Red Hat Enterprise Linux 9 for x86_64 - AppStream (RPMs)',
+  },
+  {
+    id: 'rhel-9-for-x86_64-baseos-rpms',
+    name: 'Red Hat Enterprise Linux 9 for x86_64 - BaseOS (RPMs)',
+  },
+];

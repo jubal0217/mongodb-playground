@@ -20,6 +20,6 @@ Commands, file contents and config values are copied from the MongoDB documentat
 
 Scope
 
-This license applies only to content/docmap/ and content/en/. All other files in this repository, including the code that displays the content, are under the MIT License in the LICENSE file.
+This license applies only to content/docmap/ and content/en/. The files in content/upstream/ are copied from MongoDB's packages and keep those packages' licenses; docs/licensing.md lists them. All other files in this repository, including the code that displays the content, are under the MIT License in the LICENSE file.
 
 mongodb-playground is an independent, unofficial community project. It is not produced, sponsored or endorsed by MongoDB, Inc. MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc.

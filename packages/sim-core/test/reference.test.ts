@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createPlayground, exec } from '../src';
 import type { ExecResult, Playground } from '../src';
 import { GROUP, PASSWD, umaskFor } from '../src/image';
+import { FILE_TEXT, GPG_KEY, PACKAGES, findPackage } from '../src/packages/catalog';
 import { PLAYGROUNDS, START } from './playgrounds';
 
 const dir = new URL('../fixtures/reference/', import.meta.url);
@@ -124,5 +126,39 @@ describe('reference samples (OpenSSH, cloud-init, su)', () => {
     expect(asked.last.secret).toBe(true);
     expect(session(asked.pg, ['guess']).text).toContain(failure);
     expect(session(start, ['su - nobody2']).text).toMatch(pattern(missing!));
+  });
+});
+
+describe("reference samples (MongoDB's packages, content/upstream)", () => {
+  const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+  it('keeps the copied files byte for byte, as their sha256 says', () => {
+    for (const [path, f] of Object.entries(FILE_TEXT)) expect(sha256(f.text), path).toBe(f.sha256);
+  });
+
+  it("still finds in MongoDB's scriptlets what the lab acts out", () => {
+    const server = findPackage('mongodb-org-server')!;
+    expect(server.scripts?.pre).toMatch(
+      /useradd -M -r -g mongod -d \/var\/lib\/mongo -s \/bin\/false/,
+    );
+    expect(server.scripts?.post).toMatch(/systemctl enable mongod/);
+    expect(server.scripts?.preun).toMatch(/systemctl disable mongod/);
+  });
+
+  it('installs the package files unchanged', () => {
+    const repo = `printf '[mongodb-org-9.0]\\nname=MongoDB Repository\\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://pgp.mongodb.com/server-9.asc\\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo`;
+    const { pg } = session(PLAYGROUNDS['one-server']!(), [repo, 'sudo yum install -y mongodb-org']);
+    for (const [path, f] of Object.entries(FILE_TEXT))
+      expect(pg.servers[0]!.fs.files[path]?.content, path).toBe(f.text);
+  });
+
+  it('shows the key ID dnf prints: the last 8 hex digits of the fingerprint', () => {
+    expect(GPG_KEY.keyId).toBe('0x' + GPG_KEY.fingerprint.replaceAll(' ', '').slice(-8));
+  });
+
+  it('sizes the transaction from the repository metadata', () => {
+    const plan = PACKAGES.map((p) => [p.downloadSize, p.installedSize]);
+    expect(plan.reduce((a, [d]) => a + d!, 0)).toBe(218_820_383);
+    expect(plan.reduce((a, [, i]) => a + i!, 0)).toBe(981_393_828);
   });
 });
