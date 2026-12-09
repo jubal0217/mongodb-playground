@@ -494,9 +494,15 @@ function el10Problem(c: Call, wanted: string[]): number {
 function remove(c: Call, specs: string[], o: Opts): number {
   const srv = server(c);
   const say = (t: string) => void (o.quiet ? undefined : c.out(t));
-  const installed = Object.keys(srv.rpm).map((n) => findPackage(n)!);
+  const installed = Object.keys(srv.rpm)
+    .map((n) => findPackage(n))
+    .filter((p): p is Package => p !== undefined);
   const named: string[] = [];
   for (const spec of specs) {
+    if (findRhel(spec) || ON_IMAGE_RPMS[spec]) {
+      c.info(`(the lab removes MongoDB's packages; removing ${spec} isn't simulated)`);
+      return 1;
+    }
     const hits = installed.filter((p) => matches(spec, p));
     if (!hits.length) say(`No match for argument: ${spec}\n`);
     for (const p of hits) if (!named.includes(p.name)) named.push(p.name);
@@ -635,7 +641,9 @@ function listOrInfo(c: Call, sub: 'list' | 'info', args: string[], o: Opts): num
           .filter((p) => wanted(p.name) && srv.rpm[p.name]?.evr !== p.evr)
           .map((p) => ({ name: p.name, arch: p.arch, evr: p.evr, repo: REPO.id }));
   if (!args.length)
-    c.info("(the image's own packages aren't simulated, so only MongoDB's are listed)");
+    c.info(
+      "(the image's own packages aren't simulated, so only the ones the lab installed are listed)",
+    );
   if (!installed.length && !available.length) {
     c.err(`Error: No matching Packages to list\n`);
     return 1;

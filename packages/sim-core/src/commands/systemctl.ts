@@ -152,7 +152,13 @@ export const systemctl: Cmd = (c) => {
     daemonReload(sv);
     return 0;
   }
-  if (!names.length && verb !== 'status') {
+  if (!names.length && verb === 'status') {
+    c.info(
+      "(the lab doesn't show the whole system's status; name a unit: systemctl status mongod)",
+    );
+    return 0;
+  }
+  if (!names.length) {
     c.err(`Too few arguments.\n`);
     return 1;
   }

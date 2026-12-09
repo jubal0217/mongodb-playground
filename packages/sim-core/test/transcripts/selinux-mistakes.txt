@@ -78,3 +78,6 @@ Complete!
 [cloud-user@mongodb0 mongodb-selinux]$ cd ..
 [cloud-user@mongodb0 ~]$ make
 make: *** No targets specified and no makefile found.  Stop.
+[cloud-user@mongodb0 ~]$ sudo dnf remove git
+Updating Subscription Management repositories.
+(the lab removes MongoDB's packages; removing git isn't simulated)
