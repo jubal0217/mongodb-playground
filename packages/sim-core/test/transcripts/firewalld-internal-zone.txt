@@ -1,0 +1,122 @@
+#playground: three-servers-firewalld
+# The replica set module's connectivity step on a server that came with firewalld: the lab
+# subnet becomes a source of the internal zone, which then also opens 27017. Permanent
+# changes reach the running firewall only with --reload.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --get-active-zones
+public
+  interfaces: eth0
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-all
+internal
+  target: default
+  icmp-block-inversion: no
+  interfaces:
+  sources:
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports:
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-all
+internal
+  target: default
+  icmp-block-inversion: no
+  interfaces:
+  sources:
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports:
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --list-all
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces:
+  sources: 10.0.0.0/24
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 27017/tcp
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-all
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces:
+  sources: 10.0.0.0/24
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 27017/tcp
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --get-active-zones
+internal
+  sources: 10.0.0.0/24
+public
+  interfaces: eth0
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --query-port=27017/tcp
+yes
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-ports
+27017/tcp
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --get-zone-of-source=10.0.0.0/24
+internal
+[cloud-user@mongodb0 ~]$ sudo cat /etc/firewalld/zones/internal.xml
+<?xml version="1.0" encoding="utf-8"?>
+<zone>
+  <short>Internal</short>
+  <description>For use on internal networks. You mostly trust the other computers on the networks to not harm your computer. Only selected incoming connections are accepted.</description>
+  <service name="ssh"/>
+  <service name="mdns"/>
+  <service name="samba-client"/>
+  <service name="dhcpv6-client"/>
+  <service name="cockpit"/>
+  <port port="27017" protocol="tcp"/>
+  <source address="10.0.0.0/24"/>
+  <forward/>
+</zone>
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --list-all
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources:
+  services: cockpit dhcpv6-client ssh
+  ports:
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --info-service=mongodb
+mongodb
+  ports: 27017/tcp
+  protocols:
+  source-ports:
+  modules:
+  destination:
+  includes:
+  helpers:

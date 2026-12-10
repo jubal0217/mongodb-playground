@@ -1,0 +1,485 @@
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+Warning: ALREADY_ENABLED: 27017:tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-port=27017/tcp
+Warning: ALREADY_ENABLED: '27017:tcp' already in 'internal'
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27017
+Error: INVALID_PORT: bad port (most likely missing protocol), correct syntax is portid[-portid]/protocol
+### exit 102
+
+### $ firewall-cmd --permanent --zone=internal --add-port=99999/tcp
+Error: INVALID_PORT: 99999
+### exit 102
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27017/foo
+Error: INVALID_PROTOCOL: 'foo' not in {'tcp'|'udp'|'sctp'|'dccp'}
+### exit 103
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27017-27019/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27019-27017/tcp
+Warning: ALREADY_ENABLED: 27019-27017:tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-port=mongodb/tcp
+Error: INVALID_PORT: mongodb
+### exit 102
+
+### $ firewall-cmd --permanent --zone=interal --add-port=27017/tcp
+Error: INVALID_ZONE: interal
+### exit 112
+
+### $ firewall-cmd --zone=interal --add-port=27017/tcp
+Error: INVALID_ZONE: interal
+### exit 112
+
+### $ firewall-cmd --zone=interal --list-all
+Error: INVALID_ZONE: interal
+### exit 112
+
+### $ firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/33
+Error: INVALID_ADDR: Zone 'internal': invalid source '10.0.0.0/33'
+### exit 105
+
+### $ firewall-cmd --permanent --zone=internal --add-source=10.0.0.300
+Error: INVALID_ADDR: Zone 'internal': invalid source '10.0.0.300'
+### exit 105
+
+### $ firewall-cmd --permanent --zone=internal --add-source=mongodb1.example.net
+Error: INVALID_ADDR: Zone 'internal': invalid source 'mongodb1.example.net'
+### exit 105
+
+### $ firewall-cmd --permanent --zone=internal --add-source=10.0.0.1/24
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+Warning: ALREADY_ENABLED: 10.0.0.0/24
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=public --add-source=10.0.0.0/24
+Error: ZONE_CONFLICT: 10.0.0.0/24
+### exit 18
+
+### $ firewall-cmd --zone=public --add-source=10.0.0.0/24
+Error: ZONE_CONFLICT: '10.0.0.0/24' already bound to a zone
+### exit 18
+
+### $ firewall-cmd --zone=public --change-source=10.0.0.0/24
+success
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+public
+  interfaces: eth0
+  sources: 10.0.0.0/24
+### exit 0
+
+### $ firewall-cmd --zone=internal --change-source=10.0.0.0/24
+success
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+internal
+  sources: 10.0.0.0/24
+public
+  interfaces: eth0
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-port=12345/tcp
+Warning: NOT_ENABLED: 12345:tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --remove-port=12345/tcp
+Warning: NOT_ENABLED: '12345:tcp' not in 'internal'
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-source=10.9.9.0/24
+Warning: NOT_ENABLED: 10.9.9.0/24
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-port=28017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-ports
+27017/tcp 28017/tcp
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --list-ports
+27017-27019/tcp
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-ports
+27017-27019/tcp
+### exit 0
+
+### $ firewall-cmd --add-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --list-ports
+27017/tcp
+### exit 0
+
+### $ firewall-cmd --remove-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --add-service=mongo
+Error: INVALID_SERVICE: mongo
+### exit 101
+
+### $ firewall-cmd --permanent --add-service=mongo
+Error: INVALID_SERVICE: Zone 'public': 'mongo' not among existing services
+### exit 101
+
+### $ firewall-cmd --zone=internal --add-service=mongodb
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-service=mongodb --add-service=http
+Warning: ALREADY_ENABLED: 'mongodb' already in 'internal'
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-services
+cockpit dhcpv6-client http mdns mongodb samba-client ssh
+### exit 0
+
+### $ firewall-cmd --zone=internal --remove-service=mongodb --remove-service=http
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-port=27018/tcp --add-port=27019/tcp
+Warning: ALREADY_ENABLED: '27018:tcp' already in 'internal'
+Warning: ALREADY_ENABLED: '27019:tcp' already in 'internal'
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-port=27018/tcp --add-port=27019/tcp
+Warning: ALREADY_ENABLED: '27018:tcp' already in 'internal'
+Warning: ALREADY_ENABLED: '27019:tcp' already in 'internal'
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --remove-port=27018/tcp --remove-port=27019/tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone internal --add-port 28018/tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --remove-port=28018/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --reload
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+Can't use stand-alone options with other options.
+### exit 2
+
+### $ firewall-cmd --reload --zone=internal
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+Can't use stand-alone options with other options.
+### exit 2
+
+### $ firewall-cmd --runtime-to-permanent
+success
+### exit 0
+
+### $ firewall-cmd --permanent --runtime-to-permanent
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+Can't use stand-alone options with other options.
+### exit 2
+
+### $ firewall-cmd --permanent --list-all
+public
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --permanent
+State: running
+
+No options specified
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+### exit 2
+
+### $ firewall-cmd --zone=internal
+State: running
+
+No options specified
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+### exit 2
+
+### $ firewall-cmd --list-ports --list-services
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+firewall-cmd: error: argument --list-services: not allowed with argument --list-ports
+### exit 2
+
+### $ firewall-cmd --add-port
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+firewall-cmd: error: argument --add-port: expected one argument
+### exit 2
+
+### $ firewall-cmd --add-ports=27017/tcp
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+firewall-cmd: error: unrecognized arguments: --add-ports=27017/tcp
+### exit 2
+
+### $ firewall-cmd --addport=27017/tcp
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+firewall-cmd: error: unrecognized arguments: --addport=27017/tcp
+### exit 2
+
+### $ firewall-cmd --add-port=27017/tcp --permanent --zone=internal
+Warning: ALREADY_ENABLED: 27017:tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --zone=public --list-ports
+
+### exit 0
+
+### $ firewall-cmd --version
+1.3.4
+### exit 0
+
+### $ firewall-cmd -V
+1.3.4
+### exit 0
+
+### $ firewall-cmd -q --zone=internal --add-port=27020/tcp
+### exit 0
+
+### $ firewall-cmd -q --zone=internal --add-port=27020/tcp
+### exit 0
+
+### $ firewall-cmd -q --zone=internal --add-port=27020
+### exit 102
+
+### $ firewall-cmd --zone=internal --remove-port=27020/tcp
+success
+### exit 0
+
+### $ firewall-cmd --get-zone-of-interface=eth1
+no zone
+### exit 2
+
+### $ firewall-cmd --get-default-zone --get-zones
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+firewall-cmd: error: argument --get-zones: not allowed with argument --get-default-zone
+### exit 2
+
+### $ firewall-cmd --check-config
+success
+### exit 0
+
+### $ firewall-cmd --complete-reload
+success
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+internal
+  sources: 10.0.0.0/24 10.0.0.1/24
+public
+  interfaces: eth0
+### exit 0
+
+### $ firewall-cmd --get-log-denied
+off
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --get-target
+default
+### exit 0
+
+### $ firewall-cmd --zone=internal --get-target
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+Option can be used only with --permanent.
+### exit 2
+
+### $ firewall-cmd --get-policies
+allow-host-ipv6
+### exit 0
+
+### $ firewall-cmd --permanent --get-policies
+allow-host-ipv6
+### exit 0
+
+### $ firewall-cmd --list-all-policies
+allow-host-ipv6 (active)
+  priority: -15000
+  target: CONTINUE
+  ingress-zones: ANY
+  egress-zones: HOST
+  services: 
+  ports: 
+  protocols: 
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+	rule family="ipv6" icmp-type name="neighbour-advertisement" accept
+	rule family="ipv6" icmp-type name="neighbour-solicitation" accept
+	rule family="ipv6" icmp-type name="router-advertisement" accept
+	rule family="ipv6" icmp-type name="redirect" accept
+	rule family="ipv6" icmp-type name="mld-listener-done" accept
+	rule family="ipv6" icmp-type name="mld-listener-query" accept
+	rule family="ipv6" icmp-type name="mld-listener-report" accept
+	rule family="ipv6" icmp-type name="mld2-listener-report" accept
+
+### exit 0
+
+### $ firewall-cmd --info-policy=allow-host-ipv6
+allow-host-ipv6 (active)
+  priority: -15000
+  target: CONTINUE
+  ingress-zones: ANY
+  egress-zones: HOST
+  services: 
+  ports: 
+  protocols: 
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+	rule family="ipv6" icmp-type name="neighbour-advertisement" accept
+	rule family="ipv6" icmp-type name="neighbour-solicitation" accept
+	rule family="ipv6" icmp-type name="router-advertisement" accept
+	rule family="ipv6" icmp-type name="redirect" accept
+	rule family="ipv6" icmp-type name="mld-listener-done" accept
+	rule family="ipv6" icmp-type name="mld-listener-query" accept
+	rule family="ipv6" icmp-type name="mld-listener-report" accept
+	rule family="ipv6" icmp-type name="mld2-listener-report" accept
+### exit 0
+
+### $ firewall-cmd --get-ipsets
+
+### exit 0
+
+### $ firewall-cmd --get-helpers
+Q.931 RAS amanda ftp h323 irc netbios-ns pptp proto-gre sane sip snmp tftp
+### exit 0
+
+### $ firewall-cmd --get-icmptypes
+address-unreachable bad-header beyond-scope communication-prohibited destination-unreachable echo-reply echo-request failed-policy fragmentation-needed host-precedence-violation host-prohibited host-redirect host-unknown host-unreachable ip-header-bad mld-listener-done mld-listener-query mld-listener-report mld2-listener-report neighbour-advertisement neighbour-solicitation network-prohibited network-redirect network-unknown network-unreachable no-route packet-too-big parameter-problem port-unreachable precedence-cutoff protocol-unreachable redirect reject-route required-option-missing router-advertisement router-solicitation source-quench source-route-failed time-exceeded timestamp-reply timestamp-request tos-host-redirect tos-host-unreachable tos-network-redirect tos-network-unreachable ttl-zero-during-reassembly ttl-zero-during-transit unknown-header-type unknown-option
+### exit 0
+
+### $ firewall-cmd --list-lockdown-whitelist-commands
+/usr/bin/python3 -s /usr/bin/firewall-config
+### exit 0
+
+### $ firewall-cmd --query-panic
+no
+### exit 1
+
+### $ firewall-cmd --get-zone-of-source=10.0.0.11
+no zone
+### exit 2
+
+### $ firewall-cmd --zone=internal --query-service=ssh
+yes
+### exit 0
+
+### $ firewall-cmd --zone=public --list-interfaces
+eth0
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-protocols
+
+### exit 0
+
+### $ journalctl -u firewalld --no-pager
+Dec 10 09:15:08 mongodb1.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:15:09 mongodb1.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: Stopping firewalld - dynamic firewall daemon...
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: firewalld.service: Deactivated successfully.
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: Stopped firewalld - dynamic firewall daemon.
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+Dec 10 09:17:20 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: 27017:tcp
+Dec 10 09:17:20 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: '27017:tcp' already in 'internal'
+Dec 10 09:17:21 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: 27019-27017:tcp
+Dec 10 09:17:21 mongodb1.example.net firewalld[336]: ERROR: INVALID_ZONE: interal
+Dec 10 09:17:22 mongodb1.example.net firewalld[336]: ERROR: INVALID_ZONE: interal
+Dec 10 09:17:22 mongodb1.example.net firewalld[336]: ERROR: INVALID_ZONE: interal
+Dec 10 09:17:22 mongodb1.example.net firewalld[336]: ERROR: INVALID_ADDR: Zone 'internal': invalid source '10.0.0.0/33'
+Dec 10 09:17:22 mongodb1.example.net firewalld[336]: ERROR: INVALID_ADDR: Zone 'internal': invalid source '10.0.0.300'
+Dec 10 09:17:22 mongodb1.example.net firewalld[336]: ERROR: INVALID_ADDR: Zone 'internal': invalid source 'mongodb1.example.net'
+Dec 10 09:17:23 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: 10.0.0.0/24
+Dec 10 09:17:23 mongodb1.example.net firewalld[336]: ERROR: ZONE_CONFLICT: 10.0.0.0/24
+Dec 10 09:17:23 mongodb1.example.net firewalld[336]: ERROR: ZONE_CONFLICT: '10.0.0.0/24' already bound to a zone
+Dec 10 09:17:24 mongodb1.example.net firewalld[336]: WARNING: NOT_ENABLED: 12345:tcp
+Dec 10 09:17:24 mongodb1.example.net firewalld[336]: WARNING: NOT_ENABLED: '12345:tcp' not in 'internal'
+Dec 10 09:17:25 mongodb1.example.net firewalld[336]: WARNING: NOT_ENABLED: 10.9.9.0/24
+Dec 10 09:17:26 mongodb1.example.net firewalld[336]: ERROR: INVALID_SERVICE: mongo
+Dec 10 09:17:27 mongodb1.example.net firewalld[336]: ERROR: INVALID_SERVICE: Zone 'public': 'mongo' not among existing services
+Dec 10 09:17:27 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: 'mongodb' already in 'internal'
+Dec 10 09:17:28 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: '27018:tcp' already in 'internal'
+Dec 10 09:17:28 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: '27019:tcp' already in 'internal'
+Dec 10 09:17:28 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: '27018:tcp' already in 'internal'
+Dec 10 09:17:28 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: '27019:tcp' already in 'internal'
+Dec 10 09:17:30 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: 27017:tcp
+Dec 10 09:17:31 mongodb1.example.net firewalld[336]: WARNING: ALREADY_ENABLED: '27020:tcp' already in 'internal'
+### exit 0
+
+### $ ls -l /var/log/firewalld; cat /var/log/firewalld
+-rw-r----- 1 root root 1663 Dec 10 09:17 /var/log/firewalld
+2026-12-10 09:17:20 WARNING: ALREADY_ENABLED: 27017:tcp
+2026-12-10 09:17:20 WARNING: ALREADY_ENABLED: '27017:tcp' already in 'internal'
+2026-12-10 09:17:21 WARNING: ALREADY_ENABLED: 27019-27017:tcp
+2026-12-10 09:17:21 ERROR: INVALID_ZONE: interal
+2026-12-10 09:17:22 ERROR: INVALID_ZONE: interal
+2026-12-10 09:17:22 ERROR: INVALID_ZONE: interal
+2026-12-10 09:17:22 ERROR: INVALID_ADDR: Zone 'internal': invalid source '10.0.0.0/33'
+2026-12-10 09:17:22 ERROR: INVALID_ADDR: Zone 'internal': invalid source '10.0.0.300'
+2026-12-10 09:17:22 ERROR: INVALID_ADDR: Zone 'internal': invalid source 'mongodb1.example.net'
+2026-12-10 09:17:23 WARNING: ALREADY_ENABLED: 10.0.0.0/24
+2026-12-10 09:17:23 ERROR: ZONE_CONFLICT: 10.0.0.0/24
+2026-12-10 09:17:23 ERROR: ZONE_CONFLICT: '10.0.0.0/24' already bound to a zone
+2026-12-10 09:17:24 WARNING: NOT_ENABLED: 12345:tcp
+2026-12-10 09:17:24 WARNING: NOT_ENABLED: '12345:tcp' not in 'internal'
+2026-12-10 09:17:25 WARNING: NOT_ENABLED: 10.9.9.0/24
+2026-12-10 09:17:26 ERROR: INVALID_SERVICE: mongo
+2026-12-10 09:17:27 ERROR: INVALID_SERVICE: Zone 'public': 'mongo' not among existing services
+2026-12-10 09:17:27 WARNING: ALREADY_ENABLED: 'mongodb' already in 'internal'
+2026-12-10 09:17:28 WARNING: ALREADY_ENABLED: '27018:tcp' already in 'internal'
+2026-12-10 09:17:28 WARNING: ALREADY_ENABLED: '27019:tcp' already in 'internal'
+2026-12-10 09:17:28 WARNING: ALREADY_ENABLED: '27018:tcp' already in 'internal'
+2026-12-10 09:17:28 WARNING: ALREADY_ENABLED: '27019:tcp' already in 'internal'
+2026-12-10 09:17:30 WARNING: ALREADY_ENABLED: 27017:tcp
+2026-12-10 09:17:31 WARNING: ALREADY_ENABLED: '27020:tcp' already in 'internal'
+### exit 0

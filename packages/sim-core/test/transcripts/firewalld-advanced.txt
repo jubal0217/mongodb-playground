@@ -1,0 +1,118 @@
+#playground: three-servers-firewalld
+# The rest of firewall-cmd: rich rules in firewalld's normal form, rules with a --timeout, the
+# 1.3.4 bug when a reload meets one, direct rules for iptables-nft, and a policy into HOST.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --add-rich-rule='rule family=ipv4 source address=10.0.0.0/24 port port=27017 protocol=tcp accept'
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-rich-rules
+rule family="ipv4" source address="10.0.0.0/24" port port="27017" protocol="tcp" accept
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --add-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="27017" protocol="tcp" accept'
+Warning: ALREADY_ENABLED: 'rule family="ipv4" source address="10.0.0.0/24" port port="27017" protocol="tcp" accept' already in 'internal'
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --add-rich-rule='rule source address="10.0.0.11" reject'
+Error: MISSING_FAMILY
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --add-rich-rule='rule family="ipv4" source address="10.0.0.11" port port="27017" reject'
+Error: INVALID_PROTOCOL
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --add-rich-rule='rule family="ipv4" source address="10.0.0.11" reject type="icmp-host-prohibited"'
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --list-all
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources:
+  services: cockpit dhcpv6-client ssh
+  ports:
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+	rule family="ipv4" source address="10.0.0.11" reject type="icmp-host-prohibited"
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --remove-rich-rule='rule family="ipv4" source address="10.0.0.11" reject type="icmp-host-prohibited"'
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --add-port=27018/tcp --timeout=5m
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --add-port=27019/tcp --timeout=5x
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+'5x' is wrong timeout value. Use for example '2m' or '1h'
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --add-port=27018/tcp --timeout=5m
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+Can't specify timeout for permanent action.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --list-ports
+27018/tcp
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+Error: dictionary changed size during iteration
+#note: This is a bug in firewalld 1.3.4: a reload while a --timeout rule is waiting fails and leaves firewalld without its zones, dropping new connections. Run sudo firewall-cmd --reload again, or sudo systemctl restart firewalld.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --list-all
+Error: INVALID_ZONE: public
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --list-ports
+
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --direct --add-rule ipv4 filter INPUT 0 -s 10.0.0.12 -p tcp --dport 27017 -j DROP
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --direct --get-all-rules
+ipv4 filter INPUT 0 -s 10.0.0.12 -p tcp --dport 27017 -j DROP
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --direct --passthrough ipv4 -L INPUT -n
+Chain INPUT (policy ACCEPT)
+target     prot opt source               destination
+DROP       tcp  --  10.0.0.12            0.0.0.0/0            tcp dpt:27017
+
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --direct --add-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j ACCEPTX
+Error: COMMAND_FAILED: '/usr/sbin/iptables-restore -w -n' failed: iptables-restore v1.8.10 (nf_tables): Chain 'ACCEPTX' does not exist
+Error occurred at line: 3
+Try `iptables-restore -h' or 'iptables-restore --help' for more information.
+
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --direct --remove-rules ipv4 filter INPUT
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --new-policy=mongo-in
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --policy=mongo-in --add-ingress-zone=internal
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --policy=mongo-in --add-egress-zone=HOST
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --policy=mongo-in --add-port=27017/tcp
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --policy=mongo-in --set-priority=0
+Error: INVALID_PRIORITY: Policy 'mongo-in': 0 is invalid priority. Must be in range [-32768, 32767]. The following are reserved: [0]
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --info-policy=mongo-in
+mongo-in (active)
+  priority: -1
+  target: CONTINUE
+  ingress-zones: internal
+  egress-zones: HOST
+  services:
+  ports: 27017/tcp
+  protocols:
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+[cloud-user@mongodb0 ~]$ sudo cat /etc/firewalld/policies/mongo-in.xml
+<?xml version="1.0" encoding="utf-8"?>
+<policy target="CONTINUE">
+  <port port="27017" protocol="tcp"/>
+  <ingress-zone name="internal"/>
+  <egress-zone name="HOST"/>
+</policy>
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --get-active-policies
+allow-host-ipv6
+  ingress-zones: ANY
+  egress-zones: HOST
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --get-active-policies
+allow-host-ipv6
+  ingress-zones: ANY
+  egress-zones: HOST
+mongo-in
+  ingress-zones: internal
+  egress-zones: HOST

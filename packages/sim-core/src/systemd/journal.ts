@@ -17,7 +17,8 @@ export interface JournalEntry {
 
 /** The catalog entries systemd attaches (catalog/systemd.catalog.in, RHEL 9.8). */
 export type Explain =
-  | { kind: 'start-begin' | 'start-done' | 'stop-begin'; job: number }
+  | { kind: 'start-begin' | 'start-done' | 'stop-begin' | 'reload-begin'; job: number }
+  | { kind: 'reload-done'; job: number }
   | { kind: 'start-failed' | 'stop-done'; job: number; result: string }
   | { kind: 'success' }
   | { kind: 'failed'; result: string }
@@ -68,6 +69,24 @@ function explain(unit: string, x: Explain): [string, string[]] {
           `The job identifier is ${x.job} and the job result is ${x.result}.`,
         ],
       ];
+    case 'reload-begin':
+      return [
+        `A reload job for unit ${unit} has begun execution`,
+        [
+          `A reload job for unit ${unit} has begun execution.`,
+          '',
+          `The job identifier is ${x.job}.`,
+        ],
+      ];
+    case 'reload-done':
+      return [
+        `A reload job for unit ${unit} has finished`,
+        [
+          `A reload job for unit ${unit} has finished.`,
+          '',
+          `The job identifier is ${x.job} and the job result is done.`,
+        ],
+      ];
     case 'success':
       return ['Unit succeeded', [`The unit ${unit} has successfully entered the 'dead' state.`]];
     case 'failed':
@@ -102,14 +121,28 @@ export function catalogLines(e: JournalEntry): string[] {
  */
 export function shortLine(e: JournalEntry, width?: number): { text: string; cut: boolean } {
   const prefix = `${shortTime(e.t)} ${e.host} ${e.ident}[${e.pid}]: `;
-  const len = e.msg.length;
-  if (width === undefined || prefix.length + len + 1 < width) {
-    return { text: prefix + e.msg, cut: false };
+  const lines = e.msg.split('\n');
+  const out: string[] = [];
+  let cut = false;
+  let offset = 0;
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n]!;
+    const len = line.length;
+    const indent = n ? ' '.repeat(prefix.length) : prefix;
+    offset += len + 1;
+    // Messages of 300 bytes or more are cut at the end, not in the middle (PRINT_CHAR_THRESHOLD),
+    // and with a width only the first three lines show (PRINT_LINE_THRESHOLD).
+    const tail = n + 1 === 3 || offset >= 300;
+    if (width === undefined || (prefix.length + len + 1 < width && !tail)) {
+      out.push(indent + line);
+      continue;
+    }
+    cut = true;
+    const room = width - prefix.length;
+    if (room < 3) out.push(indent + line);
+    else if (room > len + 3) out.push(indent + line + '...');
+    else out.push(indent + ellipsize(line, room, tail ? 100 : 90));
+    if (tail) break;
   }
-  // Messages of 300 bytes or more are cut at the end, not in the middle (PRINT_CHAR_THRESHOLD).
-  const tail = len + 1 >= 300;
-  const room = width - prefix.length;
-  if (room < 3) return { text: prefix + e.msg, cut: true };
-  if (room > len + 3) return { text: prefix + e.msg + '...', cut: true };
-  return { text: prefix + ellipsize(e.msg, room, tail ? 100 : 90), cut: true };
+  return { text: out.join('\n'), cut };
 }

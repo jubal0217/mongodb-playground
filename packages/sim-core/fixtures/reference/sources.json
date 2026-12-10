@@ -112,7 +112,7 @@
     "what": "dnf's answer to `dnf install --assumeno` for the SELinux policy's build packages, at 80 columns, without the metadata and \"Operation aborted\" lines. Recorded in an AlmaLinux 9.8 container holding the RHEL 9.8 KVM guest image's package set (osbuild/images, rhel-9 qcow2), pointed at AlmaLinux 9's current BaseOS and AppStream renamed to RHEL's repository ids.",
     "image": "quay.io/almalinuxorg/almalinux:9.8",
     "retrieved": "2026-12-09",
-    "notes": "Versions and dependencies match RHEL's (AlmaLinux rebuilds RHEL's sources with the same version-release). Download sizes are AlmaLinux's builds and differ slightly from Red Hat's. The full `dnf install -y` of the docs' list, which gives the transaction order the lab replays, ran in the same container.",
+    "notes": "Versions and dependencies match RHEL's (AlmaLinux rebuilds RHEL's sources with the same version-release). Download sizes are AlmaLinux's builds and differ slightly from Red Hat's. The full `dnf install -y` of the docs' list, which gives the transaction order the lab replays, ran in the same container. install-firewalld-y.txt is `dnf install -y firewalld` on a terminal of 80 columns in the same container on 2026-12-10, with the metadata line left out and each progress bar reduced to the line it ends on.",
     "files": [
       "git.txt",
       "make.txt",
@@ -120,7 +120,8 @@
       "policycoreutils.txt",
       "selinux-policy-devel.txt",
       "git+make.txt",
-      "git+make+checkpolicy+policycoreutils+selinux-policy-devel.txt"
+      "git+make+checkpolicy+policycoreutils+selinux-policy-devel.txt",
+      "install-firewalld-y.txt"
     ]
   },
   "mongodb-selinux": {
@@ -140,5 +141,33 @@
     "retrieved": "2026-12-09",
     "notes": "sestatus, getenforce and setenforce take their text from policycoreutils 3.6 (sestatus.c) and libselinux 3.6 (setenforce.c, getenforce.c); a container can't run them with SELinux on. Whether MongoDB's policy changes what mongod does was checked with sesearch on the compiled policies: mongod starts either way, and the differences are audit denials, which the lab doesn't show.",
     "files": ["semodule-list-full.txt", "semodule-list-full-after-policy.txt", "etc-selinux-config"]
+  },
+  "firewalld-1.3.4": {
+    "what": "firewalld and firewall-cmd output recorded as root on RHEL 9.8's systemd, booted as PID 1 in Red Hat's UBI 9.8 init image with firewalld 1.3.4-20.el9_8 and NetworkManager added from AlmaLinux 9, three containers on one bridge network at the lab's addresses (10.0.0.10 to 10.0.0.12, gateway 10.0.0.1). NetworkManager owned eth0 through a keyfile without a zone, as cloud-init's profile on the KVM image. Colours and terminal hyperlinks are removed, and so is the container's cgroup path in CGroup lines. ### lines are the commands run and their exit codes.",
+    "image": "registry.access.redhat.com/ubi9/ubi-init:9.8",
+    "packages": [
+      "firewalld-1.3.4-20.el9_8",
+      "python3-firewall-1.3.4-20.el9_8",
+      "nftables-1.0.9-9.el9_8",
+      "iptables-nft-1.8.10-11.el9_5",
+      "NetworkManager-1.54.4-3.el9",
+      "systemd-252-67.el9_8.6",
+      "polkit-0.117-16.el9",
+      "mongodb-org-server-9.0.9-1.el9",
+      "mongodb-mongosh-2.14.3-1.el8"
+    ],
+    "terminal": "80 columns, 24 rows, TERM=xterm-256color, pager off",
+    "retrieved": "2026-12-10",
+    "notes": "golden-path and mistakes ran one after the other on one server; rich-timeout-direct and policies-targets on another, where the recording script also restarted firewalld before some parts. not-root ran firewall-cmd as cloud-user through su, without polkit's agent; that container's cloud-user had no sudo rule and SELinux was off, unlike the lab's. reload-timeout-bug shows firewalld 1.3.4 failing a reload while a --timeout rule waits, and what the daemon logged. connections.txt is mongosh, bash's /dev/tcp and ssh from 10.0.0.10 to 10.0.0.11 under each firewall setting, mongod listening on 10.0.0.11:27017. firewall-cmd and the daemon were read in their 1.3.4 Python source from the installed package.",
+    "files": [
+      "golden-path.txt",
+      "mistakes.txt",
+      "rich-timeout-direct.txt",
+      "policies-targets.txt",
+      "not-root.txt",
+      "reload-timeout-bug.txt",
+      "connections.txt",
+      "unit.txt"
+    ]
   }
 }

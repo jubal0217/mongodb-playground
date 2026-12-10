@@ -1,0 +1,48 @@
+#playground: laptop-three-servers-firewalld
+# What the firewall does to connections between the lab's machines. Once the subnet is a source
+# of the internal zone, the laptop's own address lands there too: take ssh out of that zone
+# and new SSH connections fail, while the session already open keeps working.
+you@laptop:~$ ssh -o StrictHostKeyChecking=accept-new cloud-user@10.0.0.11
+Warning: Permanently added '10.0.0.11' (ED25519) to the list of known hosts.
+[cloud-user@mongodb1 ~]$ sudo firewall-cmd --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb1 ~]$ sudo firewall-cmd --zone=internal --remove-service=ssh
+success
+[cloud-user@mongodb1 ~]$ sudo firewall-cmd --zone=internal --list-services
+cockpit dhcpv6-client mdns samba-client
+[cloud-user@mongodb1 ~]$ exit
+logout
+Connection to 10.0.0.11 closed.
+you@laptop:~$ ssh cloud-user@10.0.0.11
+ssh: connect to host 10.0.0.11 port 22: No route to host
+#note: mongodb1's firewall turned the connection away: port 22 isn't open for your address there. On mongodb1, firewall-cmd --get-active-zones shows which zone your address falls in. A real server would need its provider's console now; sessions that are already open still work.
+you@laptop:~$ ssh -o StrictHostKeyChecking=accept-new cloud-user@10.0.0.12
+Warning: Permanently added '10.0.0.12' (ED25519) to the list of known hosts.
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd --permanent --zone=internal --set-target=DROP
+success
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd --permanent --zone=internal --remove-service=ssh
+success
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd --reload
+success
+[cloud-user@mongodb2 ~]$ exit
+logout
+Connection to 10.0.0.12 closed.
+you@laptop:~$ ssh cloud-user@10.0.0.12
+ssh: connect to host 10.0.0.12 port 22: Connection timed out
+#note: mongodb2's firewall turned the connection away: port 22 isn't open for your address there. On mongodb2, firewall-cmd --get-active-zones shows which zone your address falls in. A real server would need its provider's console now; sessions that are already open still work.
+you@laptop:~$ ssh -o ConnectTimeout=10 cloud-user@10.0.0.12
+ssh: connect to host 10.0.0.12 port 22: Connection timed out
+#note: mongodb2's firewall turned the connection away: port 22 isn't open for your address there. On mongodb2, firewall-cmd --get-active-zones shows which zone your address falls in. A real server would need its provider's console now; sessions that are already open still work.
+you@laptop:~$ ssh -o StrictHostKeyChecking=accept-new cloud-user@10.0.0.10
+Warning: Permanently added '10.0.0.10' (ED25519) to the list of known hosts.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --panic-on
+success
+(panic mode drops every packet, this SSH session's too: on a real server your terminal would freeze here. The lab keeps your session so you can type firewall-cmd --panic-off.)
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --query-panic
+yes
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --add-port=27017/tcp
+Error: PANIC_MODE
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --panic-off
+success

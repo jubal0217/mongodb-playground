@@ -18,4 +18,13 @@ export const PLAYGROUNDS: Record<string, () => Playground> = {
   laptop: () => createPlayground({ servers: servers.slice(0, 1), start: START }),
   'laptop-three-servers': () => createPlayground({ servers, start: START }),
   'three-servers': () => createPlayground({ servers, at: 0, start: START }),
+  /** The replica set module's servers, which came with firewalld running. */
+  'three-servers-firewalld': () =>
+    createPlayground({
+      servers: servers.map((s) => ({ ...s, firewalld: true })),
+      at: 0,
+      start: START,
+    }),
+  'laptop-three-servers-firewalld': () =>
+    createPlayground({ servers: servers.map((s) => ({ ...s, firewalld: true })), start: START }),
 };

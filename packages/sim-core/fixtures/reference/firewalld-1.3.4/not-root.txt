@@ -1,0 +1,124 @@
+
+### $ su - cloud-user -c 'firewall-cmd --state'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --list-all'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --get-active-zones'
+public
+  interfaces: eth0
+### exit 0
+
+### $ su - cloud-user -c 'firewall-cmd --get-default-zone'
+public
+### exit 0
+
+### $ su - cloud-user -c 'firewall-cmd --zone=internal --list-ports'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --get-zones'
+block dmz drop external home internal nm-shared public trusted work
+### exit 0
+
+### $ su - cloud-user -c 'firewall-cmd --get-services'
+RH-Satellite-6 RH-Satellite-6-capsule afp amanda-client amanda-k5-client amqp amqps apcupsd audit ausweisapp2 bacula bacula-client bareos-director bareos-filedaemon bareos-storage bb bgp bitcoin bitcoin-rpc bitcoin-testnet bitcoin-testnet-rpc bittorrent-lsd ceph ceph-exporter ceph-mon cfengine checkmk-agent cockpit collectd condor-collector cratedb ctdb dds dds-multicast dds-unicast dhcp dhcpv6 dhcpv6-client distcc dns dns-over-tls docker-registry docker-swarm dropbox-lansync elasticsearch etcd-client etcd-server finger foreman foreman-proxy freeipa-4 freeipa-ldap freeipa-ldaps freeipa-replication freeipa-trust ftp galera ganglia-client ganglia-master git gpsd grafana gre high-availability http http3 https ident imap imaps iperf2 iperf3 ipfs ipp ipp-client ipsec irc ircs iscsi-target isns jenkins kadmin kdeconnect kerberos kibana klogin kpasswd kprop kshell kube-api kube-apiserver kube-control-plane kube-control-plane-secure kube-controller-manager kube-controller-manager-secure kube-nodeport-services kube-scheduler kube-scheduler-secure kube-worker kubelet kubelet-readonly kubelet-worker ldap ldaps libvirt libvirt-tls lightning-network llmnr llmnr-client llmnr-tcp llmnr-udp managesieve matrix mdns memcache minidlna mongodb mosh mountd mqtt mqtt-tls ms-wbt mssql murmur mysql nbd nebula netbios-ns netdata-dashboard nfs nfs3 nmea-0183 nrpe ntp nut opentelemetry openvpn ovirt-imageio ovirt-storageconsole ovirt-vmconsole plex pmcd pmproxy pmwebapi pmwebapis pop3 pop3s postgresql privoxy prometheus prometheus-node-exporter proxy-dhcp ps2link ps3netsrv ptp pulseaudio puppetmaster quassel radius rdp redis redis-sentinel rootd rpc-bind rquotad rsh rsyncd rtsp salt-master samba samba-client samba-dc sane sip sips slp smtp smtp-submission smtps snmp snmptls snmptls-trap snmptrap spideroak-lansync spotify-sync squid ssdp ssh steam-streaming svdrp svn syncthing syncthing-gui syncthing-relay synergy syslog syslog-tls telnet tentacle tftp tile38 tinc tor-socks transmission-client upnp-client vdsm vnc-server warpinator wbem-http wbem-https wireguard ws-discovery ws-discovery-client ws-discovery-tcp ws-discovery-udp wsman wsmans xdmcp xmpp-bosh xmpp-client xmpp-local xmpp-server zabbix-agent zabbix-server zerotier
+### exit 0
+
+### $ su - cloud-user -c 'firewall-cmd --permanent --list-all'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --permanent --zone=internal --list-ports'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --zone=internal --add-port=27017/tcp'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --permanent --zone=internal --add-port=27017/tcp'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --reload'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --runtime-to-permanent'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --direct --get-all-rules'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --get-policies'
+allow-host-ipv6
+### exit 0
+
+### $ su - cloud-user -c 'firewall-cmd --info-policy=allow-host-ipv6'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --list-rich-rules'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --set-default-zone=internal'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --permanent --get-zones'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --info-service=mongodb'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --query-port=22/tcp'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --zone=interal --list-all'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'firewall-cmd --add-port=27017'
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+### exit 253
+
+### $ su - cloud-user -c 'sudo -n true'
+sudo: a password is required
+### exit 1
+
+### $ su - cloud-user -c 'id'
+uid=1000(cloud-user) gid=1000(cloud-user) groups=1000(cloud-user),4(adm),190(systemd-journal)
+### exit 0

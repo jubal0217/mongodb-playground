@@ -1,4 +1,4 @@
-# Files from MongoDB
+# Files from MongoDB and RHEL
 
 `mongodb-org-9.0.json` has the parts of MongoDB's RPM packages for RHEL 9 that the simulator uses:
 
@@ -13,6 +13,8 @@ When MongoDB publishes a new 9.0 release, this file has to be rebuilt from the n
 
 `mongodb-selinux.json` is MongoDB's SELinux policy, which the install page has you clone and build. It holds every file of github.com/mongodb/mongodb-selinux at one commit, each with its sha256, plus what `git clone` printed for that commit. The file also gives the commit and the date of the copy.
 
+`firewalld.json` isn't from MongoDB. It holds files from RHEL 9's firewalld package, which the replica set lesson uses to open port 27017, copied from AlmaLinux 9's build of the same version. Each copied file comes with its sha256, and the JSON names the package and the RPM's checksum.
+
 ## License
 
-These files are not under the repository's MIT license or LICENSE-content. Each keeps the license of the package or repository it came from (SSPL v1 for the server package, GPL v2 or later for the SELinux policy), and docs/licensing.md lists them all.
+These files are not under the repository's MIT license or LICENSE-content. Each keeps the license of the package or repository it came from (SSPL v1 for the server package, GPL v2 or later for the SELinux policy and firewalld), and docs/licensing.md lists them all.

@@ -1,0 +1,108 @@
+
+### $ systemctl disable firewalld
+Removed "/etc/systemd/system/multi-user.target.wants/firewalld.service".
+Removed "/etc/systemd/system/dbus-org.fedoraproject.FirewallD1.service".
+### exit 0
+
+### $ systemctl is-enabled firewalld
+disabled
+### exit 1
+
+### $ systemctl enable firewalld
+Created symlink /etc/systemd/system/dbus-org.fedoraproject.FirewallD1.service → /usr/lib/systemd/system/firewalld.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/firewalld.service → /usr/lib/systemd/system/firewalld.service.
+### exit 0
+
+### $ systemctl disable --now firewalld
+Removed "/etc/systemd/system/multi-user.target.wants/firewalld.service".
+Removed "/etc/systemd/system/dbus-org.fedoraproject.FirewallD1.service".
+### exit 0
+
+### $ systemctl status firewalld
+○ firewalld.service - firewalld - dynamic firewall daemon
+     Loaded: loaded (/usr/lib/systemd/system/firewalld.service; disabled; preset: enabled)
+     Active: inactive (dead)
+       Docs: man:firewalld(1)
+
+Dec 10 09:19:27 mongodb2.example.net firewalld[508]: ERROR: INVALID_ZONE: Po…nes
+Dec 10 09:19:27 mongodb2.example.net firewalld[508]: ERROR: INVALID_ZONE: Po…OST
+Dec 10 09:19:30 mongodb2.example.net firewalld[508]: ERROR: BUILTIN_ZONE: 'i…one
+Dec 10 09:19:30 mongodb2.example.net firewalld[508]: ERROR: INVALID_TARGET: …op'
+Dec 10 09:19:32 mongodb2.example.net firewalld[508]: WARNING: ZONE_ALREADY_S…lic
+Dec 10 09:19:32 mongodb2.example.net firewalld[508]: ERROR: INVALID_ZONE: in…ral
+Dec 10 09:19:33 mongodb2.example.net firewalld[508]: ERROR: INVALID_VALUE: '…ff'
+Dec 10 09:53:08 mongodb2.example.net systemd[1]: Stopping firewalld - dynami…...
+Dec 10 09:53:08 mongodb2.example.net systemd[1]: firewalld.service: Deactiva…ly.
+Dec 10 09:53:08 mongodb2.example.net systemd[1]: Stopped firewalld - dynamic…on.
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 3
+
+### $ systemctl enable --now firewalld
+Created symlink /etc/systemd/system/dbus-org.fedoraproject.FirewallD1.service → /usr/lib/systemd/system/firewalld.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/firewalld.service → /usr/lib/systemd/system/firewalld.service.
+### exit 0
+
+### $ systemctl reload firewalld
+### exit 0
+
+### $ systemctl status firewalld
+● firewalld.service - firewalld - dynamic firewall daemon
+     Loaded: loaded (/usr/lib/systemd/system/firewalld.service; enabled; preset: enabled)
+     Active: active (running) since Thu 2026-12-10 09:53:09 UTC; 3s ago
+       Docs: man:firewalld(1)
+    Process: 766 ExecReload=/bin/kill -HUP $MAINPID (code=exited, status=0/SUCCESS)
+   Main PID: 736 (firewalld)
+     CGroup: /system.slice/firewalld.service
+             └─736 /usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid
+
+Dec 10 09:53:09 mongodb2.example.net systemd[1]: Starting firewalld - dynami…...
+Dec 10 09:53:09 mongodb2.example.net systemd[1]: Started firewalld - dynamic…on.
+Dec 10 09:53:11 mongodb2.example.net systemd[1]: Reloading firewalld - dynam…...
+Dec 10 09:53:11 mongodb2.example.net systemd[1]: Reloaded firewalld - dynami…on.
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 0
+
+### $ systemctl restart firewalld
+### exit 0
+
+### $ journalctl -u firewalld -n 12 -o short-precise
+Dec 10 09:53:08.900677 mongodb2.example.net systemd[1]: Stopping firewalld - dynamic firewall daemon...
+Dec 10 09:53:08.998929 mongodb2.example.net systemd[1]: firewalld.service: Deactivated successfully.
+Dec 10 09:53:08.999061 mongodb2.example.net systemd[1]: Stopped firewalld - dynamic firewall daemon.
+Dec 10 09:53:09.118883 mongodb2.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:53:09.447665 mongodb2.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+Dec 10 09:53:11.470812 mongodb2.example.net systemd[1]: Reloading firewalld - dynamic firewall daemon...
+Dec 10 09:53:11.472572 mongodb2.example.net systemd[1]: Reloaded firewalld - dynamic firewall daemon.
+Dec 10 09:53:12.495755 mongodb2.example.net systemd[1]: Stopping firewalld - dynamic firewall daemon...
+Dec 10 09:53:12.570899 mongodb2.example.net systemd[1]: firewalld.service: Deactivated successfully.
+Dec 10 09:53:12.571029 mongodb2.example.net systemd[1]: Stopped firewalld - dynamic firewall daemon.
+Dec 10 09:53:12.590875 mongodb2.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:53:12.868056 mongodb2.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+### exit 0
+
+### $ systemctl cat firewalld
+# /usr/lib/systemd/system/firewalld.service
+[Unit]
+Description=firewalld - dynamic firewall daemon
+Before=network-pre.target
+Wants=network-pre.target
+Requires=dbus.service
+After=dbus.service
+After=polkit.service
+Conflicts=iptables.service ip6tables.service ebtables.service ipset.service
+Documentation=man:firewalld(1)
+
+[Service]
+EnvironmentFile=-/etc/sysconfig/firewalld
+ExecStart=/usr/sbin/firewalld --nofork --nopid $FIREWALLD_ARGS
+ExecReload=/bin/kill -HUP $MAINPID
+StandardOutput=null
+StandardError=null
+Type=dbus
+BusName=org.fedoraproject.FirewallD1
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target
+Alias=dbus-org.fedoraproject.FirewallD1.service
+### exit 0

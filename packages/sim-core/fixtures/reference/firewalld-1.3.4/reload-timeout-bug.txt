@@ -1,0 +1,58 @@
+Error: dictionary changed size during iteration
+Error: INVALID_ZONE: public
+Error: 'NoneType' object has no attribute 'get'
+success
+===journal
+Dec 10 09:20:05 mongodb0.example.net firewalld[440]: Traceback (most recent call last):
+                                                       File "/usr/lib/python3.9/site-packages/firewall/server/decorators.py", line 67, in _impl
+                                                         return func(*args, **kwargs)
+                                                       File "/usr/lib/python3.9/site-packages/firewall/server/firewalld.py", line 307, in reload
+                                                         self.fw.reload()
+                                                       File "/usr/lib/python3.9/site-packages/firewall/core/fw.py", line 1172, in reload
+                                                         self.cleanup()
+                                                       File "/usr/lib/python3.9/site-packages/firewall/core/fw.py", line 795, in cleanup
+                                                         self.policy.cleanup()
+                                                       File "/usr/lib/python3.9/site-packages/firewall/core/fw_policy.py", line 36, in cleanup
+                                                         for _id in self._timeouts:
+                                                     RuntimeError: dictionary changed size during iteration
+Dec 10 09:20:05 mongodb0.example.net firewalld[440]: ERROR: INVALID_ZONE: public
+Dec 10 09:20:05 mongodb0.example.net firewalld[440]: Traceback (most recent call last):
+                                                       File "/usr/lib/python3.9/site-packages/firewall/server/decorators.py", line 67, in _impl
+                                                         return func(*args, **kwargs)
+                                                       File "/usr/lib/python3.9/site-packages/firewall/server/config_zone.py", line 241, in update
+                                                         self.obj = self.config.set_zone_config(self.obj, settings)
+                                                       File "/usr/lib/python3.9/site-packages/firewall/core/fw_config.py", line 830, in set_zone_config
+                                                         return self.set_zone_config_dict(obj, conf_dict)
+                                                       File "/usr/lib/python3.9/site-packages/firewall/core/fw_config.py", line 840, in set_zone_config_dict
+                                                         x.import_config_dict(conf, self.get_all_io_objects_dict())
+                                                       File "/usr/lib/python3.9/site-packages/firewall/core/fw_config.py", line 139, in get_all_io_objects_dict
+                                                         conf_dict["conf"]["FirewallBackend"] = self._firewalld_conf.get("FirewallBackend")
+                                                     AttributeError: 'NoneType' object has no attribute 'get'
+===file
+2026-12-10 09:20:05 Traceback (most recent call last):
+  File "/usr/lib/python3.9/site-packages/firewall/server/decorators.py", line 67, in _impl
+    return func(*args, **kwargs)
+  File "/usr/lib/python3.9/site-packages/firewall/server/firewalld.py", line 307, in reload
+    self.fw.reload()
+  File "/usr/lib/python3.9/site-packages/firewall/core/fw.py", line 1172, in reload
+    self.cleanup()
+  File "/usr/lib/python3.9/site-packages/firewall/core/fw.py", line 795, in cleanup
+    self.policy.cleanup()
+  File "/usr/lib/python3.9/site-packages/firewall/core/fw_policy.py", line 36, in cleanup
+    for _id in self._timeouts:
+RuntimeError: dictionary changed size during iteration
+
+2026-12-10 09:20:05 ERROR: INVALID_ZONE: public
+2026-12-10 09:20:05 Traceback (most recent call last):
+  File "/usr/lib/python3.9/site-packages/firewall/server/decorators.py", line 67, in _impl
+    return func(*args, **kwargs)
+  File "/usr/lib/python3.9/site-packages/firewall/server/config_zone.py", line 241, in update
+    self.obj = self.config.set_zone_config(self.obj, settings)
+  File "/usr/lib/python3.9/site-packages/firewall/core/fw_config.py", line 830, in set_zone_config
+    return self.set_zone_config_dict(obj, conf_dict)
+  File "/usr/lib/python3.9/site-packages/firewall/core/fw_config.py", line 840, in set_zone_config_dict
+    x.import_config_dict(conf, self.get_all_io_objects_dict())
+  File "/usr/lib/python3.9/site-packages/firewall/core/fw_config.py", line 139, in get_all_io_objects_dict
+    conf_dict["conf"]["FirewallBackend"] = self._firewalld_conf.get("FirewallBackend")
+AttributeError: 'NoneType' object has no attribute 'get'
+

@@ -7,7 +7,8 @@ import { START } from './playgrounds';
 const start = (): Playground =>
   createPlayground({
     servers: [
-      { name: 'mongodb0', ip: '10.0.0.10' },
+      // firewalld runs on the first, so firewall-cmd gets random input too.
+      { name: 'mongodb0', ip: '10.0.0.10', firewalld: true },
       { name: 'mongodb1', ip: '10.0.0.11' },
     ],
     at: 0,
@@ -102,6 +103,22 @@ const piece = fc.oneof(
     'setenforce 0',
     'sestatus',
     'semodule -l',
+    'firewalld',
+    'firewall-cmd',
+    ' --permanent',
+    ' --zone=internal',
+    ' --add-source=10.0.0.0/24',
+    ' --add-port=27017/tcp',
+    ' --add-port=27017',
+    ' --reload',
+    ' --list-all',
+    ' --timeout=1m',
+    " --add-rich-rule='rule family=ipv4 source address=10.0.0.11 reject'",
+    ' --direct --add-rule ipv4 filter INPUT 0 -j DROP',
+    ' --new-policy=p',
+    ' --policy=p --add-ingress-zone=internal',
+    ' --panic-on',
+    ' --set-default-zone=internal',
   ),
   fc.string({ maxLength: 4 }),
 );

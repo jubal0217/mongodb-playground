@@ -1,3 +1,4 @@
+import { reload as reloadFirewalld, startFirewalld, stopFirewalld } from '../firewalld/daemon';
 import { startMongod, stopMongod } from '../mongod/process';
 import type { Playground, Server } from '../playground';
 import { timespan } from './format';
@@ -38,6 +39,9 @@ function cpuMs(pid: number, ranMs: number): number {
 
 const consumed = (server: Server, t: number, name: string, ms: number) =>
   sdLog(server, t, name, `${name}: Consumed ${timespan(ms * MS, MS)} CPU time.`);
+
+/** Python programs: the process runs as python3 with the script as its argument. */
+const PYTHON: Record<string, string> = { '/usr/sbin/firewalld': '/usr/bin/python3 -s' };
 
 /** The command line of `ExecStart=`, with `$OPTIONS` from `Environment=`. */
 function commandLine(u: Unit): string {
@@ -129,16 +133,24 @@ export function startUnit(
     return { ok: false, message: jobFailed(name, 'exit-code') };
   }
 
+  // Type=dbus: systemd waits for the bus name, about a quarter of a second for firewalld.
+  const dbus = type === 'dbus';
+  const program = cmd.split(/\s+/)[0]!;
+  if (dbus) sdLog(server, t, name, `Starting ${description(u)}...`, { kind: 'start-begin', job });
+  const up = dbus ? t + 257 : t;
   Object.assign(st, {
     active: 'active',
     sub: 'running',
-    activeEnter: t,
+    activeEnter: up,
     activeExit: null,
     pid,
     exitStatus: null,
-    cmdline: cmd,
+    cmdline: PYTHON[program] ? `${PYTHON[program]} ${cmd}` : cmd,
+    comm: PYTHON[program] ? program.split('/').pop() : undefined,
+    reloadPid: undefined,
   });
-  sdLog(server, t, name, `Started ${description(u)}.`, { kind: 'start-done', job });
+  sdLog(server, up, name, `Started ${description(u)}.`, { kind: 'start-done', job });
+  if (program === '/usr/sbin/firewalld') startFirewalld(server, pid);
   if (/^\/usr\/bin\/mongod(\s|$)/.test(cmd)) {
     const r = startMongod(pg, server, t, pid);
     for (const [off, line] of r.lines) journal(server, t + off, 'mongod', pid, name, line);
@@ -179,6 +191,10 @@ export function stopUnit(server: Server, u: Unit, t: number, job: number): void 
   if (st.active !== 'active') return;
   sdLog(server, t, name, `Stopping ${description(u)}...`, { kind: 'stop-begin', job });
   let after = 3;
+  if (server.firewalld && st.pid === server.firewalld.pid) {
+    stopFirewalld(server);
+    after = 98;
+  }
   if (server.mongod && st.pid === server.mongod.pid) {
     const r = stopMongod(server, t);
     after = r.after;
@@ -200,4 +216,20 @@ export function stopUnit(server: Server, u: Unit, t: number, job: number): void 
     inactiveEnter: te,
     exitStatus: 0,
   });
+}
+
+/** `systemctl reload`: ExecReload= runs; for firewalld that is a SIGHUP, which reloads it. */
+export function reloadUnit(pg: Playground, server: Server, u: Unit, t: number, job: number): void {
+  const st = unitState(server, u.name);
+  if (st.active !== 'active') return;
+  sdLog(server, t, u.name, `Reloading ${description(u)}...`, { kind: 'reload-begin', job });
+  st.reloadPid = newPid(server);
+  if (server.firewalld && st.pid === server.firewalld.pid) {
+    try {
+      reloadFirewalld({ sv: server, t: t + 1, now: pg.clock });
+    } catch {
+      // The daemon logged it; kill -HUP itself succeeded.
+    }
+  }
+  sdLog(server, t + 2, u.name, `Reloaded ${description(u)}.`, { kind: 'reload-done', job });
 }
