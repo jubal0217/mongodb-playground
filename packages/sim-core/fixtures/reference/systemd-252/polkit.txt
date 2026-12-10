@@ -1,0 +1,20 @@
+==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====
+Authentication is required to start 'mongod.service'.
+Authenticating as: root
+Password: 
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+==== AUTHENTICATION FAILED ====
+Failed to start mongod.service: Access denied
+See system logs and 'systemctl status mongod.service' for details.
+### exit 4
+==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====
+Authentication is required to stop 'mongod.service'.
+Authenticating as: root
+Password: 
+** (pkttyagent:1863): WARNING **: 15:51:02.283: Got unexpected EOF while reading from controlling terminal.
+
+==== AUTHENTICATION FAILED ====
+Failed to stop mongod.service: Access denied
+See system logs and 'systemctl status mongod.service' for details.
+### exit 4
+

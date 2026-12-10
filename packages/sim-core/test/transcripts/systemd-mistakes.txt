@@ -1,0 +1,120 @@
+#playground: one-server
+# Mistakes with mongod.conf and the service. mongod reads its config only when it starts, and
+# errors land in the journal or in mongod.log, never on the terminal.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ # replSetName at column 0: mongod sees "replication:" with no value.
+[cloud-user@mongodb0 ~]$ printf 'replication:\nreplSetName: "rs0"\n' | sudo tee -a /etc/mongod.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ systemctl status mongod
+× mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: failed (Result: exit-code) since Tue 2026-12-08 09:00:54 UTC; 6s ago
+   Duration: 9ms
+       Docs: https://docs.mongodb.org/manual
+    Process: 1947 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=2)
+   Main PID: 1947 (code=exited, status=2)
+
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: Started MongoDB Database Se…er.
+Dec 08 09:00:54 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…1}}
+Dec 08 09:00:54 mongodb0.example.net mongod[1947]: Unrecognized option: repl…ion
+Dec 08 09:00:54 mongodb0.example.net mongod[1947]: try '/usr/bin/mongod --he…ion
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Main proces…ENT
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Failed with…e'.
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Consumed 30…me.
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 ~]$ journalctl -u mongod -n 4
+Dec 08 09:00:54 mongodb0.example.net mongod[1947]: try '/usr/bin/mongod --help' for more information
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Consumed 30ms CPU time.
+[cloud-user@mongodb0 ~]$ sudo journalctl -xeu mongod.service -n 2
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░
+░░ The unit mongod.service has entered the 'failed' state with result 'exit-code'.
+Dec 08 09:00:54 mongodb0.example.net systemd[1]: mongod.service: Consumed 30ms CPU time.
+[cloud-user@mongodb0 ~]$ # The fix, the whole file written again.
+[cloud-user@mongodb0 ~]$ sudo tee /etc/mongod.conf > /dev/null <<'CONF'
+> systemLog:
+>   destination: file
+>   logAppend: true
+>   path: /var/log/mongodb/mongod.log
+> storage:
+>   dbPath: /var/lib/mongo
+> processManagement:
+>   timeZoneInfo: /usr/share/zoneinfo
+> net:
+>   port: 27017
+>    bindIp: 127.0.0.1
+> CONF
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ journalctl -u mongod -n 4
+Dec 08 09:01:36 mongodb0.example.net mongod[1951]: try '/usr/bin/mongod --help' for more information
+Dec 08 09:01:36 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 08 09:01:36 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 08 09:01:36 mongodb0.example.net systemd[1]: mongod.service: Consumed 34ms CPU time.
+[cloud-user@mongodb0 ~]$ printf 'systemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\nstorage:\n  dbPath: /data/db\nnet:\n  port: 27017\n  bindIp: 127.0.0.1,10.0.0.99\n' | sudo tee /etc/mongod.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ journalctl -u mongod -n 3
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=100/n/a
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: mongod.service: Consumed 19ms CPU time.
+[cloud-user@mongodb0 ~]$ printf 'systemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\nstorage:\n  dbPath: /var/lib/mongo\nnet:\n  port: 27017\n  bindIp: 127.0.0.1,10.0.0.99\n' | sudo tee /etc/mongod.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ journalctl -u mongod -n 3
+Dec 08 09:02:18 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=48/n/a
+Dec 08 09:02:18 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 08 09:02:18 mongodb0.example.net systemd[1]: mongod.service: Consumed 28ms CPU time.
+[cloud-user@mongodb0 ~]$ printf 'systemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\nstorage:\n  dbPath: /var/lib/mongo\nnet:\n  port: 27017\n  bindIp: 127.0.0.1\n' | sudo tee /etc/mongod.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+active
+[cloud-user@mongodb0 ~]$ # Without sudo, polkit asks for an administrator's password. Root has none on a cloud image.
+[cloud-user@mongodb0 ~]$ systemctl stop mongod
+==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====
+Authentication is required to stop 'mongod.service'.
+Authenticating as: root
+Password:
+#type: hunter2
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+==== AUTHENTICATION FAILED ====
+Failed to stop mongod.service: Access denied
+See system logs and 'systemctl status mongod.service' for details.
+#note: Starting, stopping or enabling a service needs root: put sudo in front of systemctl.
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+active
+[cloud-user@mongodb0 ~]$ # A sixth start within ten seconds is over systemd's limit.
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod; sudo systemctl restart mongod; sudo systemctl restart mongod; sudo systemctl restart mongod; sudo systemctl restart mongod; sudo systemctl restart mongod
+Job for mongod.service failed.
+See "systemctl status mongod.service" and "journalctl -xeu mongod.service" for details.
+[cloud-user@mongodb0 ~]$ systemctl status mongod
+× mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: failed (Result: start-limit-hit) since Tue 2026-12-08 09:03:25 UTC; 6s ago
+   Duration: 31ms
+       Docs: https://docs.mongodb.org/manual
+    Process: 2010 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=0/SUCCESS)
+   Main PID: 2010 (code=exited, status=0/SUCCESS)
+
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: Started MongoDB Database Se…er.
+Dec 08 09:03:25 mongodb0.example.net mongod[2010]: {"t":{"$date":"2026-12-08…6}}
+Dec 08 09:03:25 mongodb0.example.net mongod[2010]: {"t":{"$date":"2026-12-08…e"}
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: Stopping MongoDB Database S…...
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: mongod.service: Deactivated…ly.
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: Stopped MongoDB Database Se…er.
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: mongod.service: Consumed 24…me.
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: mongod.service: Start reque…ly.
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: mongod.service: Failed with…t'.
+Dec 08 09:03:25 mongodb0.example.net systemd[1]: Failed to start MongoDB Dat…er.
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 ~]$ sudo systemctl reset-failed mongod
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+active

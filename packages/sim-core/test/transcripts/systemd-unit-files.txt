@@ -1,0 +1,94 @@
+#playground: one-server
+# systemd reads a unit file when it first needs it and again on daemon-reload. A file changed
+# after that gets a warning. Units that aren't installed, and the image's own services.
+[cloud-user@mongodb0 ~]$ systemctl status mongod
+Unit mongod.service could not be found.
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+Failed to start mongod.service: Unit mongod.service not found.
+[cloud-user@mongodb0 ~]$ systemctl is-enabled mongod
+Failed to get unit file state for mongod.service: No such file or directory
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+inactive
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ sudo systemctl disable mongod
+Removed "/etc/systemd/system/multi-user.target.wants/mongod.service".
+[cloud-user@mongodb0 ~]$ systemctl is-enabled mongod
+disabled
+[cloud-user@mongodb0 ~]$ sudo systemctl enable --now mongod
+Created symlink /etc/systemd/system/multi-user.target.wants/mongod.service → /usr/lib/systemd/system/mongod.service.
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+active
+[cloud-user@mongodb0 ~]$ printf '# a comment\n' | sudo tee -a /usr/lib/systemd/system/mongod.service > /dev/null
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+Warning: The unit file, source configuration file or drop-ins of mongod.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+[cloud-user@mongodb0 ~]$ sudo systemctl daemon-reload
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ systemctl cat mongod
+# /usr/lib/systemd/system/mongod.service
+[Unit]
+Description=MongoDB Database Server
+Documentation=https://docs.mongodb.org/manual
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mongod
+Group=mongod
+Environment="OPTIONS=-f /etc/mongod.conf"
+Environment="MONGODB_CONFIG_OVERRIDE_NOFORK=1"
+Environment="GLIBC_TUNABLES=glibc.pthread.rseq=0"
+EnvironmentFile=-/etc/sysconfig/mongod
+ExecStart=/usr/bin/mongod $OPTIONS
+RuntimeDirectory=mongodb
+# file size
+LimitFSIZE=infinity
+# cpu time
+LimitCPU=infinity
+# virtual memory size
+LimitAS=infinity
+# open files
+LimitNOFILE=64000
+# processes/threads
+LimitNPROC=64000
+# locked memory
+LimitMEMLOCK=infinity
+# total threads (user+kernel)
+TasksMax=infinity
+TasksAccounting=false
+# Recommended limits for mongod as specified in
+# https://docs.mongodb.com/manual/reference/ulimit/#recommended-ulimit-settings
+
+[Install]
+WantedBy=multi-user.target
+# a comment
+[cloud-user@mongodb0 ~]$ sudo systemctl stop mongo
+Failed to stop mongo.service: Unit mongo.service not loaded.
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongo
+Failed to restart mongo.service: Unit mongo.service not found.
+[cloud-user@mongodb0 ~]$ systemctl is-enabled mongo
+Failed to get unit file state for mongo.service: No such file or directory
+[cloud-user@mongodb0 ~]$ systemctl status sshd
+(sshd.service runs on the RHEL 9 image, but the lab doesn't act it out yet)
+[cloud-user@mongodb0 ~]$ systemctl is-active sshd
+active
+[cloud-user@mongodb0 ~]$ systemctl status firewalld
+Unit firewalld.service could not be found.
+[cloud-user@mongodb0 ~]$ systemctl
+(the lab doesn't list every unit; name one: systemctl status mongod)
+[cloud-user@mongodb0 ~]$ sudo systemctl reload mongod
+Failed to reload mongod.service: Job type reload is not applicable for unit mongod.service.
+[cloud-user@mongodb0 ~]$ systemctl enable mongod
+==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-unit-files ====
+Authentication is required to manage system service or unit files.
+Authenticating as: root
+Password:
+#type:
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+==== AUTHENTICATION FAILED ====
+Failed to enable unit: Access denied
+#note: Starting, stopping or enabling a service needs root: put sudo in front of systemctl.

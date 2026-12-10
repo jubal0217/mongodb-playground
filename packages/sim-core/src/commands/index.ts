@@ -8,6 +8,11 @@ import { cat, clear, tee } from './files';
 import { groupsCmd, id, whoami } from './ids';
 import { ssh } from './ssh';
 import { su, sudo } from './sudo';
+import { git } from './git';
+import { journalctl } from './journalctl';
+import { make } from './make';
+import { getenforce, semodule, sestatus, setenforce } from './selinux';
+import { systemctl } from './systemctl';
 
 /** Programs on the lab servers, looked up after the builtins. sudo sees only these. */
 const PROGRAMS = new Map<string, Cmd>([
@@ -16,20 +21,35 @@ const PROGRAMS = new Map<string, Cmd>([
   ['dnf', (c) => dnf(c)],
   ['echo', echo],
   ['false', falseCmd],
+  ['getenforce', getenforce],
+  ['git', git],
   ['groups', groupsCmd],
   ['id', id],
+  ['journalctl', journalctl],
+  ['make', make],
   ['printf', printf],
   ['rpm', rpm],
+  ['semodule', semodule],
+  ['sestatus', sestatus],
+  ['setenforce', setenforce],
   ['pwd', pwd],
   // Looked up when called: ssh.ts imports the shell runner, which imports this file.
   ['ssh', (c) => ssh(c)],
   ['su', su],
   ['sudo', (c) => sudo(c, dispatch)],
+  // systemctl runs ExecStart= scripts through the shell runner, which imports this file.
+  ['systemctl', (c) => systemctl(c)],
   ['tee', tee],
   ['true', trueCmd],
   ['whoami', whoami],
   ['yum', (c) => dnf(c)],
 ]);
+
+/** Programs from packages the image doesn't have: "command not found" until one is installed. */
+const FROM_PACKAGE: Record<string, string> = {
+  git: '/usr/bin/git',
+  make: '/usr/bin/make',
+};
 
 /** Finds and runs `argv[0]`: a builtin, then a program, then the real error for a missing one. */
 export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
@@ -38,7 +58,8 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
   if (builtin) return builtin(c);
   if (c.s.host === c.s.playground.laptop) return onLaptop(c, name);
   const prog = PROGRAMS.get(name);
-  if (prog) return prog(c);
+  const binary = FROM_PACKAGE[name];
+  if (prog && (!binary || c.s.host.fs.files[binary])) return prog(c);
 
   const prefix = from === 'sudo' ? 'sudo: ' : `${bash(c.s)}: `;
   if (name.includes('/') && from === 'shell') {

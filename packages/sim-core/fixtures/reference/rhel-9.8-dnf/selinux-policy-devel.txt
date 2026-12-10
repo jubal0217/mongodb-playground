@@ -1,0 +1,28 @@
+Dependencies resolved.
+================================================================================
+ Package            Arch   Version       Repository                        Size
+================================================================================
+Installing:
+ selinux-policy-devel
+                    noarch 38.1.86-1.el9 rhel-9-for-x86_64-appstream-rpms 1.2 M
+Upgrading:
+ policycoreutils    x86_64 3.6-9.el9     rhel-9-for-x86_64-baseos-rpms    205 k
+ policycoreutils-python-utils
+                    noarch 3.6-9.el9     rhel-9-for-x86_64-appstream-rpms  70 k
+ python3-policycoreutils
+                    noarch 3.6-9.el9     rhel-9-for-x86_64-appstream-rpms 2.0 M
+ selinux-policy     noarch 38.1.86-1.el9 rhel-9-for-x86_64-baseos-rpms     41 k
+ selinux-policy-targeted
+                    noarch 38.1.86-1.el9 rhel-9-for-x86_64-baseos-rpms    6.6 M
+Installing dependencies:
+ m4                 x86_64 1.4.19-1.el9  rhel-9-for-x86_64-appstream-rpms 294 k
+ make               x86_64 1:4.3-8.el9   rhel-9-for-x86_64-baseos-rpms    530 k
+ policycoreutils-devel
+                    x86_64 3.6-9.el9     rhel-9-for-x86_64-appstream-rpms 142 k
+
+Transaction Summary
+================================================================================
+Install  4 Packages
+Upgrade  5 Packages
+
+Total download size: 11 M

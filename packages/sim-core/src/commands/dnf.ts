@@ -2,10 +2,14 @@ import type { Ask, Server } from '../playground';
 import type { Package } from '../packages/catalog';
 import { EL10, GPG_KEY, REPO, evr, findPackage, nevra } from '../packages/catalog';
 import { installPackage, removePackage } from '../packages/install';
+import type { Row } from '../packages/format';
 import {
   COLS,
   calcColumns,
   fill,
+  rule,
+  summary,
+  txTable,
   formatNumber,
   progressLine,
   stepLine,
@@ -13,7 +17,9 @@ import {
 } from '../packages/format';
 import type { Repo } from '../packages/repos';
 import { readRepos } from '../packages/repos';
+import { ON_IMAGE_RPMS, findRhel } from '../packages/rhel';
 import type { Call, Cmd } from '../shell/run';
+import { rhelDownload, rhelInstall } from './dnf-rhel';
 import { localeTime, timedelta } from '../time';
 
 /**
@@ -38,7 +44,6 @@ const KEY_URL = 'https://pgp.mongodb.com/server-9.asc';
 const MONGODB_IP = '18.161.97.21';
 
 const server = (c: Call): Server => c.s.host as Server;
-const rule = (ch: string) => ch.repeat(COLS) + '\n';
 
 export const dnf: Cmd = (c) => {
   const o: Opts = { yes: false, quiet: false, nogpgcheck: false };
@@ -196,6 +201,9 @@ function install(c: Call, specs: string[], o: Opts): number {
 
   const wanted: string[] = [];
   const missing: string[] = [];
+  if (specs.every((s) => findRhel(s) || ON_IMAGE_RPMS[s])) {
+    return rhelInstall(c, [...new Set(specs)], o);
+  }
   for (const spec of specs) {
     if (!/^mongodb/.test(spec)) {
       c.info(`(the lab installs MongoDB's packages; ${spec} isn't simulated)`);
@@ -273,44 +281,6 @@ function closure(names: string[]): string[] {
   return out;
 }
 
-type Row = [name: string, arch: string, evr: string, repo: string, size: string];
-
-/** output.py list_transaction: a table of sections, its columns fitted with calcColumns. */
-function txTable(sections: [string, Row[]][]): string {
-  const rows = sections.flatMap(([, r]) => r);
-  const len = (k: number) => rows.map((r) => r[k]!.length);
-  const archWidth = Math.max(...len(1));
-  const w = calcColumns([len(0), [], len(2), len(3), []], [1, archWidth, 1, 1, 5], 2, COLS, '  ');
-  const pick = (width: number, short: string, long: string) =>
-    width >= long.length ? long : short;
-  const row = (r: Row) =>
-    ` ${r[0].padEnd(w[0]!)} ${r[1].padEnd(w[1]!)} ${r[2].padEnd(w[2]!)} ${r[3].padEnd(w[3]!)} ${r[4].padStart(w[4]!)}\n`;
-  let s =
-    rule('=') +
-    row([
-      'Package',
-      pick(w[1]!, 'Arch', 'Architecture'),
-      'Version',
-      pick(w[3]!, 'Repo', 'Repository'),
-      'Size',
-    ]);
-  s += rule('=');
-  for (const [title, list] of sections) {
-    if (list.length)
-      s +=
-        title +
-        '\n' +
-        [...list]
-          .sort((a, b) => (a[0] < b[0] ? -1 : 1))
-          .map(row)
-          .join('');
-  }
-  return s;
-}
-
-const summary = (verb: string, n: number) =>
-  `\nTransaction Summary\n${rule('=')}${verb}  ${n} Package${n === 1 ? '' : 's'}\n\n`;
-
 /** The install table, the summary and the sizes. */
 function table(plan: string[], wanted: string[]): string {
   const pkgs = plan.map((n) => findPackage(n)!);
@@ -323,7 +293,7 @@ function table(plan: string[], wanted: string[]): string {
       ['Installing:', rows(wanted)],
       ['Installing dependencies:', rows(plan.filter((n) => !wanted.includes(n)))],
     ]) +
-    summary('Install', plan.length) +
+    summary([['Install', plan.length]]) +
     `Total download size: ${formatNumber(pkgs.reduce((a, p) => a + p.downloadSize, 0))}\n` +
     `Installed size: ${formatNumber(pkgs.reduce((a, p) => a + p.installedSize, 0))}\n`
   );
@@ -338,7 +308,7 @@ export function answerDnf(c: Call, ask: DnfAsk, input: string): number {
     return 1;
   }
   if (ask.step === 'confirm') {
-    if (yes) return download(c, ask, false);
+    if (yes) return ask.rhel ? rhelDownload(c, ask) : download(c, ask, false);
     c.err('Operation aborted.\n');
     return 1;
   }
@@ -524,9 +494,15 @@ function el10Problem(c: Call, wanted: string[]): number {
 function remove(c: Call, specs: string[], o: Opts): number {
   const srv = server(c);
   const say = (t: string) => void (o.quiet ? undefined : c.out(t));
-  const installed = Object.keys(srv.rpm).map((n) => findPackage(n)!);
+  const installed = Object.keys(srv.rpm)
+    .map((n) => findPackage(n))
+    .filter((p): p is Package => p !== undefined);
   const named: string[] = [];
   for (const spec of specs) {
+    if (findRhel(spec) || ON_IMAGE_RPMS[spec]) {
+      c.info(`(the lab removes MongoDB's packages; removing ${spec} isn't simulated)`);
+      return 1;
+    }
     const hits = installed.filter((p) => matches(spec, p));
     if (!hits.length) say(`No match for argument: ${spec}\n`);
     for (const p of hits) if (!named.includes(p.name)) named.push(p.name);
@@ -580,7 +556,7 @@ function remove(c: Call, specs: string[], o: Opts): number {
         ['Removing dependent packages:', rows(dependents)],
         ['Removing unused dependencies:', rows(unused)],
       ]) +
-        summary('Remove', all.length) +
+        summary([['Remove', all.length]]) +
         `Freed space: ${formatNumber(all.reduce((a, n) => a + findPackage(n)!.installedSize, 0))}\n`,
     );
   }
@@ -665,7 +641,9 @@ function listOrInfo(c: Call, sub: 'list' | 'info', args: string[], o: Opts): num
           .filter((p) => wanted(p.name) && srv.rpm[p.name]?.evr !== p.evr)
           .map((p) => ({ name: p.name, arch: p.arch, evr: p.evr, repo: REPO.id }));
   if (!args.length)
-    c.info("(the image's own packages aren't simulated, so only MongoDB's are listed)");
+    c.info(
+      "(the image's own packages aren't simulated, so only the ones the lab installed are listed)",
+    );
   if (!installed.length && !available.length) {
     c.err(`Error: No matching Packages to list\n`);
     return 1;

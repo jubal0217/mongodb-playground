@@ -133,7 +133,26 @@ export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/passwd': PASSWD,
   '/etc/group': GROUP,
   '/etc/sudoers.d/90-cloud-init-users': cloudInitSudoers(boot + 12),
+  '/etc/selinux/config': SELINUX_CONFIG,
+  ...KERNEL_SETTINGS,
 });
+
+/** /etc/selinux/config from selinux-policy 38.1.75-2.el9_8, the version on the RHEL 9.8 image. */
+export const SELINUX_CONFIG =
+  '\n# This file controls the state of SELinux on the system.\n# SELINUX= can take one of these three values:\n#     enforcing - SELinux security policy is enforced.\n#     permissive - SELinux prints warnings instead of enforcing.\n#     disabled - No SELinux policy is loaded.\n# See also:\n# https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/9/html/using_selinux/changing-selinux-states-and-modes_using-selinux#changing-selinux-modes-at-boot-time_changing-selinux-states-and-modes\n#\n# NOTE: Up to RHEL 8 release included, SELINUX=disabled would also\n# fully disable SELinux during boot. If you need a system with SELinux\n# fully disabled instead of SELinux running with no policy loaded, you\n# need to pass selinux=0 to the kernel command line. You can use grubby\n# to persistently set the bootloader to boot with selinux=0:\n#\n#    grubby --update-kernel ALL --args selinux=0\n#\n# To revert back to SELinux enabled:\n#\n#    grubby --update-kernel ALL --remove-args selinux\n#\nSELINUX=enforcing\n# SELINUXTYPE= can take one of these three values:\n#     targeted - Targeted processes are protected,\n#     mls - Multi Level Security protection.\nSELINUXTYPE=targeted\n\n\n';
+
+/**
+ * Kernel settings the lab reads and the docs change. RHEL 9's kernel enables transparent huge
+ * pages for everything (CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS), and the tuned profile a KVM guest
+ * gets (virtual-guest, from throughput-performance) keeps it at always. The others are the
+ * kernel's defaults.
+ */
+export const KERNEL_SETTINGS: Record<string, string> = {
+  '/sys/kernel/mm/transparent_hugepage/enabled': '[always] madvise never\n',
+  '/sys/kernel/mm/transparent_hugepage/defrag': 'always defer defer+madvise [madvise] never\n',
+  '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': '511\n',
+  '/proc/sys/vm/overcommit_memory': '0\n',
+};
 export const FILE_MODES: Record<string, number> = {
   '/etc/sudoers.d/90-cloud-init-users': 0o440,
 };
@@ -144,6 +163,9 @@ export const FILE_MODES: Record<string, number> = {
  */
 export const umaskFor = (user: string): number => (user === 'root' ? 0o022 : 0o002);
 
+/** RHEL 9.8's kernel at release (RHBA-2026:18586), as uname -r and mongod print it. */
+export const KERNEL = '5.14.0-687.5.1.el9_8.x86_64';
+
 /** `id` on SELinux in enforcing mode, for a user who logged in over SSH. */
 export const SELINUX_CONTEXT = 'unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023';
 
@@ -153,6 +175,10 @@ export const BASE_DIRS: [string, number][] = [
   ['/etc', 0o755],
   ['/etc/sudoers.d', 0o750],
   ['/etc/yum.repos.d', 0o755],
+  ['/etc/selinux', 0o755],
+  ['/usr/share', 0o755],
+  ['/usr/share/selinux', 0o755],
+  ['/usr/share/selinux/targeted', 0o755],
   ['/etc/systemd', 0o755],
   ['/etc/systemd/system', 0o755],
   ['/home', 0o755],
@@ -167,6 +193,14 @@ export const BASE_DIRS: [string, number][] = [
   ['/var', 0o755],
   ['/var/lib', 0o755],
   ['/var/log', 0o755],
+  ['/proc', 0o555],
+  ['/proc/sys', 0o555],
+  ['/proc/sys/vm', 0o555],
+  ['/sys', 0o555],
+  ['/sys/kernel', 0o755],
+  ['/sys/kernel/mm', 0o755],
+  ['/sys/kernel/mm/transparent_hugepage', 0o755],
+  ['/sys/kernel/mm/transparent_hugepage/khugepaged', 0o755],
 ];
 
 /**
@@ -209,10 +243,10 @@ export const NOT_INSTALLED: Record<string, string> = {
 export const ON_IMAGE = new Set(
   (
     'alias awk bash chmod chown chronyc cp crontab curl cut date df dmesg du env file find free ' +
-    'getenforce getent getsebool grep head hostname hostnamectl ip journalctl kill killall less ' +
+    'getent getsebool grep head hostname hostnamectl ip kill killall less ' +
     'ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
-    'pgrep pidof ping pkill ps python3 renice restorecon rm rsync scp sed semanage sestatus ' +
-    'setsebool sh source ss stat subscription-manager sysctl systemctl tail tar tcpdump ' +
+    'pgrep pidof ping pkill ps python3 renice restorecon rm rsync scp sed semanage ' +
+    'setsebool sh source ss stat subscription-manager sysctl tail tar tcpdump ' +
     'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi ' +
     'visudo w watch wc which who xargs'
   ).split(' '),

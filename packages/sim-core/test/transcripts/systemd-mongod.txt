@@ -1,0 +1,97 @@
+#playground: one-server
+# The install page's steps after the package: start mongod, check it, enable it, stop it and
+# restart it. The unit is Type=simple, so systemctl start prints nothing either way: status and
+# the journal show how it went. status runs without sudo, as the docs now show it.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ systemctl status mongod
+○ mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: inactive (dead)
+       Docs: https://docs.mongodb.org/manual
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ systemctl status mongod
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Tue 2026-12-08 09:00:47 UTC; 7s ago
+       Docs: https://docs.mongodb.org/manual
+   Main PID: 1947 (mongod)
+     Memory: 165.0M
+        CPU: 655ms
+     CGroup: /system.slice/mongod.service
+             └─1947 /usr/bin/mongod -f /etc/mongod.conf
+
+Dec 08 09:00:47 mongodb0.example.net systemd[1]: Started MongoDB Database Se…er.
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…1}}
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…e"}
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+active
+[cloud-user@mongodb0 ~]$ sudo systemctl enable mongod
+[cloud-user@mongodb0 ~]$ systemctl is-enabled mongod
+enabled
+[cloud-user@mongodb0 ~]$ sudo systemctl stop mongod
+[cloud-user@mongodb0 ~]$ systemctl status mongod
+○ mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: inactive (dead) since Tue 2026-12-08 09:01:22 UTC; 6s ago
+   Duration: 35.020s
+       Docs: https://docs.mongodb.org/manual
+    Process: 1947 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=0/SUCCESS)
+   Main PID: 1947 (code=exited, status=0/SUCCESS)
+
+Dec 08 09:00:47 mongodb0.example.net systemd[1]: Started MongoDB Database Se…er.
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…1}}
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…e"}
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: Stopping MongoDB Database S…...
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: mongod.service: Deactivated…ly.
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: Stopped MongoDB Database Se…er.
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: mongod.service: Consumed 74…me.
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ systemctl status -l mongod
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Tue 2026-12-08 09:01:36 UTC; 6s ago
+       Docs: https://docs.mongodb.org/manual
+   Main PID: 1951 (mongod)
+     Memory: 165.0M
+        CPU: 658ms
+     CGroup: /system.slice/mongod.service
+             └─1951 /usr/bin/mongod -f /etc/mongod.conf
+
+Dec 08 09:00:47 mongodb0.example.net systemd[1]: Started MongoDB Database Server.
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08T09:00:47.003+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":3784839131}}
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08T09:00:47.006+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: Stopping MongoDB Database Server...
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: mongod.service: Deactivated successfully.
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: Stopped MongoDB Database Server.
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: mongod.service: Consumed 747ms CPU time.
+Dec 08 09:01:36 mongodb0.example.net systemd[1]: Started MongoDB Database Server.
+Dec 08 09:01:36 mongodb0.example.net mongod[1951]: {"t":{"$date":"2026-12-08T09:01:36.043+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":2081029858}}
+Dec 08 09:01:36 mongodb0.example.net mongod[1951]: {"t":{"$date":"2026-12-08T09:01:36.046+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+[cloud-user@mongodb0 ~]$ journalctl -u mongod
+Dec 08 09:00:47 mongodb0.example.net systemd[1]: Started MongoDB Database Server.
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08T09:00:47.003+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":3784839131}}
+Dec 08 09:00:47 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08T09:00:47.006+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: Stopping MongoDB Database Server...
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: mongod.service: Deactivated successfully.
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: Stopped MongoDB Database Server.
+Dec 08 09:01:22 mongodb0.example.net systemd[1]: mongod.service: Consumed 747ms CPU time.
+Dec 08 09:01:36 mongodb0.example.net systemd[1]: Started MongoDB Database Server.
+Dec 08 09:01:36 mongodb0.example.net mongod[1951]: {"t":{"$date":"2026-12-08T09:01:36.043+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":2081029858}}
+Dec 08 09:01:36 mongodb0.example.net mongod[1951]: {"t":{"$date":"2026-12-08T09:01:36.046+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ journalctl -u mongod -n 8
+Dec 08 09:01:36 mongodb0.example.net mongod[1951]: {"t":{"$date":"2026-12-08T09:01:36.046+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: Stopping MongoDB Database Server...
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: mongod.service: Deactivated successfully.
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: Stopped MongoDB Database Server.
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: mongod.service: Consumed 694ms CPU time.
+Dec 08 09:01:57 mongodb0.example.net systemd[1]: Started MongoDB Database Server.
+Dec 08 09:01:57 mongodb0.example.net mongod[1959]: {"t":{"$date":"2026-12-08T09:01:57.043+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":625512925}}
+Dec 08 09:01:57 mongodb0.example.net mongod[1959]: {"t":{"$date":"2026-12-08T09:01:57.046+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}

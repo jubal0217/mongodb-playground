@@ -1,5 +1,6 @@
 import { parentOf } from '../fs';
 import type { Server } from '../playground';
+import { daemonReload } from '../systemd/manager';
 import { addSystemAccount } from '../users';
 import type { Package } from './catalog';
 import { FILE_TEXT, evr } from './catalog';
@@ -57,6 +58,8 @@ export function installPackage(
     reason,
     installedAt: at,
   };
+  // systemd's rpm trigger reloads units after a package adds or removes unit files.
+  daemonReload(server);
 
   const post = pkg.scripts?.post ?? '';
   const enable = /systemctl enable (\S+)/.exec(post);
@@ -109,5 +112,6 @@ export function removePackage(server: Server, pkg: Package): { preun: string; wa
     delete fs.files[f.path];
   }
   delete server.rpm[pkg.name];
+  daemonReload(server);
   return { preun, warnings: warnings.join('\n') };
 }

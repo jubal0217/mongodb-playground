@@ -1,5 +1,7 @@
 import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER, RHEL_REPOS } from './image';
+import type { MongodRun } from './mongod/process';
 import { nextRandom } from './rng';
+import type { Systemd } from './systemd/manager';
 
 /** Bumped whenever a saved playground can no longer be read as is. */
 export const SCHEMA_VERSION = 1;
@@ -63,6 +65,14 @@ export interface Server extends Host {
   rpm: Record<string, InstalledPackage>;
   /** dnf's cache: when each repository's metadata was fetched (lab time), and the imported keys. */
   dnf: { fetched: Record<string, number>; keys: string[] };
+  /** systemd: loaded units, their state, the journal. */
+  systemd: Systemd;
+  /** The running mongod and the settings it started with, or null. */
+  mongod: MongodRun | null;
+  /** The made-up UUIDs in each data directory's file names, so a restart finds the same files. */
+  mongodData: Record<string, string[]>;
+  /** SELinux: the running mode, and the priorities each policy module is installed at. */
+  selinux: { enforcing: boolean; modules: Record<string, number[]> };
 }
 
 export interface InstalledPackage {
@@ -88,6 +98,8 @@ export type Ask =
       command: string | null;
     }
   | { kind: 'password'; user: string }
+  /** polkit's text agent asking for root's password, for systemctl run without sudo. */
+  | { kind: 'polkit'; verb: string; unit: string }
   | {
       kind: 'dnf';
       /** Waiting on "Is this ok" for an install or a removal, or on importing the repository's key. */
@@ -96,6 +108,8 @@ export type Ask =
       packages: string[];
       requested: string[];
       quiet: boolean;
+      /** RHEL's own packages, not MongoDB's. */
+      rhel?: boolean;
     };
 
 /**
@@ -213,8 +227,19 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
         fetched: Object.fromEntries(RHEL_REPOS.map((r) => [r.id, -BOOT_LEAD + 40])),
         keys: [],
       },
+      systemd: { loaded: {}, units: {}, journal: [], nextPid: 0, nextJob: 0 },
+      mongod: null,
+      mongodData: {},
+      // RHEL's targeted policy ships its own mongodb module, at the default priority.
+      selinux: { enforcing: true, modules: { mongodb: [100] } },
     };
   });
+  // After boot a RHEL 9 VM has used a couple of thousand PIDs and a few hundred job IDs.
+  // Drawn after the host keys, so adding this didn't change the keys of existing labs.
+  for (const server of pg.servers) {
+    server.systemd.nextPid = 1600 + Math.floor(nextRandom(pg) * 400);
+    server.systemd.nextJob = 280 + Math.floor(nextRandom(pg) * 60);
+  }
   return pg;
 }
 

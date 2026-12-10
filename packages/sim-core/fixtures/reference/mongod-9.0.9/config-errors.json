@@ -1,0 +1,339 @@
+{
+  "_about": "mongod 9.0.9 (mongodb-org-server-9.0.9-1.el9) reading /etc/mongod.conf changed by each sed expression, run in a UBI 9.8 container on 2026-12-09 with `mongod -f <file> --outputConfig` (and as a systemd service for the first group of extra cases). exit 1 cases are checks mongod makes after parsing: it logs them as a fatal JSON line instead.",
+  "cases": [
+    {
+      "name": "ok-replset",
+      "sed": "s/^#replication:/replication:\\n  replSetName: rs0/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName: rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "commented-parent",
+      "sed": "s/^#replication:/#replication:\\n  replSetName: rs0/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: net.replSetName",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n  replSetName: rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "nospace",
+      "sed": "s/^#replication:/replication:\\n  replSetName:rs0/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: replication",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName:rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "three-spaces",
+      "sed": "s/^#replication:/replication:\\n   replSetName: rs0/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n   replSetName: rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "one-space-bindip",
+      "sed": "s/^  bindIp: 127.0.0.1.*/ bindIp: 127.0.0.1/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config file: yaml-cpp: error at line 23, column 2: end of map not found",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n bindIp: 127.0.0.1\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "bindip-space-after-comma",
+      "sed": "s/^  bindIp: 127.0.0.1.*/  bindIp: localhost, mongodb0.example.net/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: localhost, mongodb0.example.net\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "bindip-list",
+      "sed": "s/^  bindIp: 127.0.0.1.*/  bindIp: [localhost, mongodb0.example.net]/",
+      "exit": 2,
+      "stderr": [
+        "Scalar option 'net.bindIp' must be a single value",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: [localhost, mongodb0.example.net]\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "empty-replsetname",
+      "sed": "s/^#replication:/replication:\\n  replSetName:/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "unclosed-quote",
+      "sed": "s/^#replication:/replication:\\n  replSetName: \"rs0/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName: \"rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "bindipall-both",
+      "sed": "s/^  bindIp: 127.0.0.1.*/  bindIp: 127.0.0.1\\n  bindIpAll: true/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1\n  bindIpAll: true\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "security-null",
+      "sed": "s/^#security:/security:/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: security",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\nsecurity:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "two-net",
+      "sed": "s/^#replication:/net:\\n  port: 27018/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config: duplicate key: net.port",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nnet:\n  port: 27018\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "journal-enabled",
+      "sed": "s#^  dbPath: /var/lib/mongo#  dbPath: /var/lib/mongo\\n  journal:\\n    enabled: true#",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: storage.journal.enabled",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n  journal:\n    enabled: true\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "nospace-bindip",
+      "sed": "s/^  bindIp: 127.0.0.1.*/  bindIp:127.0.0.1/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config file: yaml-cpp: error at line 23, column 3: end of map not found",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp:127.0.0.1\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "unknown-top",
+      "sed": "s/^#replication:/replicaSet:\\n  name: rs0/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: replicaSet.name",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplicaSet:\n  name: rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "replset-under-net",
+      "sed": "s/^  bindIp: 127.0.0.1.*/  bindIp: 127.0.0.1\\n  replSetName: rs0/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: net.replSetName",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1\n  replSetName: rs0\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "port-string",
+      "sed": "s/^  port: 27017/  port: \"27017\"/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: \"27017\"\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "port-big",
+      "sed": "s/^  port: 27017/  port: 70000/",
+      "exit": 1,
+      "stderr": ["net.port must be less than or equal to 65535"],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 70000\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "tab-in-value",
+      "sed": "s/^  bindIp: 127.0.0.1.*/  bindIp:\\t127.0.0.1/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp:\t127.0.0.1\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "dash-list-bindip",
+      "sed": "s/^  bindIp: 127.0.0.1.*/  bindIp:\\n    - 127.0.0.1\\n    - mongodb0.example.net/",
+      "exit": 2,
+      "stderr": [
+        "Scalar option 'net.bindIp' must be a single value",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp:\n    - 127.0.0.1\n    - mongodb0.example.net\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "colon-in-value",
+      "sed": "s/^#replication:/replication:\\n  replSetName: rs:0/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName: rs:0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "replset-oplog",
+      "sed": "s/^#replication:/replication:\\n  replSetName: rs0\\n  oplogSizeMB: 2048/",
+      "exit": 0,
+      "stderr": [],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName: rs0\n  oplogSizeMB: 2048\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "top-indented",
+      "sed": "s/^net:/ net:/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config file: yaml-cpp: error at line 21, column 2: end of map not found",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\n net:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "key-no-colon",
+      "sed": "s/^#replication:/replication\\n  replSetName: rs0/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config file: yaml-cpp: error at line 31, column 14: illegal map value",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication\n  replSetName: rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "replsetname-column-0",
+      "sed": "s/^#replication:/replication:\\nreplSetName: \"rs0\"/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: replication",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\nreplSetName: \"rs0\"\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "bindip-three-spaces",
+      "sed": "s/^  bindIp: 127.0.0.1.*/   bindIp: 127.0.0.1/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config file: yaml-cpp: error at line 23, column 10: illegal map value",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n   bindIp: 127.0.0.1\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "tab-indented-child",
+      "sed": "s/^#replication:/replication:\\n\\treplSetName: rs0/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config file: yaml-cpp: error at line 31, column 13: illegal map value",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n\treplSetName: rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "replsetname-no-colon",
+      "sed": "s/^#replication:/replication:\\n  replSetName rs0/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: replication",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName rs0\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "port-letter-o",
+      "sed": "s/^  port: 27017/  port: 27O17/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing option \"net.port\" as int: Did not consume whole string.",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27O17\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "dbpath-lowercase",
+      "sed": "s/^  dbPath:/  dbpath:/",
+      "exit": 2,
+      "stderr": [
+        "Unrecognized option: storage.dbpath",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbpath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "port-abc",
+      "sed": "s/^  port: 27017/  port: abc/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing option \"net.port\" as int: Did not consume whole string.",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: abc\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "port-empty",
+      "sed": "s/^  port: 27017/  port:/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing option \"net.port\" as int: No digits",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port:\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "port-negative",
+      "sed": "s/^  port: 27017/  port: -1/",
+      "exit": 1,
+      "stderr": ["net.port must be greater than or equal to 0"],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: -1\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "port-decimal",
+      "sed": "s/^  port: 27017/  port: 27017.5/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing option \"net.port\" as int: Did not consume whole string.",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017.5\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "oplog-word",
+      "sed": "s/^#replication:/replication:\\n  oplogSizeMB: big/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing option \"replication.oplogSizeMB\" as int: Did not consume whole string.",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  oplogSizeMB: big\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "logappend-yes",
+      "sed": "s/^  logAppend: true/  logAppend: yes/",
+      "exit": 2,
+      "stderr": [
+        "Expected boolean switch but found string: yes for option: systemLog.logAppend",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: yes\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\n#replication:\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    },
+    {
+      "name": "replsetname-twice",
+      "sed": "s/^#replication:/replication:\\n  replSetName: rs0\\n  replSetName: rs1/",
+      "exit": 2,
+      "stderr": [
+        "Error parsing YAML config: duplicate key: replication.replSetName",
+        "try '/usr/bin/mongod --help' for more information"
+      ],
+      "conf": "# mongod.conf\n\n# for documentation of all options, see:\n#   http://docs.mongodb.org/manual/reference/configuration-options/\n\n# where to write logging data.\nsystemLog:\n  destination: file\n  logAppend: true\n  path: /var/log/mongodb/mongod.log\n\n# Where and how to store data.\nstorage:\n  dbPath: /var/lib/mongo\n\n# how the process runs\nprocessManagement:\n  timeZoneInfo: /usr/share/zoneinfo\n\n# network interfaces\nnet:\n  port: 27017\n  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.\n\n\n#security:\n\n#operationProfiling:\n\nreplication:\n  replSetName: rs0\n  replSetName: rs1\n\n#sharding:\n\n## Enterprise-Only Options\n\n#auditLog:\n"
+    }
+  ]
+}

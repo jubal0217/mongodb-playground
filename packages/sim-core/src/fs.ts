@@ -1,4 +1,5 @@
 import { umaskFor } from './image';
+import { writeSetting } from './kernel';
 import type { Host } from './playground';
 import { allowed, primaryGroup, R, W, X } from './users';
 
@@ -26,7 +27,8 @@ export type FsError =
   | 'Is a directory'
   | 'Not a directory'
   | 'Permission denied'
-  | 'Too many levels of symbolic links';
+  | 'Too many levels of symbolic links'
+  | 'Invalid argument';
 
 /** Path lookup as the kernel does it: every directory on the way must exist and be searchable. */
 function walk(host: Host, path: string, user: string): FsError | null {
@@ -100,7 +102,10 @@ export function writeFile(
   const f = host.fs.files[path];
   if (f) {
     if (!allowed(host, f, user, W)) return 'Permission denied';
-    f.content = append ? f.content + content : content;
+    const setting = writeSetting(path, content);
+    if (setting === 'Invalid argument') return setting;
+    if (setting !== null) f.content = setting;
+    else f.content = append ? f.content + content : content;
     return null;
   }
   if (!allowed(host, host.fs.dirs[parentOf(path)]!, user, W)) return 'Permission denied';

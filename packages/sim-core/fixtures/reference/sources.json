@@ -90,5 +90,55 @@
         }
       }
     }
+  },
+  "systemd-252": {
+    "what": "systemctl, journalctl and polkit output recorded on RHEL 9.8's systemd and polkit, booted as PID 1 in Red Hat's UBI 9.8 init image, with mongodb-org 9.0.9 installed from MongoDB's repository. Colours and terminal hyperlinks are removed. The container's cgroup path is removed from CGroup lines. ### lines are the commands run and their exit codes.",
+    "image": "registry.access.redhat.com/ubi9/ubi-init:9.8",
+    "manifest": "sha256:832747e358174ee06c1c81573cbe22aff41efb94d857acc1bacba111576d2448",
+    "packages": ["systemd-252-67.el9_8.6", "polkit-0.117-16.el9", "mongodb-org-server-9.0.9-1.el9"],
+    "terminal": "80 columns, 24 rows, TERM=xterm-256color, pager off",
+    "retrieved": "2026-12-09",
+    "notes": "The host used cgroup v1, so status shows no Memory: or CPU: lines and the journal no \"Consumed ... CPU time\" lines. RHEL 9.8 on a VM uses cgroup v2 and prints both; the lab prints them with made-up numbers. Format of both from src/systemctl/systemctl-show.c and src/core/unit.c in redhat-plumbers/systemd-rhel9 at tag v252-67.6.",
+    "files": ["mongod-service.txt", "mongod-failures.txt", "polkit.txt", "oneshot-unit.txt"]
+  },
+  "mongod-9.0.9": {
+    "what": "How mongod 9.0.9 reads /etc/mongod.conf: the shipped file changed by each sed expression, run with `mongod -f <file> --outputConfig` and as the mongod service. Recorded in the same container as systemd-252.",
+    "package": "mongodb-org-server-9.0.9-1.el9.x86_64",
+    "retrieved": "2026-12-09",
+    "files": ["config-errors.json"],
+    "also": "src/mongod/recorded-log.json holds the log lines of the same runs (first start, restart, shutdown, and the failures), with the parts that change between runs replaced by {{placeholders}}. Container-only lines (FTDC ethtool on the container's bridge, the container's open-files limit) were left out, and the THP warnings are added by the lab from its own sysfs. src/mongod/options.ts lists the option names this mongod accepted."
+  },
+  "rhel-9.8-dnf": {
+    "what": "dnf's answer to `dnf install --assumeno` for the SELinux policy's build packages, at 80 columns, without the metadata and \"Operation aborted\" lines. Recorded in an AlmaLinux 9.8 container holding the RHEL 9.8 KVM guest image's package set (osbuild/images, rhel-9 qcow2), pointed at AlmaLinux 9's current BaseOS and AppStream renamed to RHEL's repository ids.",
+    "image": "quay.io/almalinuxorg/almalinux:9.8",
+    "retrieved": "2026-12-09",
+    "notes": "Versions and dependencies match RHEL's (AlmaLinux rebuilds RHEL's sources with the same version-release). Download sizes are AlmaLinux's builds and differ slightly from Red Hat's. The full `dnf install -y` of the docs' list, which gives the transaction order the lab replays, ran in the same container.",
+    "files": [
+      "git.txt",
+      "make.txt",
+      "checkpolicy.txt",
+      "policycoreutils.txt",
+      "selinux-policy-devel.txt",
+      "git+make.txt",
+      "git+make+checkpolicy+policycoreutils+selinux-policy-devel.txt"
+    ]
+  },
+  "mongodb-selinux": {
+    "what": "git 2.52 cloning github.com/mongodb/mongodb-selinux on a terminal, and GNU make 4.3 building and installing it, in the same AlmaLinux 9.8 container as rhel-9.8-dnf.",
+    "commit": "18181652362a46fd4511a56f20c4055712deb252",
+    "retrieved": "2026-12-09",
+    "notes": "The container ran without SELinux, so `sudo make install` misses the empty line restorecon -p prints at the end of each fixfiles run on a terminal (policycoreutils 3.6, setfiles/setfiles.c). The lab prints it; the test ignores empty lines. The clone output was the same on four runs.",
+    "files": [
+      "git-clone.txt",
+      "make.txt",
+      "make-without-selinux-policy-devel.txt",
+      "sudo-make-install.txt"
+    ]
+  },
+  "selinux-9.8": {
+    "what": "The targeted policy's module list (`semodule --list-modules=full`) with RHEL 9.8's selinux-policy-targeted 38.1.75-2.el9_8 and the image's cockpit module, before and after `sudo make install` of mongodb-selinux, and /etc/selinux/config from the same package, copied unchanged.",
+    "retrieved": "2026-12-09",
+    "notes": "sestatus, getenforce and setenforce take their text from policycoreutils 3.6 (sestatus.c) and libselinux 3.6 (setenforce.c, getenforce.c); a container can't run them with SELinux on. Whether MongoDB's policy changes what mongod does was checked with sesearch on the compiled policies: mongod starts either way, and the differences are audit denials, which the lab doesn't show.",
+    "files": ["semodule-list-full.txt", "semodule-list-full-after-policy.txt", "etc-selinux-config"]
   }
 }

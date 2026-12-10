@@ -1,0 +1,4 @@
+Package checkpolicy-3.6-1.el9.x86_64 is already installed.
+Dependencies resolved.
+Nothing to do.
+Complete!

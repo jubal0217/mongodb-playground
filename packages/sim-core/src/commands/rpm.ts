@@ -1,7 +1,9 @@
 import type { Server } from '../playground';
 import type { Package } from '../packages/catalog';
 import { findPackage, nevra } from '../packages/catalog';
+import { ON_IMAGE_RPMS, findRhel } from '../packages/rhel';
 import type { Cmd } from '../shell/run';
+import { installedRhel } from './dnf-rhel';
 import { localeTime } from '../time';
 
 /**
@@ -65,8 +67,17 @@ export const rpm: Cmd = (c) => {
     const p = installed.find(
       (x) => x.name === name || nevra(x) === name || `${x.name}-${x.version}` === name,
     );
+    const rhel =
+      findRhel(name) || ON_IMAGE_RPMS[name] ? installedRhel(c.s.host as Server, name) : undefined;
     if (p) show(p);
-    else if (/^mongodb/.test(name)) {
+    else if (rhel && !info && !list)
+      c.out(`${name}-${rhel.evr.replace(/^\d+:/, '')}.${rhel.arch}\n`);
+    else if (rhel === null) {
+      c.out(`package ${name} is not installed\n`);
+      missing++;
+    } else if (rhel) {
+      c.info(`(the lab answers rpm -q for ${name}, not -qi or -ql)`);
+    } else if (/^mongodb/.test(name)) {
       c.out(`package ${name} is not installed\n`);
       missing++;
     } else {

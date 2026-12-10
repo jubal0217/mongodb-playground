@@ -1,0 +1,53 @@
+#playground: one-server
+# The TCMalloc page's unit for transparent huge pages. systemd runs its ExecStart= as root, so
+# the writes to /sys and /proc work; the same write without root doesn't.
+[cloud-user@mongodb0 ~]$ cat /sys/kernel/mm/transparent_hugepage/enabled && cat /sys/kernel/mm/transparent_hugepage/defrag && cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none && cat /proc/sys/vm/overcommit_memory
+[always] madvise never
+always defer defer+madvise [madvise] never
+511
+0
+[cloud-user@mongodb0 ~]$ echo always | tee /sys/kernel/mm/transparent_hugepage/defrag
+tee: /sys/kernel/mm/transparent_hugepage/defrag: Permission denied
+always
+#note: cloud-user can't write to /sys/kernel/mm/transparent_hugepage/defrag. Put sudo before tee: ... | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
+[cloud-user@mongodb0 ~]$ echo sometimes | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
+tee: /sys/kernel/mm/transparent_hugepage/defrag: Invalid argument
+sometimes
+[cloud-user@mongodb0 ~]$ sudo tee /etc/systemd/system/enable-transparent-huge-pages.service > /dev/null <<'UNIT'
+> [Unit]
+> Description=Enable Transparent Hugepages (THP)
+> DefaultDependencies=no
+> After=sysinit.target local-fs.target
+> Before=mongod.service
+>
+> [Service]
+> Type=oneshot
+> ExecStart=/bin/sh -c 'echo always | tee /sys/kernel/mm/transparent_hugepage/enabled > /dev/null && echo defer+madvise | tee /sys/kernel/mm/transparent_hugepage/defrag > /dev/null && echo 0 | tee /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none > /dev/null && echo 1 | tee /proc/sys/vm/overcommit_memory > /dev/null'
+>
+> [Install]
+> WantedBy=basic.target
+> UNIT
+[cloud-user@mongodb0 ~]$ sudo systemctl daemon-reload
+[cloud-user@mongodb0 ~]$ sudo systemctl start enable-transparent-huge-pages
+[cloud-user@mongodb0 ~]$ cat /sys/kernel/mm/transparent_hugepage/enabled && cat /sys/kernel/mm/transparent_hugepage/defrag && cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none && cat /proc/sys/vm/overcommit_memory
+[always] madvise never
+always defer [defer+madvise] madvise never
+0
+1
+[cloud-user@mongodb0 ~]$ sudo systemctl enable enable-transparent-huge-pages
+Created symlink /etc/systemd/system/basic.target.wants/enable-transparent-huge-pages.service → /etc/systemd/system/enable-transparent-huge-pages.service.
+[cloud-user@mongodb0 ~]$ systemctl status enable-transparent-huge-pages
+○ enable-transparent-huge-pages.service - Enable Transparent Hugepages (THP)
+     Loaded: loaded (/etc/systemd/system/enable-transparent-huge-pages.service; enabled; preset: disabled)
+     Active: inactive (dead)
+
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: Starting Enable Transparent…...
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: enable-transparent-huge-pag…ly.
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: Finished Enable Transparent…P).
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: enable-transparent-huge-pag…me.
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 ~]$ journalctl -u enable-transparent-huge-pages
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: Starting Enable Transparent Hugepages (THP)...
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: enable-transparent-huge-pages.service: Deactivated successfully.
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: Finished Enable Transparent Hugepages (THP).
+Dec 08 09:00:42 mongodb0.example.net systemd[1]: enable-transparent-huge-pages.service: Consumed 30ms CPU time.

@@ -1,0 +1,436 @@
+### $ sed -n 30,36p /etc/mongod.conf
+replication:
+replSetName: "rs0"
+
+#sharding:
+
+## Enterprise-Only Options
+
+### exit 0
+
+### $ systemctl start mongod
+### exit 0
+
+### $ systemctl status mongod
+× mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: failed (Result: exit-code) since Wed 2026-12-09 15:47:02 UTC; 981ms ago
+   Duration: 29ms
+       Docs: https://docs.mongodb.org/manual
+    Process: 639 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=2)
+   Main PID: 639 (code=exited, status=2)
+
+Dec 09 15:47:02 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:02 mongodb0 mongod[639]: {"t":{"$date":"2026-12-09T15:47:02.07…67}}
+Dec 09 15:47:02 mongodb0 mongod[639]: Unrecognized option: replication
+Dec 09 15:47:02 mongodb0 mongod[639]: try '/usr/bin/mongod --help' for more…tion
+Dec 09 15:47:02 mongodb0 systemd[1]: mongod.service: Main process exited, c…MENT
+Dec 09 15:47:02 mongodb0 systemd[1]: mongod.service: Failed with result 'ex…de'.
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 3
+
+### $ systemctl is-active mongod
+failed
+### exit 3
+
+### $ systemctl is-failed mongod
+failed
+### exit 0
+
+### $ journalctl -u mongod -n 6
+Dec 09 15:47:02 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:02 mongodb0 mongod[639]: {"t":{"$date":"2026-12-09T15:47:02.079+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1262942267}}
+Dec 09 15:47:02 mongodb0 mongod[639]: Unrecognized option: replication
+Dec 09 15:47:02 mongodb0 mongod[639]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:02 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:02 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ journalctl -xeu mongod.service | tail -30
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A stop job for unit mongod.service has finished.
+░░ 
+░░ The job identifier is 191 and the job result is done.
+Dec 09 15:47:02 mongodb0 systemd[1]: Started MongoDB Database Server.
+░░ Subject: A start job for unit mongod.service has finished successfully
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ A start job for unit mongod.service has finished successfully.
+░░ 
+░░ The job identifier is 193.
+Dec 09 15:47:02 mongodb0 mongod[639]: {"t":{"$date":"2026-12-09T15:47:02.079+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1262942267}}
+Dec 09 15:47:02 mongodb0 mongod[639]: Unrecognized option: replication
+Dec 09 15:47:02 mongodb0 mongod[639]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:02 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ An ExecStart= process belonging to unit mongod.service has exited.
+░░ 
+░░ The process' exit code is 'exited' and its exit status is 2.
+Dec 09 15:47:02 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: https://access.redhat.com/support
+░░ 
+░░ The unit mongod.service has entered the 'failed' state with result 'exit-code'.
+### exit 0
+
+### $ tail -c 300 /var/log/mongodb/mongod.log
+tDownOtelTracesMillis":0,"shutDownReplicaSetNodeExecutorMillis":0,"closeLockFileMillis":0,"shutDownOCSPMillis":0,"shutdownTaskTotalMillis":21}}}}
+{"t":{"$date":"2026-12-09T15:45:33.992+00:00"},"s":"I",  "c":"CONTROL",  "id":23138,   "ctx":"SignalHandler","msg":"Shutting down","attr":{"exitCode":0}}
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 4 --no-pager
+Dec 09 15:47:03 mongodb0 mongod[653]: Error parsing YAML config file: yaml-cpp: error at line 23, column 10: illegal map value
+Dec 09 15:47:03 mongodb0 mongod[653]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:03 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:03 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 4 --no-pager
+Dec 09 15:47:04 mongodb0 mongod[660]: Error parsing YAML config file: yaml-cpp: error at line 31, column 13: illegal map value
+Dec 09 15:47:04 mongodb0 mongod[660]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:04 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:04 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 4 --no-pager
+Dec 09 15:47:05 mongodb0 mongod[667]: Unrecognized option: replication
+Dec 09 15:47:05 mongodb0 mongod[667]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:05 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:05 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ systemctl status mongod --no-pager -l | head -12
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-09 15:47:06 UTC; 2s ago
+       Docs: https://docs.mongodb.org/manual
+   Main PID: 674 (mongod)
+     CGroup: /system.slice/mongod.service
+             └─674 /usr/bin/mongod -f /etc/mongod.conf
+
+Dec 09 15:47:06 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:06 mongodb0 mongod[674]: {"t":{"$date":"2026-12-09T15:47:06.255+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1182537544}}
+Dec 09 15:47:06 mongodb0 mongod[674]: {"t":{"$date":"2026-12-09T15:47:06.259+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+### exit 0
+
+### $ grep -E "\"s\":\"(E|F)\"" /var/log/mongodb/mongod.log | tail -5
+### exit 0
+
+### $ journalctl -u mongod -n 5 --no-pager
+Dec 09 15:47:05 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:05 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 09 15:47:06 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:06 mongodb0 mongod[674]: {"t":{"$date":"2026-12-09T15:47:06.255+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1182537544}}
+Dec 09 15:47:06 mongodb0 mongod[674]: {"t":{"$date":"2026-12-09T15:47:06.259+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+### exit 0
+
+### $ systemctl restart mongod
+Job for mongod.service failed.
+See "systemctl status mongod.service" and "journalctl -xeu mongod.service" for details.
+### exit 1
+
+### $ grep -E "\"s\":\"(E|F)\"" /var/log/mongodb/mongod.log | tail -5
+### exit 0
+
+### $ journalctl -u mongod -n 5 --no-pager
+Dec 09 15:47:08 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+Dec 09 15:47:08 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+Dec 09 15:47:08 mongodb0 systemd[1]: mongod.service: Start request repeated too quickly.
+Dec 09 15:47:08 mongodb0 systemd[1]: mongod.service: Failed with result 'start-limit-hit'.
+Dec 09 15:47:08 mongodb0 systemd[1]: Failed to start MongoDB Database Server.
+### exit 0
+
+### $ systemctl restart mongod
+Job for mongod.service failed.
+See "systemctl status mongod.service" and "journalctl -xeu mongod.service" for details.
+### exit 1
+
+### $ grep -E "\"s\":\"(E|F|W)\"" /var/log/mongodb/mongod.log | tail -4
+{"t":{"$date":"2026-12-09T15:47:06.586+00:00"},"s":"W",  "c":"CONTROL",  "id":9068900, "ctx":"initandlisten","msg":"For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile","attr":{"allocator":"tcmalloc-google","sysfsFile":"/sys/kernel/mm/transparent_hugepage/enabled","currentValue":"never","desiredValue":"always"},"tags":["startupWarnings"]}
+{"t":{"$date":"2026-12-09T15:47:06.586+00:00"},"s":"W",  "c":"CONTROL",  "id":9068900, "ctx":"initandlisten","msg":"For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile","attr":{"allocator":"tcmalloc-google","sysfsFile":"/sys/kernel/mm/transparent_hugepage/defrag","currentValue":"madvise","desiredValue":"defer+madvise"},"tags":["startupWarnings"]}
+{"t":{"$date":"2026-12-09T15:47:06.586+00:00"},"s":"W",  "c":"CONTROL",  "id":8640302, "ctx":"initandlisten","msg":"We suggest setting the contents of sysfsFile to 0.","attr":{"sysfsFile":"/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none","currentValue":511},"tags":["startupWarnings"]}
+{"t":{"$date":"2026-12-09T15:47:06.588+00:00"},"s":"W",  "c":"FTDC",     "id":10985540,"ctx":"initandlisten","msg":"Skipping Ethtool stats collection for interface","attr":{"interface":"(container bridge)"}}
+### exit 0
+
+### $ journalctl -u mongod -n 5 --no-pager
+Dec 09 15:47:08 mongodb0 systemd[1]: mongod.service: Failed with result 'start-limit-hit'.
+Dec 09 15:47:08 mongodb0 systemd[1]: Failed to start MongoDB Database Server.
+Dec 09 15:47:10 mongodb0 systemd[1]: mongod.service: Start request repeated too quickly.
+Dec 09 15:47:10 mongodb0 systemd[1]: mongod.service: Failed with result 'start-limit-hit'.
+Dec 09 15:47:10 mongodb0 systemd[1]: Failed to start MongoDB Database Server.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ grep -E "\"s\":\"(E|F|W)\"" /var/log/mongodb/mongod.log | tail -4
+{"t":{"$date":"2026-12-09T15:47:12.433+00:00"},"s":"W",  "c":"CONTROL",  "id":9068900, "ctx":"initandlisten","msg":"For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile","attr":{"allocator":"tcmalloc-google","sysfsFile":"/sys/kernel/mm/transparent_hugepage/enabled","currentValue":"never","desiredValue":"always"},"tags":["startupWarnings"]}
+{"t":{"$date":"2026-12-09T15:47:12.433+00:00"},"s":"W",  "c":"CONTROL",  "id":9068900, "ctx":"initandlisten","msg":"For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile","attr":{"allocator":"tcmalloc-google","sysfsFile":"/sys/kernel/mm/transparent_hugepage/defrag","currentValue":"madvise","desiredValue":"defer+madvise"},"tags":["startupWarnings"]}
+{"t":{"$date":"2026-12-09T15:47:12.433+00:00"},"s":"W",  "c":"CONTROL",  "id":8640302, "ctx":"initandlisten","msg":"We suggest setting the contents of sysfsFile to 0.","attr":{"sysfsFile":"/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none","currentValue":511},"tags":["startupWarnings"]}
+{"t":{"$date":"2026-12-09T15:47:12.437+00:00"},"s":"W",  "c":"FTDC",     "id":10985540,"ctx":"initandlisten","msg":"Skipping Ethtool stats collection for interface","attr":{"interface":"(container bridge)"}}
+### exit 0
+
+### $ journalctl -u mongod -n 5 --no-pager
+Dec 09 15:47:10 mongodb0 systemd[1]: mongod.service: Failed with result 'start-limit-hit'.
+Dec 09 15:47:10 mongodb0 systemd[1]: Failed to start MongoDB Database Server.
+Dec 09 15:47:12 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:12 mongodb0 mongod[792]: {"t":{"$date":"2026-12-09T15:47:12.373+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":3049603424}}
+Dec 09 15:47:12 mongodb0 mongod[792]: {"t":{"$date":"2026-12-09T15:47:12.376+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 6 --no-pager
+Dec 09 15:47:14 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:14 mongodb0 mongod[880]: {"t":{"$date":"2026-12-09T15:47:14.434+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1670903205}}
+Dec 09 15:47:14 mongodb0 mongod[880]: {"t":{"$date":"2026-12-09T15:47:14.439+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:47:14 mongodb0 mongod[880]: {"t":{"$date":"2026-12-09T15:47:14.439+00:00"},"s":"F",  "c":"CONTROL",  "id":20574,   "ctx":"main","msg":"Error during global initialization","attr":{"error":{"code":38,"codeName":"FileNotOpen","errmsg":"Can't initialize rotatable log file :: caused by :: Failed to open /var/log/mongo/mongod.log"}}}
+Dec 09 15:47:14 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=1/FAILURE
+Dec 09 15:47:14 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 6 --no-pager
+Dec 09 15:47:16 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:16 mongodb0 mongod[887]: {"t":{"$date":"2026-12-09T15:47:16.481+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":258408449}}
+Dec 09 15:47:16 mongodb0 mongod[887]: Error opening config file: Permission denied
+Dec 09 15:47:16 mongodb0 mongod[887]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:16 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:16 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 4 --no-pager
+Dec 09 15:47:18 mongodb0 mongod[895]: Error parsing option "net.port" as int: Did not consume whole string.
+Dec 09 15:47:18 mongodb0 mongod[895]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:18 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:18 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 4 --no-pager
+Dec 09 15:47:19 mongodb0 mongod[902]: Unrecognized option: storage.dbpath
+Dec 09 15:47:19 mongodb0 mongod[902]: try '/usr/bin/mongod --help' for more information
+Dec 09 15:47:19 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 09 15:47:19 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+Job for mongod.service failed because the control process exited with error code.
+See "systemctl status mongod.service" and "journalctl -xeu mongod.service" for details.
+### exit 1
+
+### $ journalctl -u mongod -n 4 --no-pager
+Dec 09 15:47:19 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 09 15:47:20 mongodb0 systemd[1]: mongod.service: Start request repeated too quickly.
+Dec 09 15:47:20 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 09 15:47:20 mongodb0 systemd[1]: Failed to start MongoDB Database Server.
+### exit 0
+
+### $ systemctl restart mongod
+Job for mongod.service failed because the control process exited with error code.
+See "systemctl status mongod.service" and "journalctl -xeu mongod.service" for details.
+### exit 1
+
+### $ systemctl restart mongod
+Warning: The unit file, source configuration file or drop-ins of mongod.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+### exit 0
+
+### $ systemctl status mongod | head -4
+Warning: The unit file, source configuration file or drop-ins of mongod.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-09 15:47:23 UTC; 8ms ago
+       Docs: https://docs.mongodb.org/manual
+### exit 0
+
+### $ systemctl daemon-reload
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 7 --no-pager
+Dec 09 15:47:23 mongodb0 mongod[917]: {"t":{"$date":"2026-12-09T15:47:23.623+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:47:23 mongodb0 systemd[1]: Stopping MongoDB Database Server...
+Dec 09 15:47:23 mongodb0 systemd[1]: mongod.service: Deactivated successfully.
+Dec 09 15:47:23 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+Dec 09 15:47:23 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:23 mongodb0 mongod[956]: {"t":{"$date":"2026-12-09T15:47:23.794+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":412241534}}
+Dec 09 15:47:23 mongodb0 mongod[956]: {"t":{"$date":"2026-12-09T15:47:23.799+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+### exit 0
+
+### $ systemctl is-enabled enable-transparent-huge-pages
+Failed to get unit file state for enable-transparent-huge-pages.service: No such file or directory
+### exit 1
+
+### $ systemctl status enable-transparent-huge-pages
+Unit enable-transparent-huge-pages.service could not be found.
+### exit 4
+### $ systemctl restart mongod
+### exit 0
+
+### $ systemctl status mongod -l | cat
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-09 15:47:59 UTC; 3s ago
+       Docs: https://docs.mongodb.org/manual
+   Main PID: 1064 (mongod)
+     CGroup: /system.slice/mongod.service
+             └─1064 /usr/bin/mongod -f /etc/mongod.conf
+
+Dec 09 15:47:59 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:59 mongodb0 mongod[1064]: {"t":{"$date":"2026-12-09T15:47:59.342+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1374728061}}
+Dec 09 15:47:59 mongodb0 mongod[1064]: {"t":{"$date":"2026-12-09T15:47:59.345+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+### exit 0
+
+### $ grep -E "\"s\":\"(E|F)\"" /var/log/mongodb/mongod.log
+### exit 1
+
+### $ journalctl -u mongod -n 4 --no-pager
+Dec 09 15:47:59 mongodb0 systemd[1]: Stopped MongoDB Database Server.
+Dec 09 15:47:59 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:47:59 mongodb0 mongod[1064]: {"t":{"$date":"2026-12-09T15:47:59.342+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1374728061}}
+Dec 09 15:47:59 mongodb0 mongod[1064]: {"t":{"$date":"2026-12-09T15:47:59.345+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ grep -E "\"s\":\"(E|F)\"" /var/log/mongodb/mongod.log
+{"t":{"$date":"2026-12-09T15:48:13.434+00:00"},"s":"E",  "c":"CONTROL",  "id":20568,   "ctx":"initandlisten","msg":"Error setting up transport layer","attr":{"error":{"code":9001,"codeName":"SocketException","errmsg":"10.0.0.5:27017 :: caused by :: setup bind :: caused by :: Cannot assign requested address"}}}
+### exit 0
+
+### $ tail -n 3 /var/log/mongodb/mongod.log | cut -c1-200
+{"t":{"$date":"2026-12-09T15:48:13.434+00:00"},"s":"I",  "c":"STORAGE",  "id":22279,   "ctx":"initandlisten","msg":"shutdown: removing fs lock..."}
+{"t":{"$date":"2026-12-09T15:48:13.434+00:00"},"s":"I",  "c":"CONTROL",  "id":8423404, "ctx":"initandlisten","msg":"mongod shutdown complete","attr":{"Summary of time elapsed":{"Statistics":{"enterTer
+{"t":{"$date":"2026-12-09T15:48:13.434+00:00"},"s":"I",  "c":"CONTROL",  "id":23138,   "ctx":"initandlisten","msg":"Shutting down","attr":{"exitCode":48}}
+### exit 0
+
+### $ journalctl -u mongod -n 3 --no-pager
+Dec 09 15:48:13 mongodb0 mongod[1163]: {"t":{"$date":"2026-12-09T15:48:13.423+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:48:13 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=48/n/a
+Dec 09 15:48:13 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ grep -E "\"s\":\"(E|F)\"" /var/log/mongodb/mongod.log
+{"t":{"$date":"2026-12-09T15:48:27.510+00:00"},"s":"E",  "c":"CONTROL",  "id":20557,   "ctx":"initandlisten","msg":"DBException in initAndListen, terminating","attr":{"error":"NonExistentPath: Data directory /data/mongo not found. Create the missing directory or specify another path using (1) the --dbpath command line option, or (2) by adding the 'storage.dbPath' option in the configuration file."}}
+### exit 0
+
+### $ tail -n 3 /var/log/mongodb/mongod.log | cut -c1-200
+{"t":{"$date":"2026-12-09T15:48:27.510+00:00"},"s":"I",  "c":"CONTROL",  "id":20565,   "ctx":"initandlisten","msg":"Now exiting"}
+{"t":{"$date":"2026-12-09T15:48:27.510+00:00"},"s":"I",  "c":"CONTROL",  "id":8423404, "ctx":"initandlisten","msg":"mongod shutdown complete","attr":{"Summary of time elapsed":{"Statistics":{"enterTer
+{"t":{"$date":"2026-12-09T15:48:27.510+00:00"},"s":"I",  "c":"CONTROL",  "id":23138,   "ctx":"initandlisten","msg":"Shutting down","attr":{"exitCode":100}}
+### exit 0
+
+### $ journalctl -u mongod -n 3 --no-pager
+Dec 09 15:48:27 mongodb0 mongod[1183]: {"t":{"$date":"2026-12-09T15:48:27.499+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:48:27 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=100/n/a
+Dec 09 15:48:27 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl status mongod | cat
+× mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: failed (Result: exit-code) since Wed 2026-12-09 15:48:27 UTC; 2s ago
+   Duration: 39ms
+       Docs: https://docs.mongodb.org/manual
+    Process: 1183 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=100)
+   Main PID: 1183 (code=exited, status=100)
+
+Dec 09 15:48:27 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:48:27 mongodb0 mongod[1183]: {"t":{"$date":"2026-12-09T15:48:27.496+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":2378725578}}
+Dec 09 15:48:27 mongodb0 mongod[1183]: {"t":{"$date":"2026-12-09T15:48:27.499+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:48:27 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=100/n/a
+Dec 09 15:48:27 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ grep -E "\"s\":\"(E|F)\"" /var/log/mongodb/mongod.log
+### exit 1
+
+### $ journalctl -u mongod -n 3 --no-pager
+Dec 09 15:48:41 mongodb0 systemd[1]: Started MongoDB Database Server.
+Dec 09 15:48:41 mongodb0 mongod[1204]: {"t":{"$date":"2026-12-09T15:48:41.564+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":2132838292}}
+Dec 09 15:48:41 mongodb0 mongod[1204]: {"t":{"$date":"2026-12-09T15:48:41.567+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 3 --no-pager -o cat
+{"t":{"$date":"2026-12-09T15:48:55.647+00:00"},"s":"F",  "c":"CONTROL",  "id":20574,   "ctx":"main","msg":"Error during global initialization","attr":{"error":{"code":38,"codeName":"FileNotOpen","errmsg":"Can't initialize rotatable log file :: caused by :: Failed to open /var/log/mongo/mongod.log"}}}
+mongod.service: Main process exited, code=exited, status=1/FAILURE
+mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ journalctl -u mongod -n 3 --no-pager -o cat
+{"t":{"$date":"2026-12-09T15:49:08.696+00:00"},"s":"F",  "c":"CONTROL",  "id":20574,   "ctx":"main","msg":"Error during global initialization","attr":{"error":{"code":38,"codeName":"FileNotOpen","errmsg":"Can't initialize rotatable log file :: caused by :: Failed to open /var/log/mongodb/mongod.log"}}}
+mongod.service: Main process exited, code=exited, status=1/FAILURE
+mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl restart mongod
+### exit 0
+
+### $ grep -E "\"s\":\"(E|F)\"" /var/log/mongodb/mongod.log
+{"t":{"$date":"2026-12-09T15:49:21.752+00:00"},"s":"E",  "c":"CONTROL",  "id":20568,   "ctx":"initandlisten","msg":"Error setting up transport layer","attr":{"error":{"code":9001,"codeName":"SocketException","errmsg":"127.0.0.1:80 :: caused by :: setup bind :: caused by :: Permission denied"}}}
+### exit 0
+
+### $ journalctl -u mongod -n 3 --no-pager
+Dec 09 15:49:21 mongodb0 mongod[1311]: {"t":{"$date":"2026-12-09T15:49:21.740+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 09 15:49:21 mongodb0 systemd[1]: mongod.service: Main process exited, code=exited, status=48/n/a
+Dec 09 15:49:21 mongodb0 systemd[1]: mongod.service: Failed with result 'exit-code'.
+### exit 0
+
+### $ systemctl start mongod
+### exit 0
+
+### $ mongod --version | head -2
+db version v9.0.9
+Build Info: {
+### exit 0
+
+### $ runuser -u mongod -- mongod -f /etc/mongod.conf
+{"t":{"$date":"2026-12-09T15:49:38.827+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":3244172437}}
+### exit 100
+
+### $ mongod -f /etc/mongod.conf
+{"t":{"$date":"2026-12-09T15:49:38.865+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":1507770069}}
+### exit 100
+
+### $ systemctl stop mongod
+### exit 0

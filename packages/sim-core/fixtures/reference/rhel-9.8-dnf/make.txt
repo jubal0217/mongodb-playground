@@ -1,0 +1,13 @@
+Dependencies resolved.
+================================================================================
+ Package  Arch       Version            Repository                         Size
+================================================================================
+Installing:
+ make     x86_64     1:4.3-8.el9        rhel-9-for-x86_64-baseos-rpms     530 k
+
+Transaction Summary
+================================================================================
+Install  1 Package
+
+Total download size: 530 k
+Installed size: 1.6 M

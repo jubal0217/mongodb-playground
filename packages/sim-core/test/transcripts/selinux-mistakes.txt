@@ -1,0 +1,83 @@
+#playground: one-server
+# Building the policy before installing what it needs. make itself isn't on the image, and the
+# Makefile calls selinux-policy-devel's Makefile, which isn't there until that package is.
+[cloud-user@mongodb0 ~]$ make
+-bash: make: command not found
+[cloud-user@mongodb0 ~]$ sudo yum install -y -q git
+[cloud-user@mongodb0 ~]$ git clone https://github.com/mongodb/mongodb-selinux
+Cloning into 'mongodb-selinux'...
+remote: Enumerating objects: 56, done.
+remote: Counting objects: 100% (56/56), done.
+remote: Compressing objects: 100% (44/44), done.
+remote: Total 56 (delta 23), reused 33 (delta 10), pack-reused 0 (from 0)
+Receiving objects: 100% (56/56), 23.44 KiB | 23.44 MiB/s, done.
+Resolving deltas: 100% (23/23), done.
+[cloud-user@mongodb0 ~]$ git clone https://github.com/mongodb/mongodb-selinux
+fatal: destination path 'mongodb-selinux' already exists and is not an empty directory.
+[cloud-user@mongodb0 ~]$ cd mongodb-selinux
+[cloud-user@mongodb0 mongodb-selinux]$ make
+-bash: make: command not found
+[cloud-user@mongodb0 mongodb-selinux]$ sudo yum install -y -q make
+[cloud-user@mongodb0 mongodb-selinux]$ make
+(cd selinux; make -f /usr/share/selinux/devel/Makefile)
+make[1]: Entering directory '/home/cloud-user/mongodb-selinux/selinux'
+make[1]: /usr/share/selinux/devel/Makefile: No such file or directory
+make[1]: *** No rule to make target '/usr/share/selinux/devel/Makefile'.  Stop.
+make[1]: Leaving directory '/home/cloud-user/mongodb-selinux/selinux'
+make: *** [Makefile:25: build/targeted/mongodb.pp] Error 2
+#note: selinux-policy-devel provides the Makefile the policy build uses. Install the packages the docs list first: sudo yum install git make checkpolicy policycoreutils selinux-policy-devel
+[cloud-user@mongodb0 mongodb-selinux]$ sudo yum install selinux-policy-devel
+Updating Subscription Management repositories.
+Last metadata expiration check: 0:02:19 ago on Tue 08 Dec 2026 08:59:05 AM UTC.
+Dependencies resolved.
+================================================================================
+ Package            Arch   Version       Repository                        Size
+================================================================================
+Installing:
+ selinux-policy-devel
+                    noarch 38.1.86-1.el9 rhel-9-for-x86_64-appstream-rpms 1.2 M
+Upgrading:
+ policycoreutils    x86_64 3.6-9.el9     rhel-9-for-x86_64-baseos-rpms    205 k
+ policycoreutils-python-utils
+                    noarch 3.6-9.el9     rhel-9-for-x86_64-appstream-rpms  70 k
+ python3-policycoreutils
+                    noarch 3.6-9.el9     rhel-9-for-x86_64-appstream-rpms 2.0 M
+ selinux-policy     noarch 38.1.86-1.el9 rhel-9-for-x86_64-baseos-rpms     41 k
+ selinux-policy-targeted
+                    noarch 38.1.86-1.el9 rhel-9-for-x86_64-baseos-rpms    6.6 M
+Installing dependencies:
+ m4                 x86_64 1.4.19-1.el9  rhel-9-for-x86_64-appstream-rpms 294 k
+ policycoreutils-devel
+                    x86_64 3.6-9.el9     rhel-9-for-x86_64-appstream-rpms 142 k
+
+Transaction Summary
+================================================================================
+Install  3 Packages
+Upgrade  5 Packages
+
+Total download size: 10 M
+Is this ok [y/N]:n
+Operation aborted.
+[cloud-user@mongodb0 mongodb-selinux]$ sudo yum install -y -q selinux-policy-devel
+[cloud-user@mongodb0 mongodb-selinux]$ make
+(cd selinux; make -f /usr/share/selinux/devel/Makefile)
+make[1]: Entering directory '/home/cloud-user/mongodb-selinux/selinux'
+Compiling targeted mongodb module
+Creating targeted mongodb.pp policy package
+rm tmp/mongodb.mod.fc tmp/mongodb.mod
+make[1]: Leaving directory '/home/cloud-user/mongodb-selinux/selinux'
+mkdir -p build/targeted
+mv selinux/mongodb.pp build/targeted/
+[cloud-user@mongodb0 mongodb-selinux]$ sudo yum install checkpolicy
+Updating Subscription Management repositories.
+Last metadata expiration check: 0:03:29 ago on Tue 08 Dec 2026 08:59:05 AM UTC.
+Package checkpolicy-3.6-1.el9.x86_64 is already installed.
+Dependencies resolved.
+Nothing to do.
+Complete!
+[cloud-user@mongodb0 mongodb-selinux]$ cd ..
+[cloud-user@mongodb0 ~]$ make
+make: *** No targets specified and no makefile found.  Stop.
+[cloud-user@mongodb0 ~]$ sudo dnf remove git
+Updating Subscription Management repositories.
+(the lab removes MongoDB's packages; removing git isn't simulated)

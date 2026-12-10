@@ -1,0 +1,8 @@
+cp build/targeted/mongodb.pp /usr/share/selinux/targeted/mongodb.pp
+/usr/sbin/semodule --priority 200 --store targeted --install /usr/share/selinux/targeted/mongodb.pp
+libsemanage.semanage_direct_install_info: Overriding mongodb module at lower priority 100 with module at priority 200.
+/sbin/fixfiles -R mongodb-enterprise-server restore || true
+mongodb-enterprise-server not found
+/sbin/fixfiles -R mongodb-org-server restore || true
+/sbin/restorecon -R /var/lib/mongo || true
+/sbin/restorecon -R /run/mongodb || true

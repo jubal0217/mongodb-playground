@@ -1,0 +1,7 @@
+Cloning into 'mongodb-selinux'...
+remote: Enumerating objects: 56, done.
+remote: Counting objects: 100% (56/56), done.
+remote: Compressing objects: 100% (44/44), done.
+remote: Total 56 (delta 23), reused 33 (delta 10), pack-reused 0 (from 0)
+Receiving objects: 100% (56/56), 23.44 KiB | 23.44 MiB/s, done.
+Resolving deltas: 100% (23/23), done.

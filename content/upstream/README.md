@@ -1,4 +1,4 @@
-# Files from MongoDB's packages
+# Files from MongoDB
 
 `mongodb-org-9.0.json` has the parts of MongoDB's RPM packages for RHEL 9 that the simulator uses:
 
@@ -11,6 +11,8 @@ Nothing in it was typed by hand. It was built from the downloaded packages and m
 
 When MongoDB publishes a new 9.0 release, this file has to be rebuilt from the new packages.
 
+`mongodb-selinux.json` is MongoDB's SELinux policy, which the install page has you clone and build. It holds every file of github.com/mongodb/mongodb-selinux at one commit, each with its sha256, plus what `git clone` printed for that commit. The file also gives the commit and the date of the copy.
+
 ## License
 
-These files are not under the repository's MIT license or LICENSE-content. They keep the license of the package they came from, and docs/licensing.md lists them.
+These files are not under the repository's MIT license or LICENSE-content. Each keeps the license of the package or repository it came from (SSPL v1 for the server package, GPL v2 or later for the SELinux policy), and docs/licensing.md lists them all.
