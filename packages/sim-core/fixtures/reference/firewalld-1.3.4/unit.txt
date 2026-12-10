@@ -52,7 +52,7 @@ Created symlink /etc/systemd/system/multi-user.target.wants/firewalld.service �
        Docs: man:firewalld(1)
     Process: 766 ExecReload=/bin/kill -HUP $MAINPID (code=exited, status=0/SUCCESS)
    Main PID: 736 (firewalld)
-     CGroup: /docker/e101f47926fdc1c5039de9f5206e22a64cff35c12c4461d3570fee44eb0b6f6c/system.slice/firewalld.service
+     CGroup: /system.slice/firewalld.service
              └─736 /usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid
 
 Dec 10 09:53:09 mongodb2.example.net systemd[1]: Starting firewalld - dynami…...

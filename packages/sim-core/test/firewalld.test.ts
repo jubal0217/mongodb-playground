@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { exec } from '../src';
 import type { Playground } from '../src';
 import { normalRich } from '../src/firewalld/rich';
 import { USAGE } from '../src/firewalld/usage';
 import { connect } from '../src/net';
+import upstream from '../../../content/upstream/firewalld.json';
 import { PLAYGROUNDS, START } from './playgrounds';
 
 /**
@@ -323,5 +325,20 @@ describe('firewalld 1.3.4: what a connection meets', () => {
     expect(to(lab.pg, 22)).toBe('ok');
     lab.run('firewall-cmd --panic-on');
     expect(to(lab.pg, 22)).toBe('timeout');
+  });
+});
+
+describe('firewalld 1.3.4: where the data comes from', () => {
+  it('lists every recording in sources.json', () => {
+    const sources = JSON.parse(ref('sources.json')) as Record<string, { files: string[] }>;
+    const files = readdirSync(new URL('firewalld-1.3.4/', dir)).sort();
+    expect([...sources['firewalld-1.3.4']!.files].sort()).toEqual(files);
+    expect(sources['rhel-9.8-dnf']!.files).toContain('install-firewalld-y.txt');
+  });
+
+  it("keeps the package's files byte for byte, as their sha256 says", () => {
+    for (const [path, f] of Object.entries(upstream.files)) {
+      expect(createHash('sha256').update(f.text).digest('hex'), path).toBe(f.sha256);
+    }
   });
 });

@@ -41,7 +41,7 @@ FirewallD is not running
      Active: active (running) since Thu 2026-12-10 09:16:50 UTC; 2s ago
        Docs: man:firewalld(1)
    Main PID: 336 (firewalld)
-     CGroup: /docker/8e8beffbfe7846e2ce08eb64e46e69df8f7fb9471689b444034bed01670d104d/system.slice/firewalld.service
+     CGroup: /system.slice/firewalld.service
              └─336 /usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid
 
 Dec 10 09:16:50 mongodb1.example.net systemd[1]: Starting firewalld - dynami…...
@@ -477,7 +477,7 @@ work
      Active: active (running) since Thu 2026-12-10 09:16:50 UTC; 7s ago
        Docs: man:firewalld(1)
    Main PID: 336 (firewalld)
-     CGroup: /docker/8e8beffbfe7846e2ce08eb64e46e69df8f7fb9471689b444034bed01670d104d/system.slice/firewalld.service
+     CGroup: /system.slice/firewalld.service
              └─336 /usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid
 
 Dec 10 09:16:50 mongodb1.example.net systemd[1]: Starting firewalld - dynami…...
