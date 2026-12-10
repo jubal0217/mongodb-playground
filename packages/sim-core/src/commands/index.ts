@@ -3,6 +3,7 @@ import type { Call, Cmd } from '../shell/run';
 import { bash } from '../shell/run';
 import { BUILTINS, echo, falseCmd, printf, pwd, trueCmd } from './builtins';
 import { dnf } from './dnf';
+import { firewallCmd } from './firewall-cmd';
 import { rpm } from './rpm';
 import { cat, clear, tee } from './files';
 import { groupsCmd, id, whoami } from './ids';
@@ -21,6 +22,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['dnf', (c) => dnf(c)],
   ['echo', echo],
   ['false', falseCmd],
+  ['firewall-cmd', firewallCmd],
   ['getenforce', getenforce],
   ['git', git],
   ['groups', groupsCmd],
@@ -47,8 +49,18 @@ const PROGRAMS = new Map<string, Cmd>([
 
 /** Programs from packages the image doesn't have: "command not found" until one is installed. */
 const FROM_PACKAGE: Record<string, string> = {
+  'firewall-cmd': '/usr/bin/firewall-cmd',
   git: '/usr/bin/git',
   make: '/usr/bin/make',
+};
+
+/** Installed with firewalld, but not acted out: one dim line instead of a false answer. */
+const FROM_PACKAGE_ONLY: Record<string, string> = {
+  'firewall-offline-cmd': '/usr/bin/firewall-offline-cmd',
+  firewalld: '/usr/sbin/firewalld',
+  ipset: '/usr/sbin/ipset',
+  iptables: '/usr/sbin/iptables-nft',
+  nft: '/usr/sbin/nft',
 };
 
 /** Finds and runs `argv[0]`: a builtin, then a program, then the real error for a missing one. */
@@ -66,7 +78,8 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
     c.err(`${bash(c.s)}: ${name}: No such file or directory\n`);
     return 127;
   }
-  if (ON_IMAGE.has(name)) {
+  const only = FROM_PACKAGE_ONLY[name];
+  if (ON_IMAGE.has(name) || (only && c.s.host.fs.files[only])) {
     c.info(`(${name} is on RHEL 9, but the lab doesn't act it out yet)`);
     return 1;
   }

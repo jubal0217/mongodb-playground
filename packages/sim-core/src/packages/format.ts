@@ -46,8 +46,11 @@ const clock = (seconds: number) =>
 
 /** The transaction's progress rows: action padded to 17, name to 52, then `n/N` and a space. */
 export function stepLine(action: string, name: string, n: number, total: number): string {
-  const count = `${n}/${total}`;
-  return `  ${action.padEnd(17)}: ${name.padEnd(52)}   ${count.padStart(2 * String(total).length + 1)} `;
+  // _makefmt(): the name gets what the counter and the action leave of 80 columns.
+  const l = String(total).length;
+  const width = 54 - 2 * l;
+  const count = `${String(n).padStart(l)}/${total}`;
+  return `  ${action.padEnd(17)}: ${name.slice(0, width).padEnd(width)}   ${count} `;
 }
 
 /**

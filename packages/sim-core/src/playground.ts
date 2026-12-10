@@ -1,4 +1,6 @@
 import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER, RHEL_REPOS } from './image';
+import type { FwRuntime } from './firewalld/daemon';
+import { bootWithFirewalld } from './firewalld/install';
 import type { MongodRun } from './mongod/process';
 import { nextRandom } from './rng';
 import type { Systemd } from './systemd/manager';
@@ -73,6 +75,13 @@ export interface Server extends Host {
   mongodData: Record<string, string[]>;
   /** SELinux: the running mode, and the priorities each policy module is installed at. */
   selinux: { enforcing: boolean; modules: Record<string, number[]> };
+  /** firewalld's runtime configuration while firewalld.service runs, else null. */
+  firewalld: FwRuntime | null;
+  /**
+   * The firewall zone NetworkManager has in each interface's connection profile ('' for the
+   * default zone). cloud-init's eth0 profile sets none.
+   */
+  nmZones: Record<string, string>;
 }
 
 export interface InstalledPackage {
@@ -141,6 +150,11 @@ export interface ServerSpec {
   ip: string;
   /** Defaults to the image's own hostname until the learner sets one. */
   hostname?: string;
+  /**
+   * The server came with firewalld installed and running, as the replica set module's servers
+   * do. Red Hat's KVM image leaves it out, so the OS module installs it as a step.
+   */
+  firewalld?: boolean;
 }
 
 export interface PlaygroundSpec {
@@ -232,6 +246,8 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
       mongodData: {},
       // RHEL's targeted policy ships its own mongodb module, at the default priority.
       selinux: { enforcing: true, modules: { mongodb: [100] } },
+      firewalld: null,
+      nmZones: { eth0: '' },
     };
   });
   // After boot a RHEL 9 VM has used a couple of thousand PIDs and a few hundred job IDs.
@@ -240,6 +256,10 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
     server.systemd.nextPid = 1600 + Math.floor(nextRandom(pg) * 400);
     server.systemd.nextJob = 280 + Math.floor(nextRandom(pg) * 60);
   }
+  // firewalld starts early in boot, a few seconds in.
+  spec.servers.forEach((s, k) => {
+    if (s.firewalld) bootWithFirewalld(pg, pg.servers[k]!, (pg.start - BOOT_LEAD + 6) * 1000);
+  });
   return pg;
 }
 

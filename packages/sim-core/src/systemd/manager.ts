@@ -50,6 +50,10 @@ export interface UnitState {
   exitStatus: number | null;
   /** The command line `ps` shows for the main process while it runs. */
   cmdline: string;
+  /** The process name, when it isn't the command's own (a Python script runs as python3). */
+  comm?: string;
+  /** The last `systemctl reload`: its ExecReload= process. */
+  reloadPid?: number;
   /** Start times inside the rate-limit window: 5 starts in 10 seconds is the default limit. */
   starts: number[];
 }

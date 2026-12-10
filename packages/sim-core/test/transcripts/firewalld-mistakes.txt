@@ -1,0 +1,97 @@
+#playground: three-servers-firewalld
+# Mistakes with firewall-cmd, each with firewalld 1.3.4's own error and exit code: no sudo, a
+# port without its protocol, a misspelled zone, a runtime-only rule lost on reload, a permanent
+# one not live yet, the same rule twice, a source already in a zone, options that clash.
+[cloud-user@mongodb0 ~]$ firewall-cmd --zone=internal --add-port=27017/tcp
+Authorization failed.
+    Make sure polkit agent is running or run the application as superuser.
+#note: firewalld's settings need root: put sudo in front of firewall-cmd.
+[cloud-user@mongodb0 ~]$ firewall-cmd --get-active-zones
+public
+  interfaces: eth0
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017
+Error: INVALID_PORT: bad port (most likely missing protocol), correct syntax is portid[-portid]/protocol
+#note: firewall-cmd wants the protocol with the port: 27017/tcp.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=interal --add-port=27017/tcp
+Error: INVALID_ZONE: interal
+#note: No zone has that name. sudo firewall-cmd --get-zones lists them.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/udp
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --add-port=27017/tcp
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-all
+internal
+  target: default
+  icmp-block-inversion: no
+  interfaces:
+  sources:
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 27017/udp
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+Warning: ALREADY_ENABLED: 27017:tcp
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-ports
+27017/udp
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=public --add-source=10.0.0.0/24
+Error: ZONE_CONFLICT: 10.0.0.0/24
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --reload
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+Can't use stand-alone options with other options.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-ports
+27017/tcp 27017/udp
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --add-service=mongo
+Error: INVALID_SERVICE: mongo
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --list-ports --list-services
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+firewall-cmd: error: argument --list-services: not allowed with argument --list-ports
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --add-ports=27017/tcp
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+firewall-cmd: error: unrecognized arguments: --add-ports=27017/tcp
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --get-target
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+Option can be used only with --permanent.
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd
+State: running
+
+No options specified
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+[cloud-user@mongodb0 ~]$ sudo systemctl stop firewalld
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --state
+not running
+#note: firewalld is installed but not running. Start it, and at every boot: sudo systemctl enable --now firewalld
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+FirewallD is not running
+#note: firewalld is installed but not running. Start it, and at every boot: sudo systemctl enable --now firewalld
+[cloud-user@mongodb0 ~]$ sudo systemctl start firewalld
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --zone=internal --list-ports
+27017/tcp 27017/udp
+[cloud-user@mongodb0 ~]$ sudo journalctl -u firewalld
+Dec 08 08:58:31 mongodb0.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 08 08:58:31 mongodb0.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+Dec 08 09:00:28 mongodb0.example.net firewalld[1811]: ERROR: INVALID_ZONE: interal
+Dec 08 09:01:25 mongodb0.example.net firewalld[1811]: WARNING: ALREADY_ENABLED: 27017:tcp
+Dec 08 09:01:39 mongodb0.example.net firewalld[1811]: ERROR: ZONE_CONFLICT: 10.0.0.0/24
+Dec 08 09:02:08 mongodb0.example.net firewalld[1811]: ERROR: INVALID_SERVICE: mongo
+Dec 08 09:02:43 mongodb0.example.net systemd[1]: Stopping firewalld - dynamic firewall daemon...
+Dec 08 09:02:43 mongodb0.example.net systemd[1]: firewalld.service: Deactivated successfully.
+Dec 08 09:02:43 mongodb0.example.net systemd[1]: Stopped firewalld - dynamic firewall daemon.
+Dec 08 09:02:43 mongodb0.example.net systemd[1]: firewalld.service: Consumed 1.672s CPU time.
+Dec 08 09:03:04 mongodb0.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 08 09:03:04 mongodb0.example.net systemd[1]: Started firewalld - dynamic firewall daemon.

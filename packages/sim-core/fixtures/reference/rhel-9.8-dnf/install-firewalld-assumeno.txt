@@ -1,0 +1,26 @@
+Last metadata expiration check: 0:00:11 ago on Thu Dec 10 09:09:26 2026.
+Dependencies resolved.
+=======================================================================================
+ Package                Arch    Version         Repository                         Size
+=======================================================================================
+Installing:
+ firewalld              noarch  1.3.4-20.el9_8  rhel-9-for-x86_64-baseos-rpms     453 k
+Installing dependencies:
+ firewalld-filesystem   noarch  1.3.4-20.el9_8  rhel-9-for-x86_64-baseos-rpms     8.8 k
+ ipset                  x86_64  7.11-11.el9_5   rhel-9-for-x86_64-baseos-rpms      41 k
+ ipset-libs             x86_64  7.11-11.el9_5   rhel-9-for-x86_64-baseos-rpms      68 k
+ iptables-nft           x86_64  1.8.10-11.el9_5 rhel-9-for-x86_64-baseos-rpms     187 k
+ libnftnl               x86_64  1.2.6-4.el9_4   rhel-9-for-x86_64-baseos-rpms      87 k
+ nftables               x86_64  1:1.0.9-9.el9_8 rhel-9-for-x86_64-baseos-rpms     453 k
+ python3-firewall       noarch  1.3.4-20.el9_8  rhel-9-for-x86_64-baseos-rpms     355 k
+ python3-nftables       x86_64  1:1.0.9-9.el9_8 rhel-9-for-x86_64-baseos-rpms      42 k
+Installing weak dependencies:
+ libcap-ng-python3      x86_64  0.8.2-7.el9     rhel-9-for-x86_64-appstream-rpms   29 k
+
+Transaction Summary
+=======================================================================================
+Install  10 Packages
+
+Total download size: 1.7 M
+Installed size: 6.4 M
+Operation aborted.

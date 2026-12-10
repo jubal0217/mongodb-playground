@@ -6,7 +6,7 @@ import { runScript } from '../shell/run';
 import { bytes, relative, timespan, timestamp } from '../systemd/format';
 import { shortLine } from '../systemd/journal';
 import type { JobHooks } from '../systemd/jobs';
-import { startUnit, stopUnit } from '../systemd/jobs';
+import { reloadUnit, startUnit, stopUnit } from '../systemd/jobs';
 import type { Unit } from '../systemd/manager';
 import {
   IMAGE_UNITS,
@@ -95,6 +95,15 @@ export function answerPolkit(c: Call, verb: string, unit: string): number {
 }
 
 const ms = (c: Call) => (c.s.playground.start + c.s.playground.clock) * MS;
+
+/** RHEL's 90-default.preset enables firewalld; MongoDB's packages aren't in it. */
+const PRESET: Record<string, string> = { 'firewalld.service': 'enabled' };
+
+/** What a running service uses, for status. Illustrative. */
+const USAGE: Record<string, { mem: number; grow: number; cpu: number; per: number }> = {
+  'firewalld.service': { mem: 41, grow: 0, cpu: 390, per: 60_000 },
+  default: { mem: 165, grow: 9, cpu: 620, per: 250 },
+};
 const server = (c: Call) => c.s.host as Server;
 
 export const systemctl: Cmd = (c) => {
@@ -249,8 +258,14 @@ function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number 
       ]
         .flatMap((t) => t.split(/\s+/))
         .filter(Boolean);
-      for (const t of targets) {
-        const link = wantsLink(t, name);
+      const aliases = settings(u, 'Install', 'Alias')
+        .flatMap((t) => t.split(/\s+/))
+        .filter(Boolean)
+        .map((a) => `/etc/systemd/system/${a}`);
+      const wants = targets.map((t) => wantsLink(t, name));
+      // systemctl creates the aliases first and removes them last.
+      const links = verb === 'enable' ? [...aliases, ...wants] : [...wants, ...aliases];
+      for (const link of links) {
         const dir = link.slice(0, link.lastIndexOf('/'));
         if (verb === 'enable' && sv.fs.files[link]?.link === undefined) {
           sv.fs.dirs[dir] ??= { owner: 'root', group: 'root', mode: 0o755 };
@@ -290,6 +305,11 @@ function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number 
           c.err(`Failed to reload ${name}: Job type reload is not applicable for unit ${name}.\n`);
           return 1;
         }
+        if (unitState(sv, name).active !== 'active') {
+          c.err(`${name} is not active, cannot reload.\n`);
+          return 1;
+        }
+        reloadUnit(pg, sv, u, now, newJob(sv));
         return 0;
       }
       const job = newJob(sv);
@@ -345,7 +365,9 @@ export function status(
   const dot = st.active === 'active' ? '●' : st.active === 'failed' ? '×' : '○';
   const desc = setting(u, 'Unit', 'Description');
   const out: string[] = [`${dot} ${u.name}${desc ? ` - ${desc}` : ''}`];
-  out.push(`     Loaded: loaded (${u.path}; ${enabledState(sv, u)}; preset: disabled)`);
+  out.push(
+    `     Loaded: loaded (${u.path}; ${enabledState(sv, u)}; preset: ${PRESET[u.name] ?? 'disabled'})`,
+  );
   let active = `     Active: ${st.active}${st.active === st.sub ? '' : ` (${st.sub})`}`;
   if (st.result !== 'success') active += ` (Result: ${st.result})`;
   const since = st.active === 'active' ? st.activeEnter : st.inactiveEnter;
@@ -363,13 +385,20 @@ export function status(
     out.push(`    Process: ${st.pid} ExecStart=${exec} (code=exited, ${code})`);
     out.push(`   Main PID: ${st.pid} (code=exited, ${code})`);
   }
+  if (st.active === 'active' && st.reloadPid !== undefined) {
+    const reload = setting(u, 'Service', 'ExecReload')?.replace(/^[-@:+!]+/, '');
+    out.push(`    Process: ${st.reloadPid} ExecReload=${reload} (code=exited, status=0/SUCCESS)`);
+  }
   if (st.active === 'active' && st.sub === 'running' && st.pid !== null) {
-    const comm = st.cmdline.split(/\s+/)[0]!.split('/').pop()!;
+    const comm = st.comm ?? st.cmdline.split(/\s+/)[0]!.split('/').pop()!;
     const up = Math.max(0, now - (st.activeEnter ?? now));
+    const use = USAGE[u.name] ?? USAGE.default!;
     out.push(`   Main PID: ${st.pid} (${comm})`);
-    // Illustrative: what mongod uses once WiredTiger has opened, growing a little with uptime.
-    out.push(`     Memory: ${bytes(165 * 1024 * 1024 + Math.min(up, 3_600_000) * 9)}`);
-    out.push(`        CPU: ${timespan((620 + Math.floor(up / 250) + (st.pid % 97)) * MS, MS)}`);
+    // Illustrative: mongod once WiredTiger has opened, firewalld once its rules are in.
+    out.push(`     Memory: ${bytes(use.mem * 1024 * 1024 + Math.min(up, 3_600_000) * use.grow)}`);
+    out.push(
+      `        CPU: ${timespan((use.cpu + Math.floor(up / use.per) + (st.pid % 97)) * MS, MS)}`,
+    );
     out.push(`     CGroup: /system.slice/${u.name}`);
     out.push(`             └─${st.pid} ${st.cmdline}`);
   }

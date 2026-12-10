@@ -1,6 +1,7 @@
 /**
- * RHEL 9 packages the SELinux policy build needs, from the BaseOS and AppStream repositories as
- * they were on 2026-12-09 (RHEL 9.9-era builds, which a registered 9.8 server installs).
+ * RHEL 9 packages the SELinux policy build and firewalld need, from the BaseOS and AppStream
+ * repositories as they were on 2026-12-09 and 2026-12-10 (the builds a registered 9.8 server
+ * installs).
  * Versions and dependencies are RHEL's; sizes are AlmaLinux's builds of the same versions, as
  * RHEL's repositories need a subscription to read. `requires` lists only the packages here.
  */
@@ -15,6 +16,8 @@ export interface RhelPackage {
   installedSize: number;
   summary: string;
   requires: string[];
+  /** Weak dependencies (`Recommends:`), which dnf installs by default. */
+  recommends?: string[];
 }
 
 export const RHEL_PACKAGES: RhelPackage[] = [
@@ -28,6 +31,31 @@ export const RHEL_PACKAGES: RhelPackage[] = [
     downloadSize: 359145,
     installedSize: 1546678,
     summary: 'SELinux policy compiler',
+    requires: [],
+  },
+  {
+    name: 'firewalld',
+    arch: 'noarch',
+    epoch: 0,
+    version: '1.3.4',
+    release: '20.el9_8',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 463636,
+    installedSize: 2152079,
+    summary: 'A firewall daemon with D-Bus interface providing a dynamic firewall',
+    requires: ['firewalld-filesystem', 'ipset', 'iptables-nft', 'python3-firewall'],
+    recommends: ['libcap-ng-python3'],
+  },
+  {
+    name: 'firewalld-filesystem',
+    arch: 'noarch',
+    epoch: 0,
+    version: '1.3.4',
+    release: '20.el9_8',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 9001,
+    installedSize: 239,
+    summary: 'Firewalld directory layout and rpm macros',
     requires: [],
   },
   {
@@ -67,6 +95,66 @@ export const RHEL_PACKAGES: RhelPackage[] = [
     requires: ['git-core'],
   },
   {
+    name: 'ipset',
+    arch: 'x86_64',
+    epoch: 0,
+    version: '7.11',
+    release: '11.el9_5',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 42183,
+    installedSize: 74260,
+    summary: 'Manage Linux IP sets',
+    requires: ['ipset-libs'],
+  },
+  {
+    name: 'ipset-libs',
+    arch: 'x86_64',
+    epoch: 0,
+    version: '7.11',
+    release: '11.el9_5',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 69652,
+    installedSize: 232212,
+    summary: 'Shared library providing the IP sets functionality',
+    requires: [],
+  },
+  {
+    name: 'iptables-nft',
+    arch: 'x86_64',
+    epoch: 0,
+    version: '1.8.10',
+    release: '11.el9_5',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 191750,
+    installedSize: 551282,
+    summary: 'nftables compatibility for iptables, arptables and ebtables',
+    requires: ['libnftnl'],
+  },
+  {
+    name: 'libcap-ng-python3',
+    arch: 'x86_64',
+    epoch: 0,
+    version: '0.8.2',
+    release: '7.el9',
+    repo: 'rhel-9-for-x86_64-appstream-rpms',
+    downloadSize: 29592,
+    installedSize: 67309,
+    summary: 'Python3 bindings for libcap-ng library',
+    requires: [],
+  },
+  {
+    name: 'libnftnl',
+    arch: 'x86_64',
+    epoch: 0,
+    version: '1.2.6',
+    release: '4.el9_4',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 88703,
+    installedSize: 242674,
+    summary: "Library for low-level interaction with nftables Netlink's API over libmnl",
+    requires: [],
+  },
+  {
     name: 'm4',
     arch: 'x86_64',
     epoch: 0,
@@ -89,6 +177,18 @@ export const RHEL_PACKAGES: RhelPackage[] = [
     installedSize: 1719678,
     summary: 'A GNU tool which simplifies the build process for users',
     requires: [],
+  },
+  {
+    name: 'nftables',
+    arch: 'x86_64',
+    epoch: 1,
+    version: '1.0.9',
+    release: '9.el9_8',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 464257,
+    installedSize: 1163404,
+    summary: 'Netfilter Tables userspace utillites',
+    requires: ['libnftnl'],
   },
   {
     name: 'perl-DynaLoader',
@@ -187,6 +287,30 @@ export const RHEL_PACKAGES: RhelPackage[] = [
     requires: ['python3-policycoreutils'],
   },
   {
+    name: 'python3-firewall',
+    arch: 'noarch',
+    epoch: 0,
+    version: '1.3.4',
+    release: '20.el9_8',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 363125,
+    installedSize: 2188225,
+    summary: 'Python3 bindings for firewalld',
+    requires: ['python3-nftables'],
+  },
+  {
+    name: 'python3-nftables',
+    arch: 'x86_64',
+    epoch: 1,
+    version: '1.0.9',
+    release: '9.el9_8',
+    repo: 'rhel-9-for-x86_64-baseos-rpms',
+    downloadSize: 43494,
+    installedSize: 39126,
+    summary: 'Python module providing an interface to libnftables',
+    requires: ['nftables'],
+  },
+  {
     name: 'python3-policycoreutils',
     arch: 'noarch',
     epoch: 0,
@@ -262,6 +386,14 @@ export const ON_IMAGE_RPMS: Record<string, { evr: string; arch: string }> = {
 
 /** Files the lab looks for, by the package that installs them, with their real sizes. */
 export const RHEL_FILES: Record<string, [path: string, mode: number, size: number][]> = {
+  firewalld: [
+    ['/usr/bin/firewall-cmd', 0o755, 143608],
+    ['/usr/bin/firewall-offline-cmd', 0o755, 123952],
+    ['/usr/sbin/firewalld', 0o755, 9989],
+  ],
+  ipset: [['/usr/sbin/ipset', 0o755, 15640]],
+  nftables: [['/usr/sbin/nft', 0o755, 27824]],
+  'iptables-nft': [['/usr/sbin/iptables-nft', 0o777, 17]],
   'git-core': [['/usr/bin/git', 0o755, 4397496]],
   make: [['/usr/bin/make', 0o755, 255792]],
   'selinux-policy-devel': [['/usr/share/selinux/devel/Makefile', 0o644, 368]],

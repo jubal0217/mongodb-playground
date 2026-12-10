@@ -1,0 +1,517 @@
+
+### $ systemctl status firewalld
+○ firewalld.service - firewalld - dynamic firewall daemon
+     Loaded: loaded (/usr/lib/systemd/system/firewalld.service; enabled; preset: enabled)
+     Active: inactive (dead) since Thu 2026-12-10 09:16:48 UTC; 1s ago
+   Duration: 1min 39.485s
+       Docs: man:firewalld(1)
+    Process: 41 ExecStart=/usr/sbin/firewalld --nofork --nopid $FIREWALLD_ARGS (code=exited, status=0/SUCCESS)
+   Main PID: 41 (code=exited, status=0/SUCCESS)
+
+Dec 10 09:15:08 mongodb1.example.net systemd[1]: Starting firewalld - dynami…...
+Dec 10 09:15:09 mongodb1.example.net systemd[1]: Started firewalld - dynamic…on.
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: Stopping firewalld - dynami…...
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: firewalld.service: Deactiva…ly.
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: Stopped firewalld - dynamic…on.
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 3
+
+### $ systemctl is-enabled firewalld
+enabled
+### exit 0
+
+### $ firewall-cmd --state
+not running
+### exit 252
+
+### $ firewall-cmd --list-all
+FirewallD is not running
+### exit 252
+
+### $ firewall-cmd --reload
+FirewallD is not running
+### exit 252
+
+### $ systemctl enable --now firewalld
+### exit 0
+
+### $ systemctl status firewalld
+● firewalld.service - firewalld - dynamic firewall daemon
+     Loaded: loaded (/usr/lib/systemd/system/firewalld.service; enabled; preset: enabled)
+     Active: active (running) since Thu 2026-12-10 09:16:50 UTC; 2s ago
+       Docs: man:firewalld(1)
+   Main PID: 336 (firewalld)
+     CGroup: /docker/8e8beffbfe7846e2ce08eb64e46e69df8f7fb9471689b444034bed01670d104d/system.slice/firewalld.service
+             └─336 /usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid
+
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Starting firewalld - dynami…...
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Started firewalld - dynamic…on.
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 0
+
+### $ firewall-cmd --state
+running
+### exit 0
+
+### $ firewall-cmd
+State: running
+
+No options specified
+usage: 'firewall-cmd --help' for usage information or see firewall-cmd(1) man page
+### exit 2
+
+### $ firewall-cmd --get-default-zone
+public
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+public
+  interfaces: eth0
+### exit 0
+
+### $ firewall-cmd --get-zones
+block dmz drop external home internal nm-shared public trusted work
+### exit 0
+
+### $ firewall-cmd --list-all
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: cockpit dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-all
+internal
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+public
+  interfaces: eth0
+### exit 0
+
+### $ firewall-cmd --list-all
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: cockpit dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-all
+internal
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --list-all
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 10.0.0.0/24
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 27017/tcp
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ ls -l /etc/firewalld/zones
+total 8
+-rw-r--r-- 1 root root 497 Dec 10 09:16 internal.xml
+-rw-r--r-- 1 root root 459 Dec 10 09:16 internal.xml.old
+### exit 0
+
+### $ cat /etc/firewalld/zones/internal.xml
+<?xml version="1.0" encoding="utf-8"?>
+<zone>
+  <short>Internal</short>
+  <description>For use on internal networks. You mostly trust the other computers on the networks to not harm your computer. Only selected incoming connections are accepted.</description>
+  <service name="ssh"/>
+  <service name="mdns"/>
+  <service name="samba-client"/>
+  <service name="dhcpv6-client"/>
+  <service name="cockpit"/>
+  <port port="27017" protocol="tcp"/>
+  <source address="10.0.0.0/24"/>
+  <forward/>
+</zone>
+### exit 0
+
+### $ time firewall-cmd --reload
+success
+
+real	0m0.270s
+user	0m0.101s
+sys	0m0.013s
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-all
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 10.0.0.0/24
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 27017/tcp
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+internal
+  sources: 10.0.0.0/24
+public
+  interfaces: eth0
+### exit 0
+
+### $ firewall-cmd --list-all
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: cockpit dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-ports
+27017/tcp
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-sources
+10.0.0.0/24
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-services
+cockpit dhcpv6-client mdns samba-client ssh
+### exit 0
+
+### $ firewall-cmd --get-zone-of-source=10.0.0.0/24
+internal
+### exit 0
+
+### $ firewall-cmd --get-zone-of-source=10.0.0.5
+no zone
+### exit 2
+
+### $ firewall-cmd --zone=internal --query-port=27017/tcp
+yes
+### exit 0
+
+### $ firewall-cmd --zone=public --query-port=27017/tcp
+no
+### exit 1
+
+### $ firewall-cmd --zone=internal --query-source=10.0.0.0/24
+yes
+### exit 0
+
+### $ firewall-cmd --info-zone=internal
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 10.0.0.0/24
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 27017/tcp
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --info-service=mongodb
+mongodb
+  ports: 27017/tcp
+  protocols: 
+  source-ports: 
+  modules: 
+  destination: 
+  includes: 
+  helpers: 
+### exit 0
+
+### $ firewall-cmd --info-service=ssh
+ssh
+  ports: 22/tcp
+  protocols: 
+  source-ports: 
+  modules: 
+  destination: 
+  includes: 
+  helpers: 
+### exit 0
+
+### $ firewall-cmd --get-services
+RH-Satellite-6 RH-Satellite-6-capsule afp amanda-client amanda-k5-client amqp amqps apcupsd audit ausweisapp2 bacula bacula-client bareos-director bareos-filedaemon bareos-storage bb bgp bitcoin bitcoin-rpc bitcoin-testnet bitcoin-testnet-rpc bittorrent-lsd ceph ceph-exporter ceph-mon cfengine checkmk-agent cockpit collectd condor-collector cratedb ctdb dds dds-multicast dds-unicast dhcp dhcpv6 dhcpv6-client distcc dns dns-over-tls docker-registry docker-swarm dropbox-lansync elasticsearch etcd-client etcd-server finger foreman foreman-proxy freeipa-4 freeipa-ldap freeipa-ldaps freeipa-replication freeipa-trust ftp galera ganglia-client ganglia-master git gpsd grafana gre high-availability http http3 https ident imap imaps iperf2 iperf3 ipfs ipp ipp-client ipsec irc ircs iscsi-target isns jenkins kadmin kdeconnect kerberos kibana klogin kpasswd kprop kshell kube-api kube-apiserver kube-control-plane kube-control-plane-secure kube-controller-manager kube-controller-manager-secure kube-nodeport-services kube-scheduler kube-scheduler-secure kube-worker kubelet kubelet-readonly kubelet-worker ldap ldaps libvirt libvirt-tls lightning-network llmnr llmnr-client llmnr-tcp llmnr-udp managesieve matrix mdns memcache minidlna mongodb mosh mountd mqtt mqtt-tls ms-wbt mssql murmur mysql nbd nebula netbios-ns netdata-dashboard nfs nfs3 nmea-0183 nrpe ntp nut opentelemetry openvpn ovirt-imageio ovirt-storageconsole ovirt-vmconsole plex pmcd pmproxy pmwebapi pmwebapis pop3 pop3s postgresql privoxy prometheus prometheus-node-exporter proxy-dhcp ps2link ps3netsrv ptp pulseaudio puppetmaster quassel radius rdp redis redis-sentinel rootd rpc-bind rquotad rsh rsyncd rtsp salt-master samba samba-client samba-dc sane sip sips slp smtp smtp-submission smtps snmp snmptls snmptls-trap snmptrap spideroak-lansync spotify-sync squid ssdp ssh steam-streaming svdrp svn syncthing syncthing-gui syncthing-relay synergy syslog syslog-tls telnet tentacle tftp tile38 tinc tor-socks transmission-client upnp-client vdsm vnc-server warpinator wbem-http wbem-https wireguard ws-discovery ws-discovery-client ws-discovery-tcp ws-discovery-udp wsman wsmans xdmcp xmpp-bosh xmpp-client xmpp-local xmpp-server zabbix-agent zabbix-server zerotier
+### exit 0
+
+### $ firewall-cmd --list-all-zones
+block
+  target: %%REJECT%%
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: 
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+dmz
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+drop
+  target: DROP
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: 
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+external
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: yes
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+home
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 10.0.0.0/24
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 27017/tcp
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+nm-shared
+  target: ACCEPT
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: dhcp dns ssh
+  ports: 
+  protocols: icmp ipv6-icmp
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+	rule priority="32767" reject
+
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: cockpit dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+trusted
+  target: ACCEPT
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: 
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+work
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+### exit 0
+
+### $ systemctl status firewalld
+● firewalld.service - firewalld - dynamic firewall daemon
+     Loaded: loaded (/usr/lib/systemd/system/firewalld.service; enabled; preset: enabled)
+     Active: active (running) since Thu 2026-12-10 09:16:50 UTC; 7s ago
+       Docs: man:firewalld(1)
+   Main PID: 336 (firewalld)
+     CGroup: /docker/8e8beffbfe7846e2ce08eb64e46e69df8f7fb9471689b444034bed01670d104d/system.slice/firewalld.service
+             └─336 /usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid
+
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Starting firewalld - dynami…...
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Started firewalld - dynamic…on.
+Hint: Some lines were ellipsized, use -l to show in full.
+### exit 0
+
+### $ journalctl -u firewalld
+Dec 10 09:15:08 mongodb1.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:15:09 mongodb1.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: Stopping firewalld - dynamic firewall daemon...
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: firewalld.service: Deactivated successfully.
+Dec 10 09:16:48 mongodb1.example.net systemd[1]: Stopped firewalld - dynamic firewall daemon.
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:16:50 mongodb1.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+### exit 0
+
+### $ firewall-cmd --get-zone-of-interface=eth0
+public
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+internal
+  sources: 10.0.0.0/24
+public
+  interfaces: eth0
+### exit 0
+
+### $ journalctl -u firewalld -o short-precise
+Dec 10 09:15:08.698602 mongodb1.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:15:09.002010 mongodb1.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+Dec 10 09:16:48.487916 mongodb1.example.net systemd[1]: Stopping firewalld - dynamic firewall daemon...
+Dec 10 09:16:48.542995 mongodb1.example.net systemd[1]: firewalld.service: Deactivated successfully.
+Dec 10 09:16:48.543207 mongodb1.example.net systemd[1]: Stopped firewalld - dynamic firewall daemon.
+Dec 10 09:16:50.034967 mongodb1.example.net systemd[1]: Starting firewalld - dynamic firewall daemon...
+Dec 10 09:16:50.291899 mongodb1.example.net systemd[1]: Started firewalld - dynamic firewall daemon.
+### exit 0

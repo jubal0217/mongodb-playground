@@ -1,0 +1,318 @@
+
+### $ firewall-cmd --state
+running
+### exit 0
+
+### $ firewall-cmd --get-policies
+allow-host-ipv6 mongo-in
+### exit 0
+
+### $ firewall-cmd --info-policy=mongo-in
+mongo-in (active)
+  priority: -100
+  target: ACCEPT
+  ingress-zones: internal
+  egress-zones: HOST
+  services: 
+  ports: 27017/tcp
+  protocols: 
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --get-active-policies
+allow-host-ipv6
+  ingress-zones: ANY
+  egress-zones: HOST
+### exit 0
+
+### $ firewall-cmd --direct --get-all-rules
+ipv4 filter INPUT 0 -p tcp --dport 27017 -j ACCEPT
+### exit 0
+
+### $ firewall-cmd --list-rich-rules
+rule family="ipv4" source address="10.0.0.0/24" port port="27017" protocol="tcp" accept
+### exit 0
+
+### $ firewall-cmd --add-port=27030/tcp --timeout=30
+success
+### exit 0
+
+### $ firewall-cmd --reload
+Error: dictionary changed size during iteration
+### exit 254
+
+### $ firewall-cmd --state
+running
+### exit 0
+
+### $ firewall-cmd --list-ports
+Error: INVALID_ZONE: public
+### exit 112
+
+### $ firewall-cmd --add-rich-rule='rule family="ipv4" source address="10.0.0.50" accept' --timeout=30
+success
+### exit 0
+
+### $ firewall-cmd --reload
+Error: dictionary changed size during iteration
+### exit 254
+
+### $ firewall-cmd --state
+running
+### exit 0
+
+### $ firewall-cmd --policy=mongo-in --list-all
+mongo-in (active)
+  priority: -100
+  target: ACCEPT
+  ingress-zones: internal
+  egress-zones: HOST
+  services: 
+  ports: 27017/tcp
+  protocols: 
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --policy=mongo-in --list-ports
+27017/tcp
+### exit 0
+
+### $ firewall-cmd --permanent --policy=mongo-in --add-ingress-zone=nosuch
+Error: INVALID_ZONE: Policy 'mongo-in': 'nosuch' not among existing zones
+### exit 112
+
+### $ firewall-cmd --permanent --policy=mongo-in --add-egress-zone=public
+Error: INVALID_ZONE: Policy 'mongo-in': 'egress_zones' may only contain one of: many regular zones, ANY, or HOST
+### exit 112
+
+### $ firewall-cmd --permanent --policy=mongo-in --add-ingress-zone=internal
+Warning: ALREADY_ENABLED: internal
+success
+### exit 0
+
+### $ firewall-cmd --permanent --policy=mongo-in --remove-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --delete-policy=mongo-in
+success
+### exit 0
+
+### $ firewall-cmd --permanent --get-policies
+allow-host-ipv6
+### exit 0
+
+### $ firewall-cmd --get-policies
+allow-host-ipv6 mongo-in
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ firewall-cmd --get-policies
+allow-host-ipv6
+### exit 0
+
+### $ firewall-cmd --permanent --new-zone=mongo
+success
+### exit 0
+
+### $ firewall-cmd --permanent --get-zones
+block dmz drop external home internal mongo nm-shared public trusted work
+### exit 0
+
+### $ firewall-cmd --get-zones
+block dmz drop external home internal nm-shared public trusted work
+### exit 0
+
+### $ firewall-cmd --permanent --delete-zone=mongo
+success
+### exit 0
+
+### $ firewall-cmd --permanent --delete-zone=internal
+Error: BUILTIN_ZONE: 'internal' is built-in zone
+### exit 23
+
+### $ firewall-cmd --permanent --zone=internal --set-target=DROP
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --get-target
+DROP
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --set-target=drop
+Error: INVALID_TARGET: Zone 'internal': invalid target 'drop'
+### exit 110
+
+### $ firewall-cmd --permanent --zone=internal --set-target=REJECT
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --set-target=default
+success
+### exit 0
+
+### $ firewall-cmd --set-default-zone=internal
+success
+### exit 0
+
+### $ firewall-cmd --get-default-zone
+internal
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+internal
+  interfaces: eth0
+### exit 0
+
+### $ firewall-cmd --list-all
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --set-default-zone=public
+success
+### exit 0
+
+### $ firewall-cmd --set-default-zone=public
+Warning: ZONE_ALREADY_SET: public
+success
+### exit 0
+
+### $ firewall-cmd --set-default-zone=interal
+Error: INVALID_ZONE: interal
+### exit 112
+
+### $ grep DefaultZone /etc/firewalld/firewalld.conf
+DefaultZone=public
+### exit 0
+
+### $ firewall-cmd --set-log-denied=unicast
+success
+### exit 0
+
+### $ firewall-cmd --get-log-denied
+unicast
+### exit 0
+
+### $ firewall-cmd --set-log-denied=off
+success
+### exit 0
+
+### $ firewall-cmd --set-log-denied=foo
+Error: INVALID_VALUE: 'foo', choose from 'all','unicast','broadcast','multicast','off'
+### exit 114
+
+### $ firewall-cmd --permanent --zone=internal --add-masquerade
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-masquerade
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-protocol=icmp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-icmp-block=echo-request
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-forward-port=port=80:proto=tcp:toport=8080
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-source-port=5000/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-interface=eth0
+The interface is under control of NetworkManager, setting zone to 'internal'.
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --list-all
+internal (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: icmp
+  forward: yes
+  masquerade: no
+  forward-ports: 
+	port=80:proto=tcp:toport=8080:toaddr=
+  source-ports: 5000/tcp
+  icmp-blocks: echo-request
+  rich rules: 
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-protocol=icmp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-icmp-block=echo-request
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-forward-port=port=80:proto=tcp:toport=8080
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-source-port=5000/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-interface=eth0
+The interface is under control of NetworkManager, setting zone to default.
+success
+### exit 0
+
+### $ firewall-cmd --reset-to-defaults
+success
+### exit 0
+
+### $ firewall-cmd --get-active-zones
+public
+  interfaces: eth0
+### exit 0
+
+### $ ls /etc/firewalld/zones /etc/firewalld/policies
+/etc/firewalld/policies:
+mongo-in.xml.old
+
+/etc/firewalld/zones:
+internal.xml.old  mongo.xml.old  public.xml.old
+### exit 0
+
+### $ cat /etc/firewalld/direct.xml
+<?xml version="1.0" encoding="utf-8"?>
+<direct>
+  <rule ipv="ipv4" table="filter" chain="INPUT" priority="0">-p tcp --dport 27017 -j ACCEPT</rule>
+</direct>
+### exit 0

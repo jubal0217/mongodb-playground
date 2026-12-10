@@ -1,0 +1,1492 @@
+{
+  "_about": "Files and data from firewalld-1.3.4-20.el9_8.noarch.rpm, the firewalld a registered RHEL 9.8 server installs, copied unchanged from AlmaLinux 9's build of the same package (RHEL's repositories need a subscription to read). GPL v2 or later. `files` are the ones the lab reads, each with its sha256; `services` is each service definition in /usr/lib/firewalld/services reduced to its ports and other settings; `usage` is the help text in /usr/bin/firewall-cmd.",
+  "retrieved": "2026-12-10",
+  "package": "firewalld-1.3.4-20.el9_8.noarch",
+  "url": "https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/firewalld-1.3.4-20.el9_8.noarch.rpm",
+  "sha256": "bf2791071c23772678217ea6b5e766b9a5cab09371a3b9c8c87ed8db361cf7a1",
+  "license": "GPL-2.0-or-later",
+  "files": {
+    "/etc/firewalld/firewalld.conf": {
+      "text": "# firewalld config file\n\n# default zone\n# The default zone used if an empty zone string is used.\n# Default: public\nDefaultZone=public\n\n# Clean up on exit\n# If set to no or false the firewall configuration will not get cleaned up\n# on exit or stop of firewalld.\n# Default: yes\nCleanupOnExit=yes\n\n# Clean up kernel modules on exit\n# If set to yes or true the firewall related kernel modules will be\n# unloaded on exit or stop of firewalld. This might attempt to unload\n# modules not originally loaded by firewalld.\n# Default: no\nCleanupModulesOnExit=no\n\n# Lockdown\n# If set to enabled, firewall changes with the D-Bus interface will be limited\n# to applications that are listed in the lockdown whitelist.\n# The lockdown whitelist file is lockdown-whitelist.xml\n# Default: no\nLockdown=no\n\n# IPv6_rpfilter\n# Performs reverse path filtering (RPF) on IPv6 packets as per RFC 3704.\n# Possible values:\n#   - strict: Performs \"strict\" filtering as per RFC 3704. This check\n#             verifies that the in ingress interface is the same interface\n#             that would be used to send a packet reply to the source. That\n#             is, ingress == egress.      \n#   - loose: Performs \"loose\" filtering as per RFC 3704. This check only\n#            verifies that there is a route back to the source through any\n#            interface; even if it's not the same one on which the packet\n#            arrived.\n#   - strict-forward: This is almost identical to \"strict\", but does not perform\n#                     RPF for packets targeted to the host (INPUT).\n#   - loose-forward: This is almost identical to \"loose\", but does not perform\n#                    RPF for packets targeted to the host (INPUT).\n#   - no: RPF is completely disabled.\n#\n# The rp_filter for IPv4 is controlled using sysctl.\n# Note: This feature has a performance impact. See man page FIREWALLD.CONF(5)\n# for details.\n# Default: strict\nIPv6_rpfilter=strict\n\n# IndividualCalls\n# Do not use combined -restore calls, but individual calls. This increases the\n# time that is needed to apply changes and to start the daemon, but is good for\n# debugging.\n# Default: no\nIndividualCalls=no\n\n# LogDenied\n# Add logging rules right before reject and drop rules in the INPUT, FORWARD\n# and OUTPUT chains for the default rules and also final reject and drop rules\n# in zones. Possible values are: all, unicast, broadcast, multicast and off.\n# Default: off\nLogDenied=off\n\n# FirewallBackend\n# Selects the firewall backend implementation.\n# Choices are:\n#\t- nftables (default)\n#\t- iptables (iptables, ip6tables, ebtables and ipset)\n# Note: The iptables backend is deprecated. It will be removed in a future\n# release.\nFirewallBackend=nftables\n\n# FlushAllOnReload\n# Flush all runtime rules on a reload. In previous releases some runtime\n# configuration was retained during a reload, namely; interface to zone\n# assignment, and direct rules. This was confusing to users. To get the old\n# behavior set this to \"no\".\n# Default: yes\nFlushAllOnReload=yes\n\n# ReloadPolicy\n# Policy during reload. By default all traffic except for established\n# connections is dropped while the rules are updated. Set to \"DROP\", \"REJECT\"\n# or \"ACCEPT\". Alternatively, specify it per table, like\n# \"OUTPUT:ACCEPT,INPUT:DROP,FORWARD:REJECT\".\n# Default: ReloadPolicy=INPUT:DROP,FORWARD:DROP,OUTPUT:DROP\nReloadPolicy=INPUT:DROP,FORWARD:DROP,OUTPUT:DROP\n\n# RFC3964_IPv4\n# As per RFC 3964, filter IPv6 traffic with 6to4 destination addresses that\n# correspond to IPv4 addresses that should not be routed over the public\n# internet.\n# Defaults to \"yes\".\nRFC3964_IPv4=yes\n\n# NftablesTableOwner\n# If set to yes, the generated nftables rule set will be owned exclusively by\n# firewalld. This prevents other entities from mistakenly (or maliciously)\n# modifying firewalld's rule set. If you intentionally modify firewalld's\n# rules, then you will have to set this to \"no\".\n# Defaults to \"yes\".\nNftablesTableOwner=yes\n",
+      "sha256": "32478c1ea2122ac0beff6d29c1b18391b538200b0fed541082a3055d2fffa84d"
+    },
+    "/etc/firewalld/lockdown-whitelist.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<whitelist>\n  <command name=\"/usr/bin/python3 -s /usr/bin/firewall-config\"/>\n  <selinux context=\"system_u:system_r:NetworkManager_t:s0\"/>\n  <selinux context=\"system_u:system_r:virtd_t:s0-s0:c0.c1023\"/>\n  <user id=\"0\"/>\n</whitelist>\n",
+      "sha256": "e23236edb4b2e69e21a620405643c2349af954cc110d003a2d7ef73ba94e5960"
+    },
+    "/etc/sysconfig/firewalld": {
+      "text": "# firewalld command line args\n# possible values: --debug\nFIREWALLD_ARGS=\n",
+      "sha256": "4c2256e3454e6763950157cc5ae6f910c549622684081fccf13821a3da08e3b7"
+    },
+    "/usr/lib/firewalld/policies/allow-host-ipv6.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<policy target=\"CONTINUE\" priority=\"-15000\">\n  <short>Allow host IPv6</short>\n  <description>Allows basic IPv6 functionality for the host running firewalld.</description>\n  <ingress-zone name=\"ANY\" />\n  <egress-zone name=\"HOST\" />\n  <rule family=\"ipv6\">\n    <icmp-type name=\"neighbour-advertisement\" />\n    <accept />\n  </rule>\n  <rule family=\"ipv6\">\n    <icmp-type name=\"neighbour-solicitation\" />\n    <accept />\n  </rule>\n  <rule family=\"ipv6\">\n    <icmp-type name=\"router-advertisement\" />\n    <accept />\n  </rule>\n  <rule family=\"ipv6\">\n    <icmp-type name=\"redirect\" />\n    <accept />\n  </rule>\n  <rule family=\"ipv6\">\n    <icmp-type name=\"mld-listener-done\" />\n    <accept />\n  </rule>\n  <rule family=\"ipv6\">\n    <icmp-type name=\"mld-listener-query\" />\n    <accept />\n  </rule>\n  <rule family=\"ipv6\">\n    <icmp-type name=\"mld-listener-report\" />\n    <accept />\n  </rule>\n  <rule family=\"ipv6\">\n    <icmp-type name=\"mld2-listener-report\" />\n    <accept />\n  </rule>\n</policy>\n",
+      "sha256": "021a11944ba9c8e2e9d7d58457bd07b6bbb7e3d7dcb2b82e855a013b400b4b4b"
+    },
+    "/usr/lib/firewalld/services/cockpit.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>Cockpit</short>\n  <description>Cockpit lets you access and configure your server remotely.</description>\n  <port protocol=\"tcp\" port=\"9090\"/>\n</service>\n",
+      "sha256": "4fb572b817e67e1294408f2c5a0b583b4270c55e462ccca3962f74998a7b098a"
+    },
+    "/usr/lib/firewalld/services/dhcp.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>DHCP</short>\n  <description>This allows a DHCP server to accept messages from DHCP clients and relay agents.</description>\n  <port protocol=\"udp\" port=\"67\"/>\n</service>\n",
+      "sha256": "48207ceb32469fb5de4fdcad7fcb94e2fc967dec92514a8956922e252c350f4b"
+    },
+    "/usr/lib/firewalld/services/dhcpv6-client.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>DHCPv6 Client</short>\n  <description>This option allows a DHCP for IPv6 (DHCPv6) client to obtain addresses and other IPv6 settings from DHCPv6 server.</description>\n  <port protocol=\"udp\" port=\"546\"/>\n  <destination ipv6=\"fe80::/64\"/>\n</service>\n",
+      "sha256": "34d4b9a6c6345b4d55a3c9665170eacb8ca861c93100c4702bd37ab1fc29255f"
+    },
+    "/usr/lib/firewalld/services/dns.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>DNS</short>\n  <description>The Domain Name System (DNS) is used to provide and request host and domain names. Enable this option, if you plan to provide a domain name service (e.g. with bind).</description>\n  <port protocol=\"tcp\" port=\"53\"/>\n  <port protocol=\"udp\" port=\"53\"/>\n</service>\n",
+      "sha256": "61884d00701245ffef25b30dc74c65a1898fa0e8e279607bf4212eccecb41580"
+    },
+    "/usr/lib/firewalld/services/http.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>WWW (HTTP)</short>\n  <description>HTTP is the protocol used to serve Web pages. If you plan to make your Web server publicly available, enable this option. This option is not required for viewing pages locally or developing Web pages.</description>\n  <port protocol=\"tcp\" port=\"80\"/>\n</service>\n",
+      "sha256": "150dfbbcfbc22950622dfcab275152ba520e052f197f0a95d8f35c3211a4a59d"
+    },
+    "/usr/lib/firewalld/services/https.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>Secure WWW (HTTPS)</short>\n  <description>HTTPS is a modified HTTP used to serve Web pages when security is important. Examples are sites that require logins like stores or web mail. This option is not required for viewing pages locally or developing Web pages. You need the httpd package installed for this option to be useful.</description>\n  <port protocol=\"tcp\" port=\"443\"/>\n</service>\n",
+      "sha256": "0d4d919b0bc8648cc255d456fd2d3644b3953f14e8c526b7e244964202d60687"
+    },
+    "/usr/lib/firewalld/services/mdns.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>Multicast DNS (mDNS)</short>\n  <description>mDNS provides the ability to use DNS programming interfaces, packet formats and operating semantics in a small network without a conventional DNS server. If you plan to use Avahi, do not disable this option.</description>\n  <port protocol=\"udp\" port=\"5353\"/>\n  <destination ipv4=\"224.0.0.251\" ipv6=\"ff02::fb\"/>\n</service>\n",
+      "sha256": "108c834b47444b2137fe06605ce110f0935c6205c03fd0a109f899db4bdb3176"
+    },
+    "/usr/lib/firewalld/services/mongodb.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>mongodb</short>\n  <description>MongoDB is a free and open-source cross-platform document-oriented database program.</description>\n  <port protocol=\"tcp\" port=\"27017\"/>\n</service>\n",
+      "sha256": "38bea2522e60786ea9911eaba46c8168767c47a1f1022594c61dba1acd007864"
+    },
+    "/usr/lib/firewalld/services/netbios-ns.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>NetBIOS NS</short>\n  <description>This allows you to find Windows (Samba) servers that share files and printers.</description>\n  <port protocol=\"udp\" port=\"137\"/>\n  <helper name=\"netbios-ns\"/>\n</service>\n",
+      "sha256": "915d41dcbacb20f5def4bc653f0ee2183e18e6b309be0d5b79c89fa29fd5ad27"
+    },
+    "/usr/lib/firewalld/services/samba-client.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>Samba Client</short>\n  <description>This option allows you to access Windows file and printer sharing networks. You need the samba-client package installed for this option to be useful.</description>\n  <include service=\"netbios-ns\"/>\n  <port protocol=\"udp\" port=\"138\"/>\n</service>\n",
+      "sha256": "34d7da1a3211e7d7bef7167d6d800bcc7a0901646472ffafc0e914a95d1e4f90"
+    },
+    "/usr/lib/firewalld/services/ssh.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<service>\n  <short>SSH</short>\n  <description>Secure Shell (SSH) is a protocol for logging into and executing commands on remote machines. It provides secure encrypted communications. If you plan on accessing your machine remotely via SSH over a firewalled interface, enable this option. You need the openssh-server package installed for this option to be useful.</description>\n  <port protocol=\"tcp\" port=\"22\"/>\n</service>\n",
+      "sha256": "89ead377d6d529a217c7c31a623232d257d2f2763be3b8c35c31601068213ac8"
+    },
+    "/usr/lib/firewalld/zones/block.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone target=\"%%REJECT%%\">\n  <short>Block</short>\n  <description>Unsolicited incoming network packets are rejected. Incoming packets that are related to outgoing network connections are accepted. Outgoing network connections are allowed.</description>\n  <forward/>\n</zone>\n",
+      "sha256": "4df14daad533a02e66630d9f871ebcc9272e8ce02d8c2aab64130fe44e75c8dd"
+    },
+    "/usr/lib/firewalld/zones/dmz.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone>\n  <short>DMZ</short>\n  <description>For computers in your demilitarized zone that are publicly-accessible with limited access to your internal network. Only selected incoming connections are accepted.</description>\n  <service name=\"ssh\"/>\n  <forward/>\n</zone>\n",
+      "sha256": "ca6f4fe0c529d991ab14873c06c7dd48f188c6d25dc4157a887cd51817c7d732"
+    },
+    "/usr/lib/firewalld/zones/drop.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone target=\"DROP\">\n  <short>Drop</short>\n  <description>Unsolicited incoming network packets are dropped. Incoming packets that are related to outgoing network connections are accepted. Outgoing network connections are allowed.</description>\n  <forward/>\n</zone>\n",
+      "sha256": "69ce60960115891395a85e4194ff851ac4550845321ad4023638255e9e8d03d0"
+    },
+    "/usr/lib/firewalld/zones/external.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone>\n  <short>External</short>\n  <description>For use on external networks. You do not trust the other computers on networks to not harm your computer. Only selected incoming connections are accepted.</description>\n  <service name=\"ssh\"/>\n  <masquerade/>\n  <forward/>\n</zone>\n",
+      "sha256": "22b8d0e585030af2f6817ef2b8ed651a9aed883b9999300a4364ca795822895d"
+    },
+    "/usr/lib/firewalld/zones/home.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone>\n  <short>Home</short>\n  <description>For use in home areas. You mostly trust the other computers on networks to not harm your computer. Only selected incoming connections are accepted.</description>\n  <service name=\"ssh\"/>\n  <service name=\"mdns\"/>\n  <service name=\"samba-client\"/>\n  <service name=\"dhcpv6-client\"/>\n  <service name=\"cockpit\"/>\n  <forward/>\n</zone>\n",
+      "sha256": "3362f5c23cfc645aad9280f7416a52b83fa75ccb02f6caa223df2ef51487fe7a"
+    },
+    "/usr/lib/firewalld/zones/internal.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone>\n  <short>Internal</short>\n  <description>For use on internal networks. You mostly trust the other computers on the networks to not harm your computer. Only selected incoming connections are accepted.</description>\n  <service name=\"ssh\"/>\n  <service name=\"mdns\"/>\n  <service name=\"samba-client\"/>\n  <service name=\"dhcpv6-client\"/>\n  <service name=\"cockpit\"/>\n  <forward/>\n</zone>\n",
+      "sha256": "ea3f3d51facc4e0735c0585c20ed4e1cbb4c7139e35df9e8f620297217065a18"
+    },
+    "/usr/lib/firewalld/zones/nm-shared.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone target=\"ACCEPT\">\n  <short>NetworkManager Shared</short>\n\n  <description>\n    This zone is used internally by NetworkManager when activating a\n    profile that uses connection sharing and doesn't have an explicit\n    firewall zone set.\n    Block all traffic to the local machine except ICMP, ICMPv6, DHCP\n    and DNS. Allow all forwarded traffic.\n    Note that future package updates may change the definition of the\n    zone unless you overwrite it with your own definition.\n  </description>\n\n  <rule priority='32767'>\n    <reject/>\n  </rule>\n\n  <protocol value='icmp'/>\n  <protocol value='ipv6-icmp'/>\n  <service name=\"dhcp\"/>\n  <service name=\"dns\"/>\n  <service name=\"ssh\"/>\n</zone>\n",
+      "sha256": "cbcbc69e695c6c8984d2f103ec5c34e29e140ac69b6ea820d639dd62a1666b12"
+    },
+    "/usr/lib/firewalld/zones/public.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone>\n  <short>Public</short>\n  <description>For use in public areas. You do not trust the other computers on networks to not harm your computer. Only selected incoming connections are accepted.</description>\n  <service name=\"ssh\"/>\n  <service name=\"dhcpv6-client\"/>\n  <service name=\"cockpit\"/>\n  <forward/>\n</zone>\n",
+      "sha256": "0f5cea00005026db67fb05e1d9a7f9c43bd7eac51501dc499fad041a809acbae"
+    },
+    "/usr/lib/firewalld/zones/trusted.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone target=\"ACCEPT\">\n  <short>Trusted</short>\n  <description>All network connections are accepted.</description>\n  <forward/>\n</zone>\n",
+      "sha256": "1638fe12372e9fb4f5e22f1723568c4be1a1e17670da4428810b370550278006"
+    },
+    "/usr/lib/firewalld/zones/work.xml": {
+      "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<zone>\n  <short>Work</short>\n  <description>For use in work areas. You mostly trust the other computers on networks to not harm your computer. Only selected incoming connections are accepted.</description>\n  <service name=\"ssh\"/>\n  <service name=\"dhcpv6-client\"/>\n  <service name=\"cockpit\"/>\n  <forward/>\n</zone>\n",
+      "sha256": "6c2cb7b7183bffc4f35d74b94d2b260694bd5843166d898954915644980097cd"
+    },
+    "/usr/lib/systemd/system/firewalld.service": {
+      "text": "[Unit]\nDescription=firewalld - dynamic firewall daemon\nBefore=network-pre.target\nWants=network-pre.target\nRequires=dbus.service\nAfter=dbus.service\nAfter=polkit.service\nConflicts=iptables.service ip6tables.service ebtables.service ipset.service\nDocumentation=man:firewalld(1)\n\n[Service]\nEnvironmentFile=-/etc/sysconfig/firewalld\nExecStart=/usr/sbin/firewalld --nofork --nopid $FIREWALLD_ARGS\nExecReload=/bin/kill -HUP $MAINPID\nStandardOutput=null\nStandardError=null\nType=dbus\nBusName=org.fedoraproject.FirewallD1\nKillMode=mixed\n\n[Install]\nWantedBy=multi-user.target\nAlias=dbus-org.fedoraproject.FirewallD1.service\n",
+      "sha256": "d915d4763307960dfb7d38298e8e0988a0f084ba81fcd0244792de9700aa1ad2"
+    }
+  },
+  "services": {
+    "RH-Satellite-6-capsule": {
+      "ports": [
+        "8443/tcp"
+      ],
+      "includes": [
+        "RH-Satellite-6"
+      ]
+    },
+    "RH-Satellite-6": {
+      "ports": [
+        "5000/tcp",
+        "5646-5647/tcp",
+        "5671/tcp",
+        "8000/tcp",
+        "8080/tcp",
+        "9090/tcp"
+      ],
+      "includes": [
+        "foreman"
+      ]
+    },
+    "afp": {
+      "ports": [
+        "548/tcp"
+      ]
+    },
+    "amanda-client": {
+      "ports": [
+        "10080/udp",
+        "10080/tcp"
+      ],
+      "helpers": [
+        "amanda"
+      ]
+    },
+    "amanda-k5-client": {
+      "ports": [
+        "10082/tcp"
+      ],
+      "helpers": [
+        "amanda"
+      ]
+    },
+    "amqp": {
+      "ports": [
+        "5672/tcp"
+      ]
+    },
+    "amqps": {
+      "ports": [
+        "5671/tcp"
+      ]
+    },
+    "apcupsd": {
+      "ports": [
+        "3551/tcp"
+      ]
+    },
+    "audit": {
+      "ports": [
+        "60/tcp"
+      ]
+    },
+    "ausweisapp2": {
+      "ports": [
+        "24727/udp"
+      ]
+    },
+    "bacula-client": {
+      "ports": [
+        "9102/tcp"
+      ]
+    },
+    "bacula": {
+      "ports": [
+        "9101/tcp",
+        "9102/tcp",
+        "9103/tcp"
+      ]
+    },
+    "bareos-director": {
+      "ports": [
+        "9101/tcp"
+      ]
+    },
+    "bareos-filedaemon": {
+      "ports": [
+        "9102/tcp"
+      ]
+    },
+    "bareos-storage": {
+      "ports": [
+        "9103/tcp"
+      ]
+    },
+    "bb": {
+      "ports": [
+        "1984/tcp",
+        "1984/udp"
+      ]
+    },
+    "bgp": {
+      "ports": [
+        "179/tcp"
+      ]
+    },
+    "bitcoin-rpc": {
+      "ports": [
+        "8332/tcp"
+      ]
+    },
+    "bitcoin-testnet-rpc": {
+      "ports": [
+        "18332/tcp"
+      ]
+    },
+    "bitcoin-testnet": {
+      "ports": [
+        "18333/tcp"
+      ]
+    },
+    "bitcoin": {
+      "ports": [
+        "8333/tcp"
+      ]
+    },
+    "bittorrent-lsd": {
+      "ports": [
+        "6771/udp"
+      ],
+      "destination": {
+        "ipv4": "239.192.152.143",
+        "ipv6": "ff15::efc0:988f"
+      }
+    },
+    "ceph-exporter": {
+      "ports": [
+        "9283/tcp"
+      ]
+    },
+    "ceph-mon": {
+      "ports": [
+        "3300/tcp",
+        "6789/tcp"
+      ]
+    },
+    "ceph": {
+      "ports": [
+        "6800-7568/tcp"
+      ]
+    },
+    "cfengine": {
+      "ports": [
+        "5308/tcp"
+      ]
+    },
+    "checkmk-agent": {
+      "ports": [
+        "6556/tcp"
+      ]
+    },
+    "cockpit": {
+      "ports": [
+        "9090/tcp"
+      ]
+    },
+    "collectd": {
+      "ports": [
+        "25826/udp"
+      ]
+    },
+    "condor-collector": {
+      "ports": [
+        "9618/tcp"
+      ]
+    },
+    "cratedb": {
+      "ports": [
+        "4200/tcp",
+        "4300/tcp"
+      ],
+      "includes": [
+        "postgresql"
+      ]
+    },
+    "ctdb": {
+      "ports": [
+        "4379/tcp",
+        "4379/udp"
+      ]
+    },
+    "dds-multicast": {
+      "ports": [
+        "7400-7401/udp",
+        "7650-7651/udp",
+        "7900-7901/udp",
+        "8150-8151/udp",
+        "8400-8401/udp",
+        "8650-8651/udp",
+        "8900-8901/udp",
+        "9150-9151/udp",
+        "9400-9401/udp",
+        "9650-9651/udp",
+        "9900-9901/udp"
+      ],
+      "destination": {
+        "ipv4": "239.255.0.1"
+      }
+    },
+    "dds-unicast": {
+      "ports": [
+        "7402-7649/udp",
+        "7652-7899/udp",
+        "7902-8149/udp",
+        "8152-8339/udp",
+        "8402-8649/udp",
+        "8652-8899/udp",
+        "8902-9149/udp",
+        "9152-9339/udp",
+        "9402-9649/udp",
+        "9652-9899/udp",
+        "9902-10149/udp"
+      ]
+    },
+    "dds": {
+      "includes": [
+        "dds-multicast",
+        "dds-unicast"
+      ]
+    },
+    "dhcp": {
+      "ports": [
+        "67/udp"
+      ]
+    },
+    "dhcpv6-client": {
+      "ports": [
+        "546/udp"
+      ],
+      "destination": {
+        "ipv6": "fe80::/64"
+      }
+    },
+    "dhcpv6": {
+      "ports": [
+        "547/udp"
+      ]
+    },
+    "distcc": {
+      "ports": [
+        "3632/tcp"
+      ]
+    },
+    "dns-over-tls": {
+      "ports": [
+        "853/tcp"
+      ]
+    },
+    "dns": {
+      "ports": [
+        "53/tcp",
+        "53/udp"
+      ]
+    },
+    "docker-registry": {
+      "ports": [
+        "5000/tcp"
+      ]
+    },
+    "docker-swarm": {
+      "ports": [
+        "2377/tcp",
+        "7946/tcp",
+        "7946/udp",
+        "4789/udp"
+      ],
+      "protocols": [
+        "esp"
+      ]
+    },
+    "dropbox-lansync": {
+      "ports": [
+        "17500/udp",
+        "17500/tcp"
+      ]
+    },
+    "elasticsearch": {
+      "ports": [
+        "9300/tcp",
+        "9200/tcp"
+      ]
+    },
+    "etcd-client": {
+      "ports": [
+        "2379/tcp"
+      ]
+    },
+    "etcd-server": {
+      "ports": [
+        "2380/tcp"
+      ]
+    },
+    "finger": {
+      "ports": [
+        "79/tcp"
+      ]
+    },
+    "foreman-proxy": {
+      "ports": [
+        "8443/tcp"
+      ],
+      "includes": [
+        "foreman"
+      ]
+    },
+    "foreman": {
+      "ports": [
+        "68/udp",
+        "8140/tcp"
+      ],
+      "includes": [
+        "dns",
+        "http",
+        "https",
+        "dhcp",
+        "tftp"
+      ]
+    },
+    "freeipa-4": {
+      "includes": [
+        "http",
+        "https",
+        "kerberos",
+        "kpasswd",
+        "ldap",
+        "ldaps"
+      ]
+    },
+    "freeipa-ldap": {
+      "ports": [
+        "80/tcp",
+        "443/tcp",
+        "88/tcp",
+        "88/udp",
+        "464/tcp",
+        "464/udp",
+        "123/udp",
+        "389/tcp"
+      ]
+    },
+    "freeipa-ldaps": {
+      "ports": [
+        "80/tcp",
+        "443/tcp",
+        "88/tcp",
+        "88/udp",
+        "464/tcp",
+        "464/udp",
+        "123/udp",
+        "636/tcp"
+      ]
+    },
+    "freeipa-replication": {
+      "ports": [
+        "7389/tcp"
+      ]
+    },
+    "freeipa-trust": {
+      "ports": [
+        "135/tcp",
+        "138-139/tcp",
+        "138-139/udp",
+        "389/tcp",
+        "389/udp",
+        "445/tcp",
+        "445/udp",
+        "49152-65535/tcp",
+        "3268/tcp"
+      ]
+    },
+    "ftp": {
+      "ports": [
+        "21/tcp"
+      ],
+      "helpers": [
+        "ftp"
+      ]
+    },
+    "galera": {
+      "ports": [
+        "3306/tcp",
+        "4567/tcp",
+        "4568/tcp",
+        "4444/tcp"
+      ]
+    },
+    "ganglia-client": {
+      "ports": [
+        "8660/tcp"
+      ]
+    },
+    "ganglia-master": {
+      "ports": [
+        "8651/tcp"
+      ]
+    },
+    "git": {
+      "ports": [
+        "9418/tcp"
+      ]
+    },
+    "gpsd": {
+      "ports": [
+        "2947/tcp"
+      ]
+    },
+    "grafana": {
+      "ports": [
+        "3000/tcp"
+      ]
+    },
+    "gre": {
+      "protocols": [
+        "gre"
+      ],
+      "helpers": [
+        "proto-gre"
+      ]
+    },
+    "high-availability": {
+      "ports": [
+        "2224/tcp",
+        "3121/tcp",
+        "5403/tcp",
+        "5404/udp",
+        "5405-5412/udp",
+        "9929/tcp",
+        "9929/udp",
+        "21064/tcp"
+      ]
+    },
+    "http": {
+      "ports": [
+        "80/tcp"
+      ]
+    },
+    "http3": {
+      "ports": [
+        "443/udp"
+      ]
+    },
+    "https": {
+      "ports": [
+        "443/tcp"
+      ]
+    },
+    "ident": {
+      "ports": [
+        "113/tcp"
+      ]
+    },
+    "imap": {
+      "ports": [
+        "143/tcp"
+      ]
+    },
+    "imaps": {
+      "ports": [
+        "993/tcp"
+      ]
+    },
+    "iperf2": {
+      "ports": [
+        "5001/tcp",
+        "5001/udp"
+      ]
+    },
+    "iperf3": {
+      "ports": [
+        "5201/tcp",
+        "5201/udp",
+        "5201/sctp"
+      ]
+    },
+    "ipfs": {
+      "ports": [
+        "4001/tcp",
+        "4001/udp"
+      ]
+    },
+    "ipp-client": {
+      "ports": [
+        "631/udp"
+      ]
+    },
+    "ipp": {
+      "ports": [
+        "631/tcp",
+        "631/udp"
+      ]
+    },
+    "ipsec": {
+      "ports": [
+        "/ah",
+        "/esp",
+        "500/udp",
+        "4500/udp",
+        "4500/tcp"
+      ]
+    },
+    "irc": {
+      "ports": [
+        "6667/tcp"
+      ]
+    },
+    "ircs": {
+      "ports": [
+        "6697/tcp"
+      ]
+    },
+    "iscsi-target": {
+      "ports": [
+        "3260/tcp",
+        "3260/udp"
+      ]
+    },
+    "isns": {
+      "ports": [
+        "3205/tcp",
+        "3205/udp"
+      ]
+    },
+    "jenkins": {
+      "ports": [
+        "8080/tcp"
+      ]
+    },
+    "kadmin": {
+      "ports": [
+        "749/tcp"
+      ]
+    },
+    "kdeconnect": {
+      "ports": [
+        "1714-1764/tcp",
+        "1714-1764/udp"
+      ]
+    },
+    "kerberos": {
+      "ports": [
+        "88/tcp",
+        "88/udp"
+      ]
+    },
+    "kibana": {
+      "ports": [
+        "5601/tcp"
+      ]
+    },
+    "klogin": {
+      "ports": [
+        "543/tcp"
+      ]
+    },
+    "kpasswd": {
+      "ports": [
+        "464/tcp",
+        "464/udp"
+      ]
+    },
+    "kprop": {
+      "ports": [
+        "754/tcp"
+      ]
+    },
+    "kshell": {
+      "ports": [
+        "544/tcp"
+      ]
+    },
+    "kube-api": {
+      "includes": [
+        "kubelet"
+      ]
+    },
+    "kube-apiserver": {
+      "ports": [
+        "6443/tcp"
+      ]
+    },
+    "kube-control-plane-secure": {
+      "includes": [
+        "etcd-client",
+        "etcd-server",
+        "kube-apiserver",
+        "kube-controller-manager-secure",
+        "kube-scheduler-secure"
+      ]
+    },
+    "kube-control-plane": {
+      "includes": [
+        "etcd-client",
+        "etcd-server",
+        "kube-apiserver",
+        "kube-controller-manager",
+        "kube-scheduler"
+      ]
+    },
+    "kube-controller-manager-secure": {
+      "ports": [
+        "10257/tcp"
+      ]
+    },
+    "kube-controller-manager": {
+      "ports": [
+        "10252/tcp"
+      ]
+    },
+    "kube-nodeport-services": {
+      "ports": [
+        "30000-32767/tcp"
+      ]
+    },
+    "kube-scheduler-secure": {
+      "ports": [
+        "10259/tcp"
+      ]
+    },
+    "kube-scheduler": {
+      "ports": [
+        "10251/tcp"
+      ]
+    },
+    "kube-worker": {
+      "includes": [
+        "kubelet",
+        "kube-nodeport-services"
+      ]
+    },
+    "kubelet-readonly": {
+      "ports": [
+        "10255/tcp"
+      ]
+    },
+    "kubelet-worker": {
+      "includes": [
+        "kube-worker"
+      ]
+    },
+    "kubelet": {
+      "ports": [
+        "10250/tcp"
+      ]
+    },
+    "ldap": {
+      "ports": [
+        "389/tcp"
+      ]
+    },
+    "ldaps": {
+      "ports": [
+        "636/tcp"
+      ]
+    },
+    "libvirt-tls": {
+      "ports": [
+        "16514/tcp"
+      ]
+    },
+    "libvirt": {
+      "ports": [
+        "16509/tcp"
+      ]
+    },
+    "lightning-network": {
+      "ports": [
+        "9735/tcp"
+      ]
+    },
+    "llmnr-client": {
+      "sourcePorts": [
+        "5355/udp"
+      ]
+    },
+    "llmnr-tcp": {
+      "ports": [
+        "5355/tcp"
+      ]
+    },
+    "llmnr-udp": {
+      "ports": [
+        "5355/udp"
+      ],
+      "destination": {
+        "ipv4": "224.0.0.252",
+        "ipv6": "ff02::1:3"
+      }
+    },
+    "llmnr": {
+      "includes": [
+        "llmnr-tcp",
+        "llmnr-udp"
+      ]
+    },
+    "managesieve": {
+      "ports": [
+        "4190/tcp"
+      ]
+    },
+    "matrix": {
+      "ports": [
+        "8448/tcp"
+      ],
+      "includes": [
+        "https"
+      ]
+    },
+    "mdns": {
+      "ports": [
+        "5353/udp"
+      ],
+      "destination": {
+        "ipv4": "224.0.0.251",
+        "ipv6": "ff02::fb"
+      }
+    },
+    "memcache": {
+      "ports": [
+        "11211/tcp",
+        "11211/udp"
+      ]
+    },
+    "minidlna": {
+      "ports": [
+        "8200/tcp"
+      ],
+      "includes": [
+        "ssdp"
+      ]
+    },
+    "mongodb": {
+      "ports": [
+        "27017/tcp"
+      ]
+    },
+    "mosh": {
+      "ports": [
+        "60000-61000/udp"
+      ]
+    },
+    "mountd": {
+      "ports": [
+        "20048/tcp",
+        "20048/udp"
+      ]
+    },
+    "mqtt-tls": {
+      "ports": [
+        "8883/tcp"
+      ]
+    },
+    "mqtt": {
+      "ports": [
+        "1883/tcp"
+      ]
+    },
+    "ms-wbt": {
+      "includes": [
+        "rdp"
+      ]
+    },
+    "mssql": {
+      "ports": [
+        "1433/tcp"
+      ]
+    },
+    "murmur": {
+      "ports": [
+        "64738/tcp",
+        "64738/udp"
+      ]
+    },
+    "mysql": {
+      "ports": [
+        "3306/tcp"
+      ]
+    },
+    "nbd": {
+      "ports": [
+        "10809/tcp"
+      ]
+    },
+    "nebula": {
+      "ports": [
+        "4242/udp"
+      ]
+    },
+    "netbios-ns": {
+      "ports": [
+        "137/udp"
+      ],
+      "helpers": [
+        "netbios-ns"
+      ]
+    },
+    "netdata-dashboard": {
+      "ports": [
+        "19999/tcp"
+      ]
+    },
+    "nfs": {
+      "ports": [
+        "2049/tcp"
+      ]
+    },
+    "nfs3": {
+      "ports": [
+        "2049/tcp",
+        "2049/udp"
+      ]
+    },
+    "nmea-0183": {
+      "ports": [
+        "10110/tcp",
+        "10110/udp"
+      ]
+    },
+    "nrpe": {
+      "ports": [
+        "5666/tcp"
+      ]
+    },
+    "ntp": {
+      "ports": [
+        "123/udp"
+      ]
+    },
+    "nut": {
+      "ports": [
+        "3493/tcp"
+      ]
+    },
+    "opentelemetry": {
+      "ports": [
+        "4317/tcp",
+        "4318/tcp"
+      ]
+    },
+    "openvpn": {
+      "ports": [
+        "1194/udp"
+      ]
+    },
+    "ovirt-imageio": {
+      "ports": [
+        "54322/tcp"
+      ]
+    },
+    "ovirt-storageconsole": {
+      "ports": [
+        "55863/tcp",
+        "39543/tcp"
+      ]
+    },
+    "ovirt-vmconsole": {
+      "ports": [
+        "2223/tcp"
+      ]
+    },
+    "plex": {
+      "ports": [
+        "32400/tcp",
+        "32400/udp",
+        "32469/tcp",
+        "3005/tcp",
+        "8324/tcp",
+        "32410/udp",
+        "32412/udp",
+        "32413/udp",
+        "32414/udp"
+      ],
+      "includes": [
+        "ssdp"
+      ]
+    },
+    "pmcd": {
+      "ports": [
+        "44321/tcp"
+      ]
+    },
+    "pmproxy": {
+      "ports": [
+        "44322/tcp"
+      ]
+    },
+    "pmwebapi": {
+      "ports": [
+        "44323/tcp"
+      ]
+    },
+    "pmwebapis": {
+      "ports": [
+        "44324/tcp"
+      ]
+    },
+    "pop3": {
+      "ports": [
+        "110/tcp"
+      ]
+    },
+    "pop3s": {
+      "ports": [
+        "995/tcp"
+      ]
+    },
+    "postgresql": {
+      "ports": [
+        "5432/tcp"
+      ]
+    },
+    "privoxy": {
+      "ports": [
+        "8118/tcp"
+      ]
+    },
+    "prometheus-node-exporter": {
+      "ports": [
+        "9100/tcp"
+      ]
+    },
+    "prometheus": {
+      "ports": [
+        "9090/tcp"
+      ]
+    },
+    "proxy-dhcp": {
+      "ports": [
+        "4011/udp"
+      ]
+    },
+    "ps2link": {
+      "ports": [
+        "18194/udp",
+        "18193/tcp"
+      ]
+    },
+    "ps3netsrv": {
+      "ports": [
+        "38008/tcp"
+      ]
+    },
+    "ptp": {
+      "ports": [
+        "319/udp",
+        "320/udp"
+      ]
+    },
+    "pulseaudio": {
+      "ports": [
+        "4713/tcp"
+      ]
+    },
+    "puppetmaster": {
+      "ports": [
+        "8140/tcp"
+      ]
+    },
+    "quassel": {
+      "ports": [
+        "4242/tcp"
+      ]
+    },
+    "radius": {
+      "ports": [
+        "1812/tcp",
+        "1812/udp",
+        "1813/tcp",
+        "1813/udp"
+      ]
+    },
+    "rdp": {
+      "ports": [
+        "3389/tcp"
+      ]
+    },
+    "redis-sentinel": {
+      "ports": [
+        "26379/tcp"
+      ]
+    },
+    "redis": {
+      "ports": [
+        "6379/tcp"
+      ]
+    },
+    "rootd": {
+      "ports": [
+        "1094/tcp"
+      ]
+    },
+    "rpc-bind": {
+      "ports": [
+        "111/tcp",
+        "111/udp"
+      ]
+    },
+    "rquotad": {
+      "ports": [
+        "875/tcp",
+        "875/udp"
+      ]
+    },
+    "rsh": {
+      "ports": [
+        "514/tcp"
+      ]
+    },
+    "rsyncd": {
+      "ports": [
+        "873/tcp",
+        "873/udp"
+      ]
+    },
+    "rtsp": {
+      "ports": [
+        "554/tcp",
+        "554/udp"
+      ]
+    },
+    "salt-master": {
+      "ports": [
+        "4505/tcp",
+        "4506/tcp"
+      ]
+    },
+    "samba-client": {
+      "ports": [
+        "138/udp"
+      ],
+      "includes": [
+        "netbios-ns"
+      ]
+    },
+    "samba-dc": {
+      "ports": [
+        "135/tcp",
+        "389/udp",
+        "49152-65535/tcp",
+        "3268/tcp",
+        "3269/tcp"
+      ],
+      "includes": [
+        "samba",
+        "dns",
+        "kerberos",
+        "ldap",
+        "ldaps",
+        "kpasswd"
+      ]
+    },
+    "samba": {
+      "ports": [
+        "139/tcp",
+        "445/tcp"
+      ],
+      "includes": [
+        "samba-client"
+      ]
+    },
+    "sane": {
+      "ports": [
+        "6566/tcp"
+      ],
+      "helpers": [
+        "sane"
+      ]
+    },
+    "sip": {
+      "ports": [
+        "5060/tcp",
+        "5060/udp"
+      ],
+      "helpers": [
+        "sip"
+      ]
+    },
+    "sips": {
+      "ports": [
+        "5061/tcp",
+        "5061/udp"
+      ]
+    },
+    "slp": {
+      "ports": [
+        "427/tcp",
+        "427/udp"
+      ]
+    },
+    "smtp-submission": {
+      "ports": [
+        "587/tcp"
+      ]
+    },
+    "smtp": {
+      "ports": [
+        "25/tcp"
+      ]
+    },
+    "smtps": {
+      "ports": [
+        "465/tcp"
+      ]
+    },
+    "snmp": {
+      "ports": [
+        "161/tcp",
+        "161/udp"
+      ]
+    },
+    "snmptls-trap": {
+      "ports": [
+        "10162/tcp",
+        "10162/udp"
+      ]
+    },
+    "snmptls": {
+      "ports": [
+        "10161/tcp",
+        "10161/udp"
+      ]
+    },
+    "snmptrap": {
+      "ports": [
+        "162/tcp",
+        "162/udp"
+      ]
+    },
+    "spideroak-lansync": {
+      "ports": [
+        "21327/udp",
+        "21328/udp"
+      ]
+    },
+    "spotify-sync": {
+      "ports": [
+        "57621/udp",
+        "57621/tcp"
+      ]
+    },
+    "squid": {
+      "ports": [
+        "3128/tcp"
+      ]
+    },
+    "ssdp": {
+      "ports": [
+        "1900/udp"
+      ],
+      "destination": {
+        "ipv4": "239.255.255.250",
+        "ipv6": "ff02::c"
+      }
+    },
+    "ssh": {
+      "ports": [
+        "22/tcp"
+      ]
+    },
+    "steam-streaming": {
+      "ports": [
+        "27036/tcp",
+        "27037/tcp",
+        "27031-27036/udp"
+      ]
+    },
+    "svdrp": {
+      "ports": [
+        "6419/tcp",
+        "6419/udp"
+      ]
+    },
+    "svn": {
+      "ports": [
+        "3690/tcp"
+      ]
+    },
+    "syncthing-gui": {
+      "ports": [
+        "8384/tcp"
+      ]
+    },
+    "syncthing-relay": {
+      "ports": [
+        "22067/tcp",
+        "22070/tcp"
+      ]
+    },
+    "syncthing": {
+      "ports": [
+        "22000/tcp",
+        "22000/udp",
+        "21027/udp"
+      ]
+    },
+    "synergy": {
+      "ports": [
+        "24800/tcp"
+      ]
+    },
+    "syslog-tls": {
+      "ports": [
+        "6514/tcp",
+        "6514/udp"
+      ]
+    },
+    "syslog": {
+      "ports": [
+        "514/udp"
+      ]
+    },
+    "telnet": {
+      "ports": [
+        "23/tcp"
+      ]
+    },
+    "tentacle": {
+      "ports": [
+        "41121/tcp"
+      ]
+    },
+    "tftp": {
+      "ports": [
+        "69/udp"
+      ],
+      "helpers": [
+        "tftp"
+      ]
+    },
+    "tile38": {
+      "ports": [
+        "9851/tcp"
+      ]
+    },
+    "tinc": {
+      "ports": [
+        "655/tcp",
+        "655/udp"
+      ]
+    },
+    "tor-socks": {
+      "ports": [
+        "9050/tcp"
+      ]
+    },
+    "transmission-client": {
+      "ports": [
+        "51413/tcp",
+        "51413/udp"
+      ]
+    },
+    "upnp-client": {
+      "sourcePorts": [
+        "1900/udp"
+      ]
+    },
+    "vdsm": {
+      "ports": [
+        "54321/tcp",
+        "5900-6923/tcp",
+        "49152-49216/tcp"
+      ]
+    },
+    "vnc-server": {
+      "ports": [
+        "5900-5903/tcp"
+      ]
+    },
+    "warpinator": {
+      "ports": [
+        "42000/tcp",
+        "42000/udp",
+        "42001/tcp"
+      ]
+    },
+    "wbem-http": {
+      "ports": [
+        "5988/tcp"
+      ]
+    },
+    "wbem-https": {
+      "ports": [
+        "5989/tcp"
+      ]
+    },
+    "wireguard": {
+      "ports": [
+        "51820/udp"
+      ]
+    },
+    "ws-discovery-client": {
+      "sourcePorts": [
+        "3702/udp"
+      ]
+    },
+    "ws-discovery-tcp": {
+      "ports": [
+        "3702/tcp"
+      ]
+    },
+    "ws-discovery-udp": {
+      "ports": [
+        "3702/udp"
+      ],
+      "destination": {
+        "ipv4": "239.255.255.250",
+        "ipv6": "ff02::c"
+      }
+    },
+    "ws-discovery": {
+      "includes": [
+        "ws-discovery-tcp",
+        "ws-discovery-udp"
+      ]
+    },
+    "wsman": {
+      "ports": [
+        "5985/tcp"
+      ]
+    },
+    "wsmans": {
+      "ports": [
+        "5986/tcp"
+      ]
+    },
+    "xdmcp": {
+      "ports": [
+        "177/tcp",
+        "177/udp"
+      ]
+    },
+    "xmpp-bosh": {
+      "ports": [
+        "5280/tcp"
+      ]
+    },
+    "xmpp-client": {
+      "ports": [
+        "5222/tcp"
+      ]
+    },
+    "xmpp-local": {
+      "ports": [
+        "5298/tcp"
+      ]
+    },
+    "xmpp-server": {
+      "ports": [
+        "5269/tcp"
+      ]
+    },
+    "zabbix-agent": {
+      "ports": [
+        "10050/tcp"
+      ]
+    },
+    "zabbix-server": {
+      "ports": [
+        "10051/tcp"
+      ]
+    },
+    "zerotier": {
+      "ports": [
+        "9993/udp"
+      ]
+    }
+  },
+  "usage": "\nUsage: firewall-cmd [OPTIONS...]\n\nGeneral Options\n  -h, --help           Prints a short help text and exits\n  -V, --version        Print the version string of firewalld\n  -q, --quiet          Do not print status messages\n\nStatus Options\n  --state              Return and print firewalld state\n  --reload             Reload firewall and keep state information\n  --complete-reload    Reload firewall and lose state information\n  --runtime-to-permanent\n                       Create permanent from runtime configuration\n  --reset-to-defaults\n                       Reset configuration to firewalld's default configuration\n  --check-config       Check permanent configuration for errors\n\nLog Denied Options\n  --get-log-denied     Print the log denied value\n  --set-log-denied=<value>\n                       Set log denied value\n\nPermanent Options\n  --permanent          Set an option permanently\n                       Usable for options marked with [P]\n\nZone Options\n  --get-default-zone   Print default zone for connections and interfaces\n  --set-default-zone=<zone>\n                       Set default zone\n  --get-active-zones   Print currently active zones\n  --get-zones          Print predefined zones [P]\n  --get-services       Print predefined services [P]\n  --get-icmptypes      Print predefined icmptypes [P]\n  --get-zone-of-interface=<interface>\n                       Print name of the zone the interface is bound to [P]\n  --get-zone-of-source=<source>[/<mask>]|<MAC>|ipset:<ipset>\n                       Print name of the zone the source is bound to [P]\n  --list-all-zones     List everything added for or enabled in all zones [P]\n  --new-zone=<zone>    Add a new zone [P only]\n  --new-zone-from-file=<filename> [--name=<zone>]\n                       Add a new zone from file with optional name [P only]\n  --delete-zone=<zone> Delete an existing zone [P only]\n  --load-zone-defaults=<zone>\n                       Load zone default settings [P only]\n  --zone=<zone>        Use this zone to set or query options, else default zone\n                       Usable for options marked with [Z]\n  --info-zone=<zone>   Print information about a zone\n  --path-zone=<zone>   Print file path of a zone [P only]\n\nPolicy Options\n  --get-policies       Print predefined policies\n  --get-active-policies\n                       Print currently active policies\n  --list-all-policies  List everything added for or enabled in all policies\n  --new-policy=<policy>\n                       Add a new empty policy\n  --new-policy-from-file=<filename> [--name=<policy>]\n                       Add a new policy from file with optional name override [P only]\n  --delete-policy=<policy>\n                       Delete an existing policy\n  --load-policy-defaults=<policy>\n                       Load policy default settings\n  --policy=<policy>    Use this policy to set or query options\n                       Usable for options marked with [O]\n  --info-policy=<policy>\n                       Print information about a policy\n  --path-policy=<policy>\n                       Print file path of a policy\n\nIPSet Options\n  --get-ipset-types    Print the supported ipset types\n  --new-ipset=<ipset> --type=<ipset type> [--option=<key>[=<value>]]..\n                       Add a new ipset [P only]\n  --new-ipset-from-file=<filename> [--name=<ipset>]\n                       Add a new ipset from file with optional name [P only]\n  --delete-ipset=<ipset>\n                       Delete an existing ipset [P only]\n  --load-ipset-defaults=<ipset>\n                       Load ipset default settings [P only]\n  --info-ipset=<ipset> Print information about an ipset\n  --path-ipset=<ipset> Print file path of an ipset [P only]\n  --get-ipsets         Print predefined ipsets\n  --ipset=<ipset> --set-description=<description>\n                       Set new description to ipset [P only]\n  --ipset=<ipset> --get-description\n                       Print description for ipset [P only]\n  --ipset=<ipset> --set-short=<description>\n                       Set new short description to ipset [P only]\n  --ipset=<ipset> --get-short\n                       Print short description for ipset [P only]\n  --ipset=<ipset> --add-entry=<entry>\n                       Add a new entry to an ipset [P]\n  --ipset=<ipset> --remove-entry=<entry>\n                       Remove an entry from an ipset [P]\n  --ipset=<ipset> --query-entry=<entry>\n                       Return whether ipset has an entry [P]\n  --ipset=<ipset> --get-entries\n                       List entries of an ipset [P]\n  --ipset=<ipset> --add-entries-from-file=<entry>\n                       Add a new entries to an ipset [P]\n  --ipset=<ipset> --remove-entries-from-file=<entry>\n                       Remove entries from an ipset [P]\n\nIcmpType Options\n  --new-icmptype=<icmptype>\n                       Add a new icmptype [P only]\n  --new-icmptype-from-file=<filename> [--name=<icmptype>]\n                       Add a new icmptype from file with optional name [P only]\n  --delete-icmptype=<icmptype>\n                       Delete an existing icmptype [P only]\n  --load-icmptype-defaults=<icmptype>\n                       Load icmptype default settings [P only]\n  --info-icmptype=<icmptype>\n                       Print information about an icmptype\n  --path-icmptype=<icmptype>\n                       Print file path of an icmptype [P only]\n  --icmptype=<icmptype> --set-description=<description>\n                       Set new description to icmptype [P only]\n  --icmptype=<icmptype> --get-description\n                       Print description for icmptype [P only]\n  --icmptype=<icmptype> --set-short=<description>\n                       Set new short description to icmptype [P only]\n  --icmptype=<icmptype> --get-short\n                       Print short description for icmptype [P only]\n  --icmptype=<icmptype> --add-destination=<ipv>\n                       Enable destination for ipv in icmptype [P only]\n  --icmptype=<icmptype> --remove-destination=<ipv>\n                       Disable destination for ipv in icmptype [P only]\n  --icmptype=<icmptype> --query-destination=<ipv>\n                       Return whether destination ipv is enabled in icmptype [P only]\n  --icmptype=<icmptype> --get-destinations\n                       List destinations in icmptype [P only]\n\nService Options\n  --new-service=<service>\n                       Add a new service [P only]\n  --new-service-from-file=<filename> [--name=<service>]\n                       Add a new service from file with optional name [P only]\n  --delete-service=<service>\n                       Delete an existing service [P only]\n  --load-service-defaults=<service>\n                       Load icmptype default settings [P only]\n  --info-service=<service>\n                       Print information about a service\n  --path-service=<service>\n                       Print file path of a service [P only]\n  --service=<service> --set-description=<description>\n                       Set new description to service [P only]\n  --service=<service> --get-description\n                       Print description for service [P only]\n  --service=<service> --set-short=<description>\n                       Set new short description to service [P only]\n  --service=<service> --get-short\n                       Print short description for service [P only]\n  --service=<service> --add-port=<portid>[-<portid>]/<protocol>\n                       Add a new port to service [P only]\n  --service=<service> --remove-port=<portid>[-<portid>]/<protocol>\n                       Remove a port from service [P only]\n  --service=<service> --query-port=<portid>[-<portid>]/<protocol>\n                       Return whether the port has been added for service [P only]\n  --service=<service> --get-ports\n                       List ports of service [P only]\n  --service=<service> --add-protocol=<protocol>\n                       Add a new protocol to service [P only]\n  --service=<service> --remove-protocol=<protocol>\n                       Remove a protocol from service [P only]\n  --service=<service> --query-protocol=<protocol>\n                       Return whether the protocol has been added for service [P only]\n  --service=<service> --get-protocols\n                       List protocols of service [P only]\n  --service=<service> --add-source-port=<portid>[-<portid>]/<protocol>\n                       Add a new source port to service [P only]\n  --service=<service> --remove-source-port=<portid>[-<portid>]/<protocol>\n                       Remove a source port from service [P only]\n  --service=<service> --query-source-port=<portid>[-<portid>]/<protocol>\n                       Return whether the source port has been added for service [P only]\n  --service=<service> --get-source-ports\n                       List source ports of service [P only]\n  --service=<service> --add-helper=<helper>\n                       Add a new helper to service [P only]\n  --service=<service> --remove-helper=<helper>\n                       Remove a helper from service [P only]\n  --service=<service> --query-helper=<helper>\n                       Return whether the helper has been added for service [P only]\n  --service=<service> --get-service-helpers\n                       List helpers of service [P only]\n  --service=<service> --set-destination=<ipv>:<address>[/<mask>]\n                       Set destination for ipv to address in service [P only]\n  --service=<service> --remove-destination=<ipv>\n                       Disable destination for ipv i service [P only]\n  --service=<service> --query-destination=<ipv>:<address>[/<mask>]\n                       Return whether destination ipv is set for service [P only]\n  --service=<service> --get-destinations\n                       List destinations in service [P only]\n  --service=<service> --add-include=<service>\n                       Add a new include to service [P only]\n  --service=<service> --remove-include=<service>\n                       Remove a include from service [P only]\n  --service=<service> --query-include=<service>\n                       Return whether the include has been added for service [P only]\n  --service=<service> --get-includes\n                       List includes of service [P only]\n\nOptions to Adapt and Query Zones and Policies\n  --list-all           List everything added for or enabled [P] [Z] [O]\n  --timeout=<timeval>  Enable an option for timeval time, where timeval is\n                       a number followed by one of letters 's' or 'm' or 'h'\n                       Usable for options marked with [T]\n  --set-description=<description>\n                       Set new description [P only] [Z] [O]\n  --get-description    Print description [P only] [Z] [O]\n  --get-target         Get the target [P only] [Z] [O]\n  --set-target=<target>\n                       Set the target [P only] [Z] [O]\n  --set-short=<description>\n                       Set new short description [Z] [O]\n  --get-short          Print short description [P only] [Z] [O]\n  --list-services      List services added [P] [Z]\n  --add-service=<service>\n                       Add a service [P] [Z] [O] [T]\n  --remove-service=<service>\n                       Remove a service [P] [Z] [O]\n  --query-service=<service>\n                       Return whether service has been added [P] [Z] [O]\n  --list-ports         List ports added [P] [Z] [O]\n  --add-port=<portid>[-<portid>]/<protocol>\n                       Add the port [P] [Z] [O] [T]\n  --remove-port=<portid>[-<portid>]/<protocol>\n                       Remove the port [P] [Z] [O]\n  --query-port=<portid>[-<portid>]/<protocol>\n                       Return whether the port has been added [P] [Z] [O]\n  --list-protocols     List protocols added [P] [Z] [O]\n  --add-protocol=<protocol>\n                       Add the protocol [P] [Z] [O] [T]\n  --remove-protocol=<protocol>\n                       Remove the protocol [P] [Z] [O]\n  --query-protocol=<protocol>\n                       Return whether the protocol has been added [P] [Z] [O]\n  --list-source-ports  List source ports added [P] [Z] [O]\n  --add-source-port=<portid>[-<portid>]/<protocol>\n                       Add the source port [P] [Z] [O] [T]\n  --remove-source-port=<portid>[-<portid>]/<protocol>\n                       Remove the source port [P] [Z] [O]\n  --query-source-port=<portid>[-<portid>]/<protocol>\n                       Return whether the source port has been added [P] [Z] [O]\n  --list-icmp-blocks   List Internet ICMP type blocks added [P] [Z] [O]\n  --add-icmp-block=<icmptype>\n                       Add an ICMP block [P] [Z] [O] [T]\n  --remove-icmp-block=<icmptype>\n                       Remove the ICMP block [P] [Z] [O]\n  --query-icmp-block=<icmptype>\n                       Return whether an ICMP block has been added [P] [Z] [O]\n  --list-forward-ports List IPv4 forward ports added [P] [Z] [O]\n  --add-forward-port=port=<portid>[-<portid>]:proto=<protocol>[:toport=<portid>[-<portid>]][:toaddr=<address>[/<mask>]]\n                       Add the IPv4 forward port [P] [Z] [O] [T]\n  --remove-forward-port=port=<portid>[-<portid>]:proto=<protocol>[:toport=<portid>[-<portid>]][:toaddr=<address>[/<mask>]]\n                       Remove the IPv4 forward port [P] [Z] [O]\n  --query-forward-port=port=<portid>[-<portid>]:proto=<protocol>[:toport=<portid>[-<portid>]][:toaddr=<address>[/<mask>]]\n                       Return whether the IPv4 forward port has been added [P] [Z] [O]\n  --add-masquerade     Enable IPv4 masquerade [P] [Z] [O] [T]\n  --remove-masquerade  Disable IPv4 masquerade [P] [Z] [O]\n  --query-masquerade   Return whether IPv4 masquerading has been enabled [P] [Z] [O]\n  --list-rich-rules    List rich language rules added [P] [Z] [O]\n  --add-rich-rule=<rule>\n                       Add rich language rule 'rule' [P] [Z] [O] [T]\n  --remove-rich-rule=<rule>\n                       Remove rich language rule 'rule' [P] [Z] [O]\n  --query-rich-rule=<rule>\n                       Return whether a rich language rule 'rule' has been\n                       added [P] [Z] [O]\n\nOptions to Adapt and Query Zones\n  --add-icmp-block-inversion\n                       Enable inversion of icmp blocks for a zone [P] [Z]\n  --remove-icmp-block-inversion\n                       Disable inversion of icmp blocks for a zone [P] [Z]\n  --query-icmp-block-inversion\n                       Return whether inversion of icmp blocks has been enabled\n                       for a zone [P] [Z]\n  --add-forward        Enable forwarding of packets between interfaces and\n                       sources in a zone [P] [Z] [T]\n  --remove-forward     Disable forwarding of packets between interfaces and\n                       sources in a zone [P] [Z]\n  --query-forward      Return whether forwarding of packets between interfaces\n                       and sources has been enabled for a zone [P] [Z]\n\nOptions to Adapt and Query Policies\n  --get-priority       Get the priority [P only] [O]\n  --set-priority=<priority>\n                       Set the priority [P only] [O]\n  --list-ingress-zones\n                       List ingress zones that are bound to a policy [P] [O]\n  --add-ingress-zone=<zone>\n                       Add the ingress zone to a policy [P] [O]\n  --remove-ingress-zone=<zone>\n                       Remove the ingress zone from a policy [P] [O]\n  --query-ingress-zone=<zone>\n                       Query whether the ingress zone has been adedd to a\n                       policy [P] [O]\n  --list-egress-zones\n                       List egress zones that are bound to a policy [P] [O]\n  --add-egress-zone=<zone>\n                       Add the egress zone to a policy [P] [O]\n  --remove-egress-zone=<zone>\n                       Remove the egress zone from a policy [P] [O]\n  --query-egress-zone=<zone>\n                       Query whether the egress zone has been adedd to a\n                       policy [P] [O]\n\nOptions to Handle Bindings of Interfaces\n  --list-interfaces    List interfaces that are bound to a zone [P] [Z]\n  --add-interface=<interface>\n                       Bind the <interface> to a zone [P] [Z]\n  --change-interface=<interface>\n                       Change zone the <interface> is bound to [P] [Z]\n  --query-interface=<interface>\n                       Query whether <interface> is bound to a zone [P] [Z]\n  --remove-interface=<interface>\n                       Remove binding of <interface> from a zone [P] [Z]\n\nOptions to Handle Bindings of Sources\n  --list-sources       List sources that are bound to a zone [P] [Z]\n  --add-source=<source>[/<mask>]|<MAC>|ipset:<ipset>\n                       Bind the source to a zone [P] [Z]\n  --change-source=<source>[/<mask>]|<MAC>|ipset:<ipset>\n                       Change zone the source is bound to [Z]\n  --query-source=<source>[/<mask>]|<MAC>|ipset:<ipset>\n                       Query whether the source is bound to a zone [P] [Z]\n  --remove-source=<source>[/<mask>]|<MAC>|ipset:<ipset>\n                       Remove binding of the source from a zone [P] [Z]\n\nHelper Options\n  --new-helper=<helper> --module=<module> [--family=<family>]\n                       Add a new helper [P only]\n  --new-helper-from-file=<filename> [--name=<helper>]\n                       Add a new helper from file with optional name [P only]\n  --delete-helper=<helper>\n                       Delete an existing helper [P only]\n  --load-helper-defaults=<helper>\n                       Load helper default settings [P only]\n  --info-helper=<helper> Print information about an helper\n  --path-helper=<helper> Print file path of an helper [P only]\n  --get-helpers         Print predefined helpers\n  --helper=<helper> --set-description=<description>\n                       Set new description to helper [P only]\n  --helper=<helper> --get-description\n                       Print description for helper [P only]\n  --helper=<helper> --set-short=<description>\n                       Set new short description to helper [P only]\n  --helper=<helper> --get-short\n                       Print short description for helper [P only]\n  --helper=<helper> --add-port=<portid>[-<portid>]/<protocol>\n                       Add a new port to helper [P only]\n  --helper=<helper> --remove-port=<portid>[-<portid>]/<protocol>\n                       Remove a port from helper [P only]\n  --helper=<helper> --query-port=<portid>[-<portid>]/<protocol>\n                       Return whether the port has been added for helper [P only]\n  --helper=<helper> --get-ports\n                       List ports of helper [P only]\n  --helper=<helper> --set-module=<module>\n                       Set module to helper [P only]\n  --helper=<helper> --get-module\n                       Get module from helper [P only]\n  --helper=<helper> --set-family={ipv4|ipv6|}\n                       Set family for helper [P only]\n  --helper=<helper> --get-family\n                       Get module from helper [P only]\n\nDirect Options\n  --direct             First option for all direct options\n  --get-all-chains\n                       Get all chains [P]\n  --get-chains {ipv4|ipv6|eb} <table>\n                       Get all chains added to the table [P]\n  --add-chain {ipv4|ipv6|eb} <table> <chain>\n                       Add a new chain to the table [P]\n  --remove-chain {ipv4|ipv6|eb} <table> <chain>\n                       Remove the chain from the table [P]\n  --query-chain {ipv4|ipv6|eb} <table> <chain>\n                       Return whether the chain has been added to the table [P]\n  --get-all-rules\n                       Get all rules [P]\n  --get-rules {ipv4|ipv6|eb} <table> <chain>\n                       Get all rules added to chain in table [P]\n  --add-rule {ipv4|ipv6|eb} <table> <chain> <priority> <arg>...\n                       Add rule to chain in table [P]\n  --remove-rule {ipv4|ipv6|eb} <table> <chain> <priority> <arg>...\n                       Remove rule with priority from chain in table [P]\n  --remove-rules {ipv4|ipv6|eb} <table> <chain>\n                       Remove rules from chain in table [P]\n  --query-rule {ipv4|ipv6|eb} <table> <chain> <priority> <arg>...\n                       Return whether a rule with priority has been added to\n                       chain in table [P]\n  --passthrough {ipv4|ipv6|eb} <arg>...\n                       Pass a command through (untracked by firewalld)\n  --get-all-passthroughs\n                       Get all tracked passthrough rules [P]\n  --get-passthroughs {ipv4|ipv6|eb} <arg>...\n                       Get tracked passthrough rules [P]\n  --add-passthrough {ipv4|ipv6|eb} <arg>...\n                       Add a new tracked passthrough rule [P]\n  --remove-passthrough {ipv4|ipv6|eb} <arg>...\n                       Remove a tracked passthrough rule [P]\n  --query-passthrough {ipv4|ipv6|eb} <arg>...\n                       Return whether the tracked passthrough rule has been\n                       added [P]\n\nLockdown Options\n  --lockdown-on        Enable lockdown.\n  --lockdown-off       Disable lockdown.\n  --query-lockdown     Query whether lockdown is enabled\n\nLockdown Whitelist Options\n  --list-lockdown-whitelist-commands\n                       List all command lines that are on the whitelist [P]\n  --add-lockdown-whitelist-command=<command>\n                       Add the command to the whitelist [P]\n  --remove-lockdown-whitelist-command=<command>\n                       Remove the command from the whitelist [P]\n  --query-lockdown-whitelist-command=<command>\n                       Query whether the command is on the whitelist [P]\n  --list-lockdown-whitelist-contexts\n                       List all contexts that are on the whitelist [P]\n  --add-lockdown-whitelist-context=<context>\n                       Add the context context to the whitelist [P]\n  --remove-lockdown-whitelist-context=<context>\n                       Remove the context from the whitelist [P]\n  --query-lockdown-whitelist-context=<context>\n                       Query whether the context is on the whitelist [P]\n  --list-lockdown-whitelist-uids\n                       List all user ids that are on the whitelist [P]\n  --add-lockdown-whitelist-uid=<uid>\n                       Add the user id uid to the whitelist [P]\n  --remove-lockdown-whitelist-uid=<uid>\n                       Remove the user id uid from the whitelist [P]\n  --query-lockdown-whitelist-uid=<uid>\n                       Query whether the user id uid is on the whitelist [P]\n  --list-lockdown-whitelist-users\n                       List all user names that are on the whitelist [P]\n  --add-lockdown-whitelist-user=<user>\n                       Add the user name user to the whitelist [P]\n  --remove-lockdown-whitelist-user=<user>\n                       Remove the user name user from the whitelist [P]\n  --query-lockdown-whitelist-user=<user>\n                       Query whether the user name user is on the whitelist [P]\n\nPanic Options\n  --panic-on           Enable panic mode\n  --panic-off          Disable panic mode\n  --query-panic        Query whether panic mode is enabled\n\n"
+}

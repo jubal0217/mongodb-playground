@@ -1,4 +1,5 @@
 import { isDir, readFile, writeFile } from '../fs';
+import { STRERROR, WAIT, connect as tcpConnect } from '../net';
 import { LOGIN_USER } from '../image';
 import type { Ask, Host, Server } from '../playground';
 import { makeShell } from '../playground';
@@ -17,7 +18,8 @@ import { getopt } from './getopt';
  */
 
 /** The laptop's address on the lab network, as sshd logs it. */
-export const LAPTOP_IP = '10.0.0.1';
+export { LAPTOP_IP } from '../net';
+import { LAPTOP_IP } from '../net';
 /** What a client is offered once the key is refused: cloud-init turns password logins off. */
 const METHODS = 'publickey,gssapi-keyex,gssapi-with-mic';
 const USAGE = `usage: ssh [-46AaCfGgKkMNnqsTtVvXxYy] [-B bind_interface] [-b bind_address]
@@ -96,10 +98,34 @@ export const ssh: Cmd = (c) => {
     );
     return fail(c, `ssh: connect to host ${host} port ${port}: No route to host\n`);
   }
-  if (port !== '22')
-    return fail(c, `ssh: connect to host ${host} port ${port}: Connection refused\n`);
-
   const server = c.s.playground.servers[target]!;
+  // The TCP connection comes first: a firewall answers before any host key is shown.
+  const outcome = tcpConnect(c.s.playground, c.s.host, server, Number(port), /^127\./.test(ip));
+  if (outcome !== 'ok') {
+    const limit = p.opts
+      .filter(([k, v]) => k === 'o' && /^connecttimeout[= ]\d+$/i.test(v ?? ''))
+      .map(([, v]) => Number(/(\d+)$/.exec(v!)![1]))
+      .pop();
+    c.s.playground.clock += outcome === 'timeout' && limit ? limit : WAIT[outcome];
+    if (outcome !== 'refused') {
+      c.note(
+        `${server.name}'s firewall turned the connection away: port ${port} isn't open for your address there. On ${server.name}, firewall-cmd --get-active-zones shows which zone your address falls in.` +
+          (fromLaptop(c)
+            ? " A real server would need its provider's console now; sessions that are already open still work."
+            : ''),
+        'info',
+      );
+    }
+    return fail(c, `ssh: connect to host ${host} port ${port}: ${STRERROR[outcome]}\n`);
+  }
+  if (port !== '22') {
+    // Something else listens there (mongod): it closes on SSH's greeting.
+    return fail(
+      c,
+      `kex_exchange_identification: Connection closed by remote host\nConnection closed by ${ip} port ${port}\n`,
+    );
+  }
+
   const known = readFile(c.s.host, knownHostsPath(c), c.user);
   const line = `${host} ssh-ed25519 ${server.hostKey}`;
   const isKnown = 'content' in known && known.content.split('\n').includes(line);

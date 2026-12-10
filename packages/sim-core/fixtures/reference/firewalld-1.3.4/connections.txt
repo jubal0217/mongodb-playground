@@ -1,0 +1,541 @@
+#### A: mongodb1 default public zone, mongod on 10.0.0.11:27017
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+
+### $ su - cloud-user -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new mongodb1.example.net true'
+Warning: Permanently added 'mongodb1.example.net' (ED25519) to the list of known hosts.
+cloud-user@mongodb1.example.net: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).
+### exit 255
+
+### $ ping -c 1 -W 2 10.0.0.11
+PING 10.0.0.11 (10.0.0.11) 56(84) bytes of data.
+64 bytes from 10.0.0.11: icmp_seq=1 ttl=64 time=0.067 ms
+
+--- 10.0.0.11 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.067/0.067/0.067/0.000 ms
+### exit 0
+#### B: port opened in public (default zone) only
+
+### $ firewall-cmd --add-port=27017/tcp
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+1
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+open
+### exit 0
+
+### $ firewall-cmd --remove-port=27017/tcp
+success
+### exit 0
+#### C: internal source + port, runtime only
+
+### $ firewall-cmd --zone=internal --add-source=10.0.0.0/24
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+
+### $ firewall-cmd --zone=internal --add-port=27017/tcp
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+1
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+open
+### exit 0
+
+### $ su - cloud-user -c 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new mongodb1.example.net true'
+cloud-user@mongodb1.example.net: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).
+### exit 255
+#### D: source in internal, port only in public
+
+### $ firewall-cmd --zone=internal --remove-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --add-port=27017/tcp
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+
+### $ firewall-cmd --remove-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-port=27017/tcp
+success
+### exit 0
+#### E: mongod stopped
+
+### $ systemctl stop mongod
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoNetworkError: connect ECONNREFUSED 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: Connection refused
+bash: line 1: /dev/tcp/10.0.0.11/27017: Connection refused
+### exit 1
+
+### $ systemctl start mongod
+### exit 0
+#### F: ssh removed from internal
+
+### $ firewall-cmd --zone=internal --remove-service=ssh
+success
+### exit 0
+
+### $ time
+
+real	0m0.000s
+user	0m0.000s
+sys	0m0.000s
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-service=ssh
+success
+### exit 0
+#### G: rich rules
+
+### $ firewall-cmd --zone=internal --add-rich-rule="rule family=ipv4 source address=10.0.0.10 port port=27017 protocol=tcp reject"
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoNetworkError: connect ECONNREFUSED 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: Connection refused
+bash: line 1: /dev/tcp/10.0.0.11/27017: Connection refused
+### exit 1
+
+### $ firewall-cmd --zone=internal --remove-rich-rule="rule family=ipv4 source address=10.0.0.10 port port=27017 protocol=tcp reject"
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-rich-rule="rule family=ipv4 source address=10.0.0.10 port port=27017 protocol=tcp reject type=icmp-host-prohibited"
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+
+### $ firewall-cmd --zone=internal --remove-rich-rule="rule family=ipv4 source address=10.0.0.10 port port=27017 protocol=tcp reject type=icmp-host-prohibited"
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --add-rich-rule="rule family=ipv4 source address=10.0.0.10 port port=27017 protocol=tcp drop"
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: Server selection timed out after 30000 ms
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+### exit 124
+
+### $ firewall-cmd --zone=internal --remove-rich-rule="rule family=ipv4 source address=10.0.0.10 port port=27017 protocol=tcp drop"
+success
+### exit 0
+#### F: ssh removed from internal (reject)
+
+### $ firewall-cmd --zone=internal --remove-service=ssh
+success
+### exit 0
+
+### $ su - cloud-user -c 'time ssh -o BatchMode=yes mongodb1.example.net true'
+ssh: connect to host mongodb1.example.net port 22: No route to host
+
+real	0m1.012s
+user	0m0.005s
+sys	0m0.000s
+### exit 255
+
+### $ firewall-cmd --zone=internal --add-service=ssh
+success
+### exit 0
+#### H: internal target DROP, port 27017 open, ssh removed -> drop
+
+### $ firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --set-target=DROP
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ firewall-cmd --zone=internal --list-all
+internal (active)
+  target: DROP
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 10.0.0.0/24
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: Server selection timed out after 30000 ms
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+### exit 124
+
+### $ su - cloud-user -c 'time ssh -o BatchMode=yes mongodb1.example.net true'
+cloud-user@mongodb1.example.net: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).
+
+real	0m0.069s
+user	0m0.006s
+sys	0m0.006s
+### exit 255
+#### I: internal target REJECT
+
+### $ firewall-cmd --permanent --zone=internal --set-target=REJECT
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+
+### $ su - cloud-user -c 'time ssh -o BatchMode=yes mongodb1.example.net true'
+cloud-user@mongodb1.example.net: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).
+
+real	0m0.070s
+user	0m0.010s
+sys	0m0.000s
+### exit 255
+
+### $ firewall-cmd --permanent --zone=internal --set-target=default
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+1
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+open
+### exit 0
+#### J: 27017 closed in internal, direct ACCEPT rule for 27017
+
+### $ firewall-cmd --zone=internal --remove-port=27017/tcp
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+
+### $ firewall-cmd --direct --add-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j ACCEPT
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+
+### $ firewall-cmd --direct --remove-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j ACCEPT
+success
+### exit 0
+#### K: 27017 open in internal, direct DROP for source 10.0.0.10
+
+### $ firewall-cmd --zone=internal --add-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --direct --add-rule ipv4 filter INPUT 0 -s 10.0.0.10 -p tcp --dport 27017 -j DROP
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: Server selection timed out after 30000 ms
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+### exit 124
+
+### $ firewall-cmd --direct --remove-rule ipv4 filter INPUT 0 -s 10.0.0.10 -p tcp --dport 27017 -j DROP
+success
+### exit 0
+#### K2: direct REJECT
+
+### $ firewall-cmd --direct --add-rule ipv4 filter INPUT 0 -s 10.0.0.10 -p tcp --dport 27017 -j REJECT
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoNetworkError: connect ECONNREFUSED 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: Connection refused
+bash: line 1: /dev/tcp/10.0.0.11/27017: Connection refused
+### exit 1
+
+### $ firewall-cmd --direct --remove-rule ipv4 filter INPUT 0 -s 10.0.0.10 -p tcp --dport 27017 -j REJECT
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+1
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+open
+### exit 0
+#### L: ssh dropped (internal target DROP, ssh service removed)
+
+### $ firewall-cmd --permanent --zone=internal --set-target=DROP
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --remove-service=ssh
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ su - cloud-user -c 'time ssh -o BatchMode=yes mongodb1.example.net true'
+ssh: connect to host mongodb1.example.net port 22: Connection timed out
+
+real	2m14.122s
+user	0m0.005s
+sys	0m0.000s
+### exit 255
+
+### $ firewall-cmd --permanent --zone=internal --set-target=default
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-service=ssh
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+#### M: 27017 closed in internal; policy internal->HOST with port 27017 (target CONTINUE)
+
+### $ firewall-cmd --permanent --zone=internal --remove-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --new-policy=mongo-in
+success
+### exit 0
+
+### $ firewall-cmd --permanent --policy=mongo-in --add-ingress-zone=internal
+success
+### exit 0
+
+### $ firewall-cmd --permanent --policy=mongo-in --add-egress-zone=HOST
+success
+### exit 0
+
+### $ firewall-cmd --permanent --policy=mongo-in --add-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ firewall-cmd --get-active-policies
+allow-host-ipv6
+  ingress-zones: ANY
+  egress-zones: HOST
+mongo-in
+  ingress-zones: internal
+  egress-zones: HOST
+### exit 0
+
+### $ firewall-cmd --info-policy=mongo-in
+mongo-in (active)
+  priority: -1
+  target: CONTINUE
+  ingress-zones: internal
+  egress-zones: HOST
+  services: 
+  ports: 27017/tcp
+  protocols: 
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+1
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+open
+### exit 0
+#### N: policy without the port, target REJECT, priority -100
+
+### $ firewall-cmd --permanent --policy=mongo-in --remove-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+### exit 0
+
+### $ firewall-cmd --permanent --policy=mongo-in --set-target=REJECT
+success
+### exit 0
+
+### $ firewall-cmd --permanent --policy=mongo-in --set-priority=-100
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+### exit 1
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/27017: No route to host
+### exit 1
+#### O: same policy, priority 100 (after zones)
+
+### $ firewall-cmd --permanent --policy=mongo-in --set-priority=100
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+1
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+open
+### exit 0
+
+### $ firewall-cmd --permanent --delete-policy=mongo-in
+success
+### exit 0
+
+### $ firewall-cmd --reload
+success
+### exit 0
+#### P: panic
+
+### $ firewall-cmd --panic-on
+success
+### exit 0
+
+### $ firewall-cmd --query-panic
+yes
+### exit 0
+
+### $ timeout 3 bash -c echo > /dev/tcp/10.0.0.11/27017
+bash: connect: Connection timed out
+bash: line 1: /dev/tcp/10.0.0.11/27017: Connection timed out
+### exit 1
+
+### $ firewall-cmd --panic-off
+success
+### exit 0
+
+### $ firewall-cmd --panic-off
+Warning: NOT_ENABLED: panic mode is not enabled
+success
+### exit 0
+
+### $ su - cloud-user -c "timeout 40 mongosh --quiet --host mongodb1.example.net --port 27017 --eval 'db.runCommand({ping: 1}).ok'"
+1
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/27017' && echo open
+open
+### exit 0
