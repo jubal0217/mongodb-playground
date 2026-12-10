@@ -1,0 +1,51 @@
+> mongosh --version
+> echo $?
+> mongosh
+> echo $?
+> sudo systemctl start mongod
+> mongosh
+> db.getMongo()
+> db.version()
+> db
+> show dbs
+> use admin
+> db
+> use test
+> db.hello()
+> db.adminCommand({ ping: 1 })
+> db.runCommand({ping:1})
+> rs.status()
+> rs.conf()
+> rs.initiate()
+> rs.hello()
+> help
+> rs.help()
+> foo
+> db.foo()
+> db.getMongo(
+> )
+> rs.initiate( {
+>    _id : "rs0",
+>    members: [
+>       { _id: 0, host: "mongodb0.example.net:27017" }
+>    ]
+> })
+> x = 1
+> x
+> cfg = { _id: "rs0", members: [] }
+> cfg.members
+> cfg._id = 'rs1'
+> cfg
+> db.getMongo())
+> version()
+> show collections
+> exit
+> echo $?
+> mongosh
+> quit()
+> echo $?
+> mongosh --quiet
+> .exit
+> mongosh
+^D
+> echo $?

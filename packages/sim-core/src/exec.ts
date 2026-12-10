@@ -8,6 +8,8 @@ import { Screen, bash, makeCall, runScript } from './shell/run';
 import type { Ask, Playground } from './playground';
 import { clonePlayground, currentHost, loginShell } from './playground';
 import { now } from './time';
+import { mongoshInput, mongoshPrompt } from './mongosh/repl';
+import type { Server } from './playground';
 
 export interface ExecResult {
   playground: Playground;
@@ -62,6 +64,15 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
     err: (t) => screen.write(t, 'err'),
   };
 
+  if (host.mongosh && !playground.ask) {
+    if (input.trim() || host.mongosh.pending) tick(SECONDS_PER_COMMAND);
+    const status = mongoshInput(s, host as Server, input);
+    if (status !== null) {
+      host.mongosh = undefined;
+      host.shell.status = status;
+    }
+    return done();
+  }
   if (playground.ask) {
     const ask = playground.ask;
     playground.ask = null;
@@ -113,6 +124,8 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
   if (ctl.ask) {
     playground.ask = ctl.ask.ask;
     io.out(ctl.ask.prompt);
+  } else if (ctl.mongosh) {
+    host.mongosh = ctl.mongosh;
   } else if (ctl.enter) {
     host.outer.push(host.shell);
     host.shell = ctl.enter;
@@ -143,8 +156,9 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
 /** Bash's PS1 on RHEL, `[\u@\h \W]\$ `, PS2 while a command is unfinished, or nothing while a question waits. */
 export function prompt(playground: Playground): string {
   if (playground.ask) return '';
-  if (playground.pending) return '> ';
   const host = currentHost(playground);
+  if (host.mongosh) return mongoshPrompt(host.mongosh);
+  if (playground.pending) return '> ';
   const sh = host.shell;
   if (playground.at === null) return `you@laptop:${sh.cwd === sh.home ? '~' : sh.cwd}$ `;
   const dir =

@@ -232,3 +232,126 @@ describe('engine properties', () => {
     );
   });
 });
+
+// JavaScript-shaped input for an open mongosh session.
+const jsPiece = fc.oneof(
+  fc.constantFrom(
+    ' ',
+    '(',
+    ')',
+    '{',
+    '}',
+    '[',
+    ']',
+    ':',
+    ',',
+    ';',
+    '.',
+    "'",
+    '"',
+    '`',
+    '\n',
+    '=',
+    '+',
+    '-',
+    '*',
+    '/',
+    '!',
+    '?',
+    '?.',
+    '++',
+    '--',
+    '=>',
+    '/*',
+    '//',
+    '\\',
+    '“',
+    '0',
+    '1e3',
+    '-0',
+  ),
+  fc.constantFrom(
+    'db',
+    'rs',
+    '.status()',
+    '.conf()',
+    '.initiate(',
+    '.hello()',
+    '.getMongo()',
+    '.version()',
+    '.getSiblingDB(',
+    '.adminCommand(',
+    '.runCommand(',
+    '{ ping: 1 }',
+    'use admin',
+    'show dbs',
+    'show collections',
+    'exit',
+    'quit()',
+    'help',
+    'it',
+    'x',
+    'cfg',
+    'cfg.members',
+    'var',
+    'let',
+    'const',
+    'for',
+    'function',
+    '_id',
+    'members',
+    'host',
+    '"mongodb0.example.net:27017"',
+    'ObjectId(',
+    'NumberLong(',
+    'ISODate(',
+    'Timestamp(',
+    'print(',
+    'printjson(',
+    'sleep(10)',
+    'db.foo.find()',
+    'rs.status',
+    'undefined',
+    'null',
+    'NaN',
+    'Infinity',
+    'mongosh --host',
+  ),
+  fc.string({ maxLength: 3 }),
+);
+const jsLine = fc.array(jsPiece, { maxLength: 10 }).map((a) => a.join(''));
+
+/** mongod installed and running on mongodb0, and a mongosh session open there. */
+const inMongosh = (() => {
+  let pg = createPlayground({
+    servers: [{ name: 'mongodb0', ip: '10.0.0.10', hostname: 'mongodb0.example.net' }],
+    at: 0,
+    start: START,
+  });
+  for (const l of [
+    "printf '[mongodb-org-9.0]\\nname=MongoDB Repository\\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://pgp.mongodb.com/server-9.asc\\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null",
+    'sudo yum install -y -q mongodb-org',
+    'sudo systemctl start mongod',
+    'mongosh --quiet',
+  ]) {
+    pg = exec(pg, l).playground;
+  }
+  return pg;
+})();
+
+describe('mongosh properties', () => {
+  it('has a session open to start from', () => {
+    expect(inMongosh.servers[0]!.mongosh).toBeDefined();
+  });
+
+  it('never throws, gives the same output for the same input, and stays plain JSON', () => {
+    fc.assert(
+      fc.property(fc.array(jsLine, { maxLength: 6 }), (lines) => {
+        const a = run(inMongosh, lines);
+        expect(run(inMongosh, lines)).toEqual(a);
+        expect(JSON.parse(JSON.stringify(a.playground))).toEqual(a.playground);
+      }),
+      { numRuns: 300 },
+    );
+  });
+});

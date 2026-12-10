@@ -1,4 +1,4 @@
-import { verdict } from './firewalld/filter';
+import { established, verdict } from './firewalld/filter';
 import type { Host, Playground, Server } from './playground';
 
 /**
@@ -36,7 +36,9 @@ export function connect(
   port: number,
   loopback = false,
 ): Outcome {
-  if (loopback || from === target) return listening(target, '127.0.0.1', port) ? 'ok' : 'refused';
+  if (loopback) return listening(target, '127.0.0.1', port) ? 'ok' : 'refused';
+  // To its own address a server talks over lo, which firewalld doesn't filter.
+  if (from === target) return listening(target, target.ip, port) ? 'ok' : 'refused';
   const src = from === pg.laptop ? LAPTOP_IP : (from as Server).ip;
   switch (verdict(target, pg.clock, src, port)) {
     case 'accept':
@@ -59,3 +61,17 @@ export const STRERROR: Record<Exclude<Outcome, 'ok'>, string> = {
   'net-unreach': 'Network is unreachable',
   timeout: 'Connection timed out',
 };
+
+/** Whether a connection already open from `from` to `target` still gets its packets through. */
+export function stillOpen(pg: Playground, from: Host, target: Server, port: number): Outcome {
+  if (from === target) return 'ok';
+  const src = from === pg.laptop ? LAPTOP_IP : (from as Server).ip;
+  switch (established(target, pg.clock, src, port)) {
+    case 'accept':
+      return 'ok';
+    case 'drop':
+      return 'timeout';
+    default:
+      return 'refused';
+  }
+}

@@ -1,0 +1,10 @@
+> mongosh --host mongodb1.example.net --quiet
+> db.version()
+! mongodb1: firewall-cmd -q --zone=internal --remove-source=10.0.0.0/24
+! mongodb1: systemctl restart mongod
+# sleep 2
+> db.version()
+> db.version()
+! mongodb1: firewall-cmd -q --zone=internal --add-source=10.0.0.0/24
+> db.version()
+> exit

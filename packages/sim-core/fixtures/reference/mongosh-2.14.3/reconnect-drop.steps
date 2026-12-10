@@ -1,0 +1,11 @@
+> mongosh --host mongodb1.example.net --quiet
+> db.version()
+! mongodb1: systemctl stop mongod
+! mongodb1: firewall-cmd -q --direct --add-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+! mongodb1: systemctl start mongod
+# sleep 15
+> db.version()
+> db.version()
+! mongodb1: firewall-cmd -q --direct --remove-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+> db.version()
+> exit

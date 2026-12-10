@@ -1,0 +1,50 @@
+! mongodb1: systemctl start mongod
+# sleep 2
+> mongosh --host mongodb1.example.net --port 27017
+> echo $?
+> mongosh --host mongodb0.example.net
+! mongodb1: firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && firewall-cmd -q --reload
+> mongosh --host mongodb1.example.net --port 27017
+! mongodb1: sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' /etc/mongod.conf && systemctl restart mongod
+# sleep 2
+> mongosh --host mongodb1.example.net --port 27017
+> db.getMongo()
+> exit
+> mongosh --host mongodb1.example.net:27017 --quiet
+> db.getMongo()
+> exit
+> mongosh mongodb1.example.net --quiet
+> db.getMongo()
+> exit
+> mongosh "mongodb://mongodb1.example.net:27017/admin" --quiet
+> db.getMongo()
+> exit
+> mongosh --host 10.0.0.11 --quiet
+> db.getMongo()
+> exit
+> mongosh --host mongodb3.example.net
+> echo $?
+! mongodb1: firewall-cmd -q --direct --add-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+> mongosh --host mongodb1.example.net --port 27017
+> echo $?
+! mongodb1: firewall-cmd -q --direct --remove-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+! mongodb1: systemctl stop mongod
+> mongosh --host mongodb1.example.net --port 27017
+! mongodb1: systemctl start mongod
+# sleep 2
+> mongosh --host mongodb1.example.net --port 27017 --quiet
+! mongodb1: systemctl stop mongod
+> db.version()
+> db.version()
+! mongodb1: systemctl start mongod
+# sleep 2
+> db.version()
+> exit
+> mongosh --quiet
+! mongodb0: systemctl stop mongod
+> db.version()
+> show dbs
+! mongodb0: systemctl start mongod
+# sleep 2
+> db.version()
+> exit

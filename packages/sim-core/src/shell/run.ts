@@ -1,5 +1,6 @@
 import { dispatch } from '../commands';
 import { readFile, resolvePath, writeFile } from '../fs';
+import type { MongoshSession } from '../mongosh/repl';
 import type { Ask, Host, Playground, ShellState } from '../playground';
 import type { AndOr, Command, Pipeline, Script, Word } from './parse';
 import { parse } from './parse';
@@ -65,11 +66,17 @@ export interface Ctl {
   login?: number;
   /** A question to put to the learner (ssh's host key check, a password). */
   ask?: { ask: Ask; prompt: string };
+  /** mongosh started: the learner types into it next. */
+  mongosh?: MongoshSession;
 }
 
 /** Something that ends the line typed: the rest waits, as when a real program takes the terminal. */
 const halted = (ctl: Ctl): boolean =>
-  ctl.exit || ctl.enter !== undefined || ctl.login !== undefined || ctl.ask !== undefined;
+  ctl.exit ||
+  ctl.enter !== undefined ||
+  ctl.login !== undefined ||
+  ctl.ask !== undefined ||
+  ctl.mongosh !== undefined;
 
 /** What a command gets to work with. */
 export interface Call {

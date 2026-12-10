@@ -1,0 +1,39 @@
+> mongosh --quiet
+> rs.status
+> db.getMongo
+> rs.foo()
+> db.getMongo().foo
+> db.hello().me
+> sudo systemctl status mongod
+> mongosh --host mongodb1.example.net
+> show foo
+> show
+> use
+> db.getName()
+> db.adminCommand('ping')
+> db.runCommand('ping')
+> db.runCommand({ hello: 1 })
+> db.adminCommand({ getCmdLineOpts: 1 })
+> db.serverCmdLineOpts()
+> db.isMaster()
+> rs.isMaster()
+> print('hi')
+> printjson({ a: 1 })
+> print({ a: 1 }, 'two', 3)
+> sleep(100)
+> db.getSiblingDB('admin')
+> db.getSiblingDB('admin').getName()
+> db.getMongo().getDBNames()
+> rs.status().ok
+> var y = 5
+> y
+> let z = 6
+> const w = 7
+> w = 8
+> undefinedThing.x
+> rs.initiate({ _id: 'rs0', members: [ { _id: 0, host: 'mongodb0.example.net:27017' } ] }
+> 
+> )
+> exit()
+> mongosh --quiet
+> quit

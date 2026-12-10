@@ -1,0 +1,39 @@
+> mongosh --quiet
+> x = {a: 1 b: 2}
+> rs.initiate({_id: "rs0" members: []})
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" } ] } ))
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" } ] ] )
+> 'unterminated
+> db.getMongo(,)
+> )
+> rs.initiate({_id: “rs0”})
+> rs.status() rs.conf()
+> rs.initiate( {
+>    _id : "rs0",
+>    members: [
+>       { _id: 0, host: "mongodb0.example.net:27017" }
+>       { _id: 1, host: "mongodb1.example.net:27017" }
+>    ]
+> })
+> x =
+> 1
+> rs.status(
+> 
+> )
+> rs
+> db.getMongo().getURI()
+> 5 +
+> 3
+> "a" + 'b'
+> exit(2)
+> echo $?
+> mongosh --host mongodb1.example.net --quiet
+> db.version()
+! mongodb1: firewall-cmd -q --zone=internal --remove-source=10.0.0.0/24
+> db.version()
+! mongodb1: firewall-cmd -q --zone=internal --add-source=10.0.0.0/24
+! mongodb1: firewall-cmd -q --direct --add-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+> db.version()
+! mongodb1: firewall-cmd -q --direct --remove-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+> db.version()
+> exit

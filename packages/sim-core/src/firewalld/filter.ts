@@ -181,3 +181,16 @@ export function verdict(sv: Server, now: number, src: string, port: number): Ver
   }
   return 'reject-host';
 }
+
+/**
+ * A packet of a connection that is already open. firewalld accepts established traffic before
+ * its zones and policies, so only panic mode and direct rules (iptables-nft's own chain) still
+ * stop it, as recorded: taking a source out of the zone left an open mongosh session working,
+ * a direct DROP rule broke it.
+ */
+export function established(sv: Server, now: number, src: string, port: number): Verdict {
+  const rt = runtime(sv, now);
+  if (!rt) return 'accept';
+  if (rt.panic || rt.broken) return 'drop';
+  return directVerdict(rt, src, port) ?? 'accept';
+}

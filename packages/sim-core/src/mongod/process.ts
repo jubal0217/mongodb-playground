@@ -25,6 +25,10 @@ export interface MongodRun {
   port: number;
   /** The addresses it listens on, as `ip:port`. */
   listen: string[];
+  /** Its startup warnings as mongosh shows them: the log line's date, then its message. */
+  warnings: string[];
+  /** Connections accepted so far; the next one gets this number plus one. */
+  connections: number;
 }
 
 export interface StartOutcome {
@@ -63,7 +67,7 @@ function uuid(pg: Playground): string {
 }
 
 /** "Options set by command line": the settings as a document, keys in order, values typed. */
-function optionsJson(options: Options): string {
+export function optionsJson(options: Options): string {
   const doc: Record<string, unknown> = { config: CONFIG };
   for (const [path, value] of options) {
     const keys = path.split('.');
@@ -86,8 +90,8 @@ function optionsJson(options: Options): string {
   return JSON.stringify(sorted(doc));
 }
 
-/** Resolves a bindIp entry as glibc would on the server: /etc/hosts, then its own hostname. */
-function resolve(server: Server, name: string): string | null {
+/** Resolves a name as glibc would on the server: /etc/hosts, then its own hostname. */
+export function resolve(server: Server, name: string): string | null {
   if (/^[\d.]+$/.test(name) || name.includes(':')) return name;
   for (const line of (server.fs.files['/etc/hosts']?.content ?? '').split('\n')) {
     const [ip, ...names] = line.replace(/#.*/, '').trim().split(/\s+/);
@@ -300,6 +304,14 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
     dbPath,
     port,
     listen,
+    warnings: out.flatMap((l) => {
+      const m =
+        /^\{"t":\{"\$date":"([^"]+)"\}.*"msg":"((?:[^"\\]|\\.)*)".*"tags":\["startupWarnings"\]/.exec(
+          l,
+        );
+      return m ? [`${m[1]}: ${JSON.parse(`"${m[2]}"`) as string}`] : [];
+    }),
+    connections: 0,
   };
   return { lines, exit: null };
 }

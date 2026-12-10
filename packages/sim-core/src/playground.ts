@@ -2,6 +2,7 @@ import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER, RHEL_REPOS } from './imag
 import type { FwRuntime } from './firewalld/daemon';
 import { bootWithFirewalld } from './firewalld/install';
 import type { MongodRun } from './mongod/process';
+import type { MongoshSession } from './mongosh/repl';
 import { nextRandom } from './rng';
 import type { Systemd } from './systemd/manager';
 
@@ -52,6 +53,8 @@ export interface Host {
   shell: ShellState;
   /** Shells waiting underneath it, innermost last: `sudo -i` puts the login shell here. */
   outer: ShellState[];
+  /** An open mongosh session, which takes what's typed until it ends. */
+  mongosh?: MongoshSession;
 }
 
 export interface Server extends Host {

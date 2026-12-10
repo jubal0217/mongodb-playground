@@ -1,0 +1,364 @@
+[cloud-user@mongodb0 ~]$ mongosh --help
+
+  $ mongosh [options] [db address] [file names (ending in .js or .mongodb)]
+
+  Options:
+
+    -h, --help                                 Show this usage information
+    -f, --file [arg]                           Load the specified mongosh script
+        --host [arg]                           Server to connect to
+        --port [arg]                           Port to connect to
+        --build-info                           Show build information
+        --version                              Show version information
+        --quiet                                Silence output from the shell dur
+ing the connection process
+        --shell                                Run the shell after executing fil
+es
+        --nodb                                 Don't connect to mongod on startu
+p - no 'db address' [arg] expected
+        --norc                                 Will not run the '.mongoshrc.js'
+file on start up
+        --eval [arg]                           Evaluate javascript
+        --json[=canonical|relaxed]             Print result of --eval as Extende
+d JSON, including errors
+        --retryWrites[=true|false]             Automatically retry write operati
+ons upon transient network errors (Default: true)
+        --deep-inspect[=true|false]           Force full depth inspection of ser
+ver results (default: true if in interactive mode)
+
+  Authentication Options:
+
+    -u, --username [arg]                       Username for authentication
+    -p, --password [arg]                       Password for authentication
+        --authenticationDatabase [arg]         User source (defaults to dbname)
+        --authenticationMechanism [arg]        Authentication mechanism
+        --awsIamSessionToken [arg]             AWS IAM Temporary Session Token I
+D
+        --gssapiServiceName [arg]              Service name to use when authenti
+cating using GSSAPI/Kerberos
+        --sspiHostnameCanonicalization [arg]   Specify the SSPI hostname canonic
+alization (none or forward, available on Windows)
+        --sspiRealmOverride [arg]              Specify the SSPI server realm (av
+ailable on Windows)
+
+  TLS Options:
+
+        --tls                                  Use TLS for all connections
+        --tlsCertificateKeyFile [arg]          PEM certificate/key file for TLS
+        --tlsCertificateKeyFilePassword [arg]  Password for key in PEM file for
+TLS
+        --tlsCAFile [arg]                      Certificate Authority file for TL
+S
+        --tlsAllowInvalidHostnames             Allow connections to servers with
+ non-matching hostnames
+        --tlsAllowInvalidCertificates          Allow connections to servers with
+ invalid certificates
+        --tlsCertificateSelector [arg]         TLS Certificate in system store (
+Windows and macOS only)
+        --tlsCRLFile [arg]                     Specifies the .pem file that cont
+ains the Certificate Revocation List
+        --tlsDisabledProtocols [arg]           Comma separated list of TLS proto
+cols to disable [TLS1_0,TLS1_1,TLS1_2]
+        --tlsFIPSMode                          Enable the system TLS library's F
+IPS mode
+
+  API version options:
+
+        --apiVersion [arg]                     Specifies the API version to conn
+ect with
+        --apiStrict                            Use strict API version mode
+        --apiDeprecationErrors                 Fail deprecated commands for the
+specified API version
+
+  FLE Options:
+
+        --awsAccessKeyId [arg]                 AWS Access Key for FLE Amazon KMS
+        --awsSecretAccessKey [arg]             AWS Secret Key for FLE Amazon KMS
+        --awsSessionToken [arg]                Optional AWS Session Token ID
+        --keyVaultNamespace [arg]              database.collection to store encr
+ypted FLE parameters
+        --kmsURL [arg]                         Test parameter to override the UR
+L of the KMS endpoint
+
+  OIDC auth options:
+
+        --oidcFlows[=auth-code,device-auth]    Supported OIDC auth flows
+        --oidcRedirectUri[=url]                Local auth code flow redirect URL
+ [http://localhost:27097/redirect]
+        --oidcTrustedEndpoint                  Treat the cluster/database mongos
+h as a trusted endpoint
+        --oidcIdTokenAsAccessToken             Use ID tokens in place of access
+tokens for auth
+        --oidcDumpTokens[=mode]                Debug OIDC by printing tokens to
+mongosh's output [redacted|include-secrets]
+        --oidcNoNonce                          Don't send a nonce argument in th
+e OIDC auth request
+
+  DB Address Examples:
+
+        foo                                    Foo database on local machine
+        192.168.0.5/foo                        Foo database on 192.168.0.5 machi
+ne
+        192.168.0.5:9999/foo                   Foo database on 192.168.0.5 machi
+ne on port 9999
+        mongodb://192.168.0.5:9999/foo         Connection string URI can also be
+ used
+
+  File Names:
+
+        A list of files to run. Files must end in .js and will exit after unless
+ --shell is specified.
+
+  Examples:
+
+        Start mongosh using 'ships' database on specified connection string:
+        $ mongosh mongodb://192.168.0.5:9999/ships
+
+  For more information on usage: https://mongodb.com/docs/mongodb-shell.
+[cloud-user@mongodb0 ~]$ echo $?
+0
+[cloud-user@mongodb0 ~]$ mongosh --nodb
+Current Mongosh Log ID: 6b1ac0cc1dac8dfe6e3c2762
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+> db
+MongoshInvalidInputError: [SHAPI-10004] No connected database
+> rs.status()
+MongoshInvalidInputError: [SHAPI-10004] No connected database
+> exit
+[cloud-user@mongodb0 ~]$ mongosh --eval 'db.version()'
+9.0.9
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'db.version()'
+9.0.9
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'rs.status()'
+MongoServerError: not running with --replSet
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'db.hello().isWritablePrimary'
+true
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'db.hello()'
+{
+  isWritablePrimary: true,
+  topologyVersion: {
+    processId: ObjectId('6b1ac0872af9a991eeee92bc'),
+    counter: Long('0')
+  },
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-10T15:10:21.773Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 28,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1
+}
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'foo'
+ReferenceError: foo is not defined
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --hots mongodb1
+MongoshUnimplementedError: [COMMON-10001]   Error parsing command line: unrecogn
+ized option: --hots
+
+  $ mongosh [options] [db address] [file names (ending in .js or .mongodb)]
+
+  Options:
+
+    -h, --help                                 Show this usage information
+    -f, --file [arg]                           Load the specified mongosh script
+        --host [arg]                           Server to connect to
+        --port [arg]                           Port to connect to
+        --build-info                           Show build information
+        --version                              Show version information
+        --quiet                                Silence output from the shell dur
+ing the connection process
+        --shell                                Run the shell after executing fil
+es
+        --nodb                                 Don't connect to mongod on startu
+p - no 'db address' [arg] expected
+        --norc                                 Will not run the '.mongoshrc.js'
+file on start up
+        --eval [arg]                           Evaluate javascript
+        --json[=canonical|relaxed]             Print result of --eval as Extende
+d JSON, including errors
+        --retryWrites[=true|false]             Automatically retry write operati
+ons upon transient network errors (Default: true)
+        --deep-inspect[=true|false]           Force full depth inspection of ser
+ver results (default: true if in interactive mode)
+
+  Authentication Options:
+
+    -u, --username [arg]                       Username for authentication
+    -p, --password [arg]                       Password for authentication
+        --authenticationDatabase [arg]         User source (defaults to dbname)
+        --authenticationMechanism [arg]        Authentication mechanism
+        --awsIamSessionToken [arg]             AWS IAM Temporary Session Token I
+D
+        --gssapiServiceName [arg]              Service name to use when authenti
+cating using GSSAPI/Kerberos
+        --sspiHostnameCanonicalization [arg]   Specify the SSPI hostname canonic
+alization (none or forward, available on Windows)
+        --sspiRealmOverride [arg]              Specify the SSPI server realm (av
+ailable on Windows)
+
+  TLS Options:
+
+        --tls                                  Use TLS for all connections
+        --tlsCertificateKeyFile [arg]          PEM certificate/key file for TLS
+        --tlsCertificateKeyFilePassword [arg]  Password for key in PEM file for
+TLS
+        --tlsCAFile [arg]                      Certificate Authority file for TL
+S
+        --tlsAllowInvalidHostnames             Allow connections to servers with
+ non-matching hostnames
+        --tlsAllowInvalidCertificates          Allow connections to servers with
+ invalid certificates
+        --tlsCertificateSelector [arg]         TLS Certificate in system store (
+Windows and macOS only)
+        --tlsCRLFile [arg]                     Specifies the .pem file that cont
+ains the Certificate Revocation List
+        --tlsDisabledProtocols [arg]           Comma separated list of TLS proto
+cols to disable [TLS1_0,TLS1_1,TLS1_2]
+        --tlsFIPSMode                          Enable the system TLS library's F
+IPS mode
+
+  API version options:
+
+        --apiVersion [arg]                     Specifies the API version to conn
+ect with
+        --apiStrict                            Use strict API version mode
+        --apiDeprecationErrors                 Fail deprecated commands for the
+specified API version
+
+  FLE Options:
+
+        --awsAccessKeyId [arg]                 AWS Access Key for FLE Amazon KMS
+        --awsSecretAccessKey [arg]             AWS Secret Key for FLE Amazon KMS
+        --awsSessionToken [arg]                Optional AWS Session Token ID
+        --keyVaultNamespace [arg]              database.collection to store encr
+ypted FLE parameters
+        --kmsURL [arg]                         Test parameter to override the UR
+L of the KMS endpoint
+
+  OIDC auth options:
+
+        --oidcFlows[=auth-code,device-auth]    Supported OIDC auth flows
+        --oidcRedirectUri[=url]                Local auth code flow redirect URL
+ [http://localhost:27097/redirect]
+        --oidcTrustedEndpoint                  Treat the cluster/database mongos
+h as a trusted endpoint
+        --oidcIdTokenAsAccessToken             Use ID tokens in place of access
+tokens for auth
+        --oidcDumpTokens[=mode]                Debug OIDC by printing tokens to
+mongosh's output [redacted|include-secrets]
+        --oidcNoNonce                          Don't send a nonce argument in th
+e OIDC auth request
+
+  DB Address Examples:
+
+        foo                                    Foo database on local machine
+        192.168.0.5/foo                        Foo database on 192.168.0.5 machi
+ne
+        192.168.0.5:9999/foo                   Foo database on 192.168.0.5 machi
+ne on port 9999
+        mongodb://192.168.0.5:9999/foo         Connection string URI can also be
+ used
+
+  File Names:
+
+        A list of files to run. Files must end in .js and will exit after unless
+ --shell is specified.
+
+  Examples:
+
+        Start mongosh using 'ships' database on specified connection string:
+        $ mongosh mongodb://192.168.0.5:9999/ships
+
+  For more information on usage: https://mongodb.com/docs/mongodb-shell.
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --port 27018
+Current Mongosh Log ID: 6b1ac0e6a0d1abd5e3121a2c
+Connecting to:          mongodb://127.0.0.1:27018/?directConnection=true&serverS
+electionTimeoutMS=2000&appName=mongosh+2.14.3
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27018
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --port abc
+Current Mongosh Log ID: 6b1ac0eaf7dc109e3d257be2
+Connecting to:          mongodb://127.0.0.1:abc/?directConnection=true&serverSel
+ectionTimeoutMS=2000&appName=mongosh+2.14.3
+MongoRuntimeError: Unable to parse 127.0.0.1:abc with URL
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --host
+Current Mongosh Log ID: 6b1ac0ed2b08a36f455ca91a
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverS
+electionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-10T15:08:55.772+00:00: Access control is not enabled for the database
+. Read and write access to data and configuration is unrestricted
+   2026-12-10T15:08:55.772+00:00: Soft rlimits for open file descriptors too low
+   2026-12-10T15:08:55.772+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:08:55.772+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:08:55.772+00:00: We suggest setting the contents of sysfsFile t
+o 0.
+------
+
+test> echo $?
+Uncaught:
+SyntaxError: Missing semicolon. (1:4)
+
+> 1 | echo $?
+    |     ^
+  2 |
+
+test> mongosh admin --quiet
+Uncaught:
+SyntaxError: Missing semicolon. (1:7)
+
+> 1 | mongosh admin --quiet
+    |        ^
+  2 |
+
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh mongodb://localhost:27017/test --quiet
+test> db.getMongo()
+mongodb://localhost:27017/test?directConnection=true&serverSelectionTimeoutMS=20
+00&appName=mongosh+2.14.3
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --host localhost --quiet
+test> db.getMongo()
+mongodb://localhost:27017/?directConnection=true&serverSelectionTimeoutMS=2000&a
+ppName=mongosh+2.14.3
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh "mongodb://localhost/?replicaSet=rs0"
+Current Mongosh Log ID: 6b1ac1b324821be97b23f06f
+Connecting to:          mongodb://localhost/?replicaSet=rs0&serverSelectionTimeo
+utMS=2000&appName=mongosh+2.14.3
+MongoServerSelectionError: Server selection timed out after 2000 ms
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --build-info | head -5
+{
+  "installationMethod": "linux-system-wide",
+  "version": "2.14.3",
+  "distributionKind": "compiled",
+  "buildArch": "x64",
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'db.getMongo()'
+mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&a
+ppName=mongosh+2.14.3
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'x = 1' --eval 'x + 1'
+2

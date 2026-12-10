@@ -1,0 +1,119 @@
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID: 6b1abfce8c2cfaf2714f3481
+Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=t
+rue&appName=mongosh+2.14.3
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb0.example.net
+Current Mongosh Log ID: 6b1abfef40bebefc02fbf8f5
+Connecting to:          mongodb://mongodb0.example.net:27017/?directConnection=t
+rue&appName=mongosh+2.14.3
+MongoNetworkError: connect ECONNREFUSED 10.0.0.10:27017
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID: 6b1abff215f36ad2dd45e6cf
+Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=t
+rue&appName=mongosh+2.14.3
+MongoNetworkError: connect ECONNREFUSED 10.0.0.11:27017
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID: 6b1abff666c84631929a087f
+Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=t
+rue&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-10T15:06:28.699+00:00: Access control is not enabled for the database
+. Read and write access to data and configuration is unrestricted
+   2026-12-10T15:06:28.699+00:00: Soft rlimits for open file descriptors too low
+   2026-12-10T15:06:28.699+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:06:28.699+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:06:28.699+00:00: We suggest setting the contents of sysfsFile t
+o 0.
+------
+
+test> db.getMongo()
+mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14
+.3
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net:27017 --quiet
+test> db.getMongo()
+mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14
+.3
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh mongodb1.example.net --quiet
+test> db.getMongo()
+mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14
+.3
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh "mongodb://mongodb1.example.net:27017/admin" --
+quiet
+admin> db.getMongo()
+mongodb://mongodb1.example.net:27017/admin?directConnection=true&appName=mongosh
++2.14.3
+admin> exit
+[cloud-user@mongodb0 ~]$ mongosh --host 10.0.0.11 --quiet
+test> db.getMongo()
+mongodb://10.0.0.11:27017/?directConnection=true&appName=mongosh+2.14.3
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb3.example.net
+Current Mongosh Log ID: 6b1ac0124d9be1ddbaccacaa
+Connecting to:          mongodb://mongodb3.example.net:27017/?directConnection=t
+rue&appName=mongosh+2.14.3
+MongoNetworkError: getaddrinfo ENOTFOUND mongodb3.example.net
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID: 6b1ac016dc828982a80dfa43
+Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=t
+rue&appName=mongosh+2.14.3
+MongoServerSelectionError: Server selection timed out after 30000 ms
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID: 6b1ac0364ebb2f102ef012c6
+Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=t
+rue&appName=mongosh+2.14.3
+MongoNetworkError: connect ECONNREFUSED 10.0.0.11:27017
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017 --quie
+t
+test> db.version()
+Uncaught:
+MongoServerSelectionError: connect ECONNREFUSED 10.0.0.11:27017
+Caused by:
+MongoNetworkError: connect ECONNREFUSED 10.0.0.11:27017
+Caused by:
+Error: connect ECONNREFUSED 10.0.0.11:27017
+test> db.version()
+Uncaught:
+MongoServerSelectionError: connect ECONNREFUSED 10.0.0.11:27017
+Caused by:
+MongoNetworkError: connect ECONNREFUSED 10.0.0.11:27017
+Caused by:
+Error: connect ECONNREFUSED 10.0.0.11:27017
+test> db.version()
+9.0.9
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> db.version()
+Uncaught:
+MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+Error: connect ECONNREFUSED 127.0.0.1:27017
+test> show dbs
+Uncaught:
+MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+Error: connect ECONNREFUSED 127.0.0.1:27017
+test> db.version()
+9.0.9
+test> exit

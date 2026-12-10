@@ -1,0 +1,9 @@
+! mongodb2: sed -i "s/^#replication:/replication:\n  replSetName: \"rs0\"/" /etc/mongod.conf && systemctl start mongod
+> mongosh
+> db.hello()
+> rs.status()
+> rs.conf()
+> db.getMongo()
+> show dbs
+> exit
+> mongosh --quiet --eval 'rs.status()'
