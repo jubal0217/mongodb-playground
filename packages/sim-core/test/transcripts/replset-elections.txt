@@ -1,0 +1,120 @@
+#playground: three-servers-replset-ready
+# Elections: rs.stepDown() hands over at once, a secondary can't step down or reconfigure, and
+# stopping the primary (15 s of quiesce) leaves mongodb1 primary with mongodb0 unreachable.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1796720642, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1796720642, i: 1 })
+}
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: primary] test> rs.stepDown()
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1796720662, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1796720662, i: 1 })
+}
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test> db.hello().primary
+mongodb1.example.net:27017
+rs0 [direct: secondary] test> rs.stepDown()
+MongoServerError[NotWritablePrimary]: not primary so can't step down
+#note: Only the primary takes this. db.hello().primary names it: connect there with mongosh --host, or use a connection string with replicaSet=rs0.
+rs0 [direct: secondary] test> rs.freeze(30)
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1796720683, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1796720683, i: 1 })
+}
+rs0 [direct: secondary] test> cfg = rs.conf()
+{
+  _id: 'rs0',
+  version: 1,
+  term: 2,
+  members: [
+    {
+      _id: 0,
+      host: 'mongodb0.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 1,
+      host: 'mongodb1.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 2,
+      host: 'mongodb2.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    }
+  ],
+  protocolVersion: Long('1'),
+  writeConcernMajorityJournalDefault: true,
+  settings: {
+    chainingAllowed: true,
+    heartbeatIntervalMillis: 2000,
+    heartbeatTimeoutSecs: 10,
+    electionTimeoutMillis: 10000,
+    catchUpTimeoutMillis: -1,
+    catchUpTakeoverDelayMillis: 30000,
+    getLastErrorModes: {},
+    getLastErrorDefaults: { w: 1, wtimeout: 0 },
+    replicaSetId: ObjectId('6b17c8021931b71b54ae1cc4')
+  }
+}
+rs0 [direct: secondary] test> cfg.members[0].priority = 2
+2
+rs0 [direct: secondary] test> rs.reconfig(cfg)
+MongoServerError[NotWritablePrimary]: New config is rejected :: caused by :: replSetReconfig should only be run on a writable PRIMARY. Current state SECONDARY;
+#note: Only the primary takes this. db.hello().primary names it: connect there with mongosh --host, or use a connection string with replicaSet=rs0.
+rs0 [direct: secondary] test> exit
+[cloud-user@mongodb0 ~]$ sudo systemctl stop mongod
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --quiet
+rs0 [direct: primary] test> db.hello().primary
+mongodb1.example.net:27017
+rs0 [direct: primary] test> rs.status().members[0].stateStr
+(not reachable/healthy)
+rs0 [direct: primary] test> rs.status().members[0].lastHeartbeatMessage
+Error connecting to mongodb0.example.net:27017 (10.0.0.10:27017) :: caused by :: onInvoke :: caused by :: Connection refused
+rs0 [direct: primary] test> exit

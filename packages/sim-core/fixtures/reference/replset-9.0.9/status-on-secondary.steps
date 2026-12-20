@@ -1,0 +1,5 @@
+# typed on mongodb2 as cloud-user
+# Times are seconds from the start of the session: when an input was sent, or when a command on another server started.
+@2.6 > mongosh --quiet
+@4.7 > rs.status()
+@6.4 > exit

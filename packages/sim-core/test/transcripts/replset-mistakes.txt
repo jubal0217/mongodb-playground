@@ -1,0 +1,15 @@
+#playground: three-servers-replset-ready
+# rs.initiate() documents mongod turns down before it asks the other members: a different set
+# name, a member list without this server, a name no server answers to, localhost mixed with
+# hostnames.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.initiate( { _id : "rs1", members: [ { _id: 0, host: "mongodb0.example.net:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: Rejecting initiate with a set name that differs from command line set name, initiate set name: rs1, command line set name: rs0
+test> rs.initiate( { _id : "rs0", members: [ { _id: 1, host: "mongodb1.example.net:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: No host described in new configuration with {version: 1, term: 0} for replica set rs0 maps to this node
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb3.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb3.example.net:27017 failed with Error connecting to mongodb3.example.net:27017 :: caused by :: Could not find address for mongodb3.example.net:27017: SocketException: onInvoke :: caused by :: Host not found (authoritative)
+#note: This server can't resolve mongodb3.example.net: it isn't in /etc/hosts here.
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "10.0.0.11:27017" }, { _id: 2, host: "localhost:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: Either all host names in a replica set configuration must be localhost references, or none must be; found 1 out of 3
+test> exit

@@ -1,0 +1,11 @@
+# typed on mongodb0 as cloud-user
+# Times are seconds from the start of the session: when an input was sent, or when a command on another server started.
+@2.6 > mongosh --quiet
+@4.6 > rs.remove("mongodb3.example.net:27017")
+@7.0 ! mongodb2: firewall-cmd -q --permanent --zone=internal --remove-source=10.0.0.0/24 && firewall-cmd -q --reload && systemctl restart mongod
+# sleep 4
+@26.0 > rs.status()
+@28.1 ! mongodb2: firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && firewall-cmd -q --reload
+# sleep 4
+@32.2 > rs.status().members[2].stateStr
+@33.8 > exit

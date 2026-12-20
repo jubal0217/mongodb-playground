@@ -3,6 +3,7 @@ import type { FwRuntime } from './firewalld/daemon';
 import { bootWithFirewalld } from './firewalld/install';
 import type { MongodRun } from './mongod/process';
 import type { MongoshSession } from './mongosh/repl';
+import type { NodeRepl, SetRuntime } from './replset/set';
 import { nextRandom } from './rng';
 import type { Systemd } from './systemd/manager';
 
@@ -85,6 +86,8 @@ export interface Server extends Host {
    * default zone). cloud-init's eth0 profile sets none.
    */
   nmZones: Record<string, string>;
+  /** Its replica set config and state, kept with its data as local.system.replset is. */
+  repl?: NodeRepl;
 }
 
 export interface InstalledPackage {
@@ -146,6 +149,8 @@ export interface Playground {
   ask: Ask | null;
   laptop: Host;
   servers: Server[];
+  /** Replica sets, by name: term, primary, elections. */
+  replsets?: Record<string, SetRuntime>;
 }
 
 export interface ServerSpec {

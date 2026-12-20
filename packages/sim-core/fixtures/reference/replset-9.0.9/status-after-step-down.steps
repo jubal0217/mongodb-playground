@@ -1,0 +1,7 @@
+# typed on mongodb1 as cloud-user
+# Times are seconds from the start of the session: when an input was sent, or when a command on another server started.
+@3.1 ! mongodb0: (as cloud-user) mongosh --quiet --eval 'rs.stepDown()'
+# sleep 3
+@6.2 > mongosh --quiet
+@8.3 > rs.status()
+@10.0 > exit

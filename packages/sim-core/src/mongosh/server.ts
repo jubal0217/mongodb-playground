@@ -47,7 +47,7 @@ export function objectIdHex(pg: Playground, seconds: number): string {
 }
 
 /** The process ID in mongod's topologyVersion, made from its start time and PID. */
-function processId(run: NonNullable<Server['mongod']>): string {
+export function processId(run: NonNullable<Server['mongod']>): string {
   let h = (run.pid * 2654435761) >>> 0;
   let rest = '';
   for (let i = 0; i < 16; i++) {

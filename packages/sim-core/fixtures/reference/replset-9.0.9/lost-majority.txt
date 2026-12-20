@@ -1,0 +1,182 @@
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+rs0 [direct: primary] test> db.hello().primary
+mongodb0.example.net:27017
+rs0 [direct: primary] test>
+
+rs0 [direct: primary] test>
+
+rs0 [direct: primary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test> rs.status()
+{
+  set: 'rs0',
+  date: ISODate('2026-12-20T14:49:03.259Z'),
+  myState: 2,
+  term: Long('3'),
+  syncSourceHost: '',
+  syncSourceId: -1,
+  heartbeatIntervalMillis: Long('2000'),
+  majorityVoteCount: 2,
+  writeMajorityCount: 2,
+  votingMembersCount: 3,
+  writableVotingMembersCount: 3,
+  optimes: {
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    lastCommittedWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    appliedOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    durableOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    writtenOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    lastAppliedWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+    lastDurableWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+    lastWrittenWallTime: ISODate('2026-12-20T14:48:45.197Z')
+  },
+  lastStableRecoveryTimestamp: Timestamp({ t: 1797778086, i: 1 }),
+  members: [
+    {
+      _id: 0,
+      name: 'mongodb0.example.net:27017',
+      health: 1,
+      state: 2,
+      stateStr: 'SECONDARY',
+      uptime: 163,
+      optime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+      optimeDate: ISODate('2026-12-20T14:48:45.000Z'),
+      optimeWritten: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+      optimeWrittenDate: ISODate('2026-12-20T14:48:45.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+      lastDurableWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+      lastWrittenWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1797778086, i: 1 }),
+      syncSourceHost: '',
+      syncSourceId: -1,
+      infoMessage: 'Could not find member to sync from',
+      configVersion: 6,
+      configTerm: 3,
+      self: true,
+      lastHeartbeatMessage: ''
+    },
+    {
+      _id: 1,
+      name: 'mongodb1.example.net:27017',
+      health: 0,
+      state: 8,
+      stateStr: '(not reachable/healthy)',
+      uptime: 0,
+      optime: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDurable: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeWritten: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeDurableDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeWrittenDate: ISODate('1970-01-01T00:00:00.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-20T14:48:25.196Z'),
+      lastDurableWallTime: ISODate('2026-12-20T14:48:25.196Z'),
+      lastWrittenWallTime: ISODate('2026-12-20T14:48:25.196Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1797778059, i: 1 }),
+      lastHeartbeat: ISODate('2026-12-20T14:49:03.123Z'),
+      lastHeartbeatRecv: ISODate('2026-12-20T14:48:30.590Z'),
+      pingMs: Long('0'),
+      lastHeartbeatMessage: 'Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
+      syncSourceHost: '',
+      syncSourceId: -1,
+      infoMessage: '',
+      configVersion: 6,
+      configTerm: 3
+    },
+    {
+      _id: 2,
+      name: 'mongodb2.example.net:27017',
+      health: 0,
+      state: 8,
+      stateStr: '(not reachable/healthy)',
+      uptime: 0,
+      optime: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDurable: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeWritten: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeDurableDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeWrittenDate: ISODate('1970-01-01T00:00:00.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+      lastDurableWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+      lastWrittenWallTime: ISODate('2026-12-20T14:48:45.197Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1797778059, i: 1 }),
+      lastHeartbeat: ISODate('2026-12-20T14:49:03.123Z'),
+      lastHeartbeatRecv: ISODate('2026-12-20T14:48:47.092Z'),
+      pingMs: Long('0'),
+      lastHeartbeatMessage: 'Error connecting to mongodb2.example.net:27017 (10.0.0.12:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
+      syncSourceHost: '',
+      syncSourceId: -1,
+      infoMessage: '',
+      configVersion: 6,
+      configTerm: 3
+    },
+    {
+      _id: 3,
+      name: 'mongodb3.example.net:27017',
+      health: 0,
+      state: 8,
+      stateStr: '(not reachable/healthy)',
+      uptime: 0,
+      optime: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDurable: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeWritten: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeDurableDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeWrittenDate: ISODate('1970-01-01T00:00:00.000Z'),
+      lastAppliedWallTime: ISODate('1970-01-01T00:00:00.000Z'),
+      lastDurableWallTime: ISODate('1970-01-01T00:00:00.000Z'),
+      lastWrittenWallTime: ISODate('1970-01-01T00:00:00.000Z'),
+      lastHeartbeat: ISODate('2026-12-20T14:49:02.943Z'),
+      lastHeartbeatRecv: ISODate('1970-01-01T00:00:00.000Z'),
+      pingMs: Long('0'),
+      lastHeartbeatMessage: 'Error connecting to mongodb3.example.net:27017 :: caused by :: Could not find address for mongodb3.example.net:27017: SocketException: onInvoke :: caused by :: Host not found (authoritative)',
+      syncSourceHost: '',
+      syncSourceId: -1,
+      infoMessage: '',
+      configVersion: -1,
+      configTerm: -1
+    }
+  ],
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778125, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778125, i: 1 })
+}
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: primary] test>
+
+rs0 [direct: primary] test>
+
+rs0 [direct: primary] test>
+
+rs0 [direct: primary] test>
+
+rs0 [direct: primary] test> db.hello().primary
+mongodb0.example.net:27017
+rs0 [direct: primary] test> exit

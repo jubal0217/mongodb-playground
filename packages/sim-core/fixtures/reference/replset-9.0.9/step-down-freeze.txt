@@ -1,0 +1,113 @@
+[cloud-user@mongodb1 ~]$ mongosh --quiet
+rs0 [direct: primary] test> rs.stepDown()
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778023, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778023, i: 1 })
+}
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test> db.hello().primary
+mongodb0.example.net:27017
+rs0 [direct: secondary] test> cfg = rs.conf()
+{
+  _id: 'rs0',
+  version: 1,
+  term: 3,
+  members: [
+    {
+      _id: 0,
+      host: 'mongodb0.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 1,
+      host: 'mongodb1.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 2,
+      host: 'mongodb2.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    }
+  ],
+  protocolVersion: Long('1'),
+  writeConcernMajorityJournalDefault: true,
+  settings: {
+    chainingAllowed: true,
+    heartbeatIntervalMillis: 2000,
+    heartbeatTimeoutSecs: 10,
+    electionTimeoutMillis: 10000,
+    catchUpTimeoutMillis: -1,
+    catchUpTakeoverDelayMillis: 30000,
+    getLastErrorModes: {},
+    getLastErrorDefaults: { w: 1, wtimeout: 0 },
+    replicaSetId: ObjectId('6b27e9a6ad9fe127e848fd2e')
+  }
+}
+rs0 [direct: secondary] test> cfg.members[0].priority = 2
+2
+rs0 [direct: secondary] test> rs.reconfig(cfg)
+MongoServerError[NotWritablePrimary]: New config is rejected :: caused by :: replSetReconfig should only be run on a writable PRIMARY. Current state SECONDARY;
+rs0 [direct: secondary] test> rs.stepDown()
+MongoServerError[NotWritablePrimary]: not primary so can't step down
+rs0 [direct: secondary] test> rs.freeze(60)
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778035, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778035, i: 1 })
+}
+rs0 [direct: secondary] test> rs.freeze(0)
+{
+  info: 'unfreezing',
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778045, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778045, i: 1 })
+}
+rs0 [direct: secondary] test> exit

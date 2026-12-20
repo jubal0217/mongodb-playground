@@ -1,0 +1,25 @@
+# typed on mongodb1 as cloud-user
+# Times are seconds from the start of the session: when an input was sent, or when a command on another server started.
+@2.6 > mongosh "mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0" --quiet
+@4.7 > db.hello().me
+@6.3 > cfg = rs.conf()
+@7.9 > cfg.members[0].priority = 2
+@9.4 > rs.reconfig(cfg)
+@11.1 > 
+@12.7 > 
+@14.3 > 
+@15.8 > 
+@17.4 > 
+@19.0 > 
+@20.5 > 
+@22.1 > 
+@23.7 > db.hello().me
+@25.2 > rs.conf().members[0]
+@26.8 > rs.remove("mongodb2.example.net:27017")
+@28.5 > rs.conf().members.length
+@30.1 > rs.add("mongodb2.example.net:27017")
+@31.8 > rs.conf().members[2]
+@33.4 > rs.add("mongodb2.example.net:27017")
+@34.9 > rs.remove("mongodb3.example.net:27017")
+@36.5 > rs.add({ host: "mongodb3.example.net:27017" })
+@38.2 > exit

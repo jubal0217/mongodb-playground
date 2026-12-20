@@ -1,5 +1,6 @@
 import { reload as reloadFirewalld, startFirewalld, stopFirewalld } from '../firewalld/daemon';
 import { startMongod, stopMongod } from '../mongod/process';
+import { onStart, onStop } from '../replset/set';
 import type { Playground, Server } from '../playground';
 import { timespan } from './format';
 import type { Unit } from './manager';
@@ -154,6 +155,7 @@ export function startUnit(
   if (/^\/usr\/bin\/mongod(\s|$)/.test(cmd)) {
     const r = startMongod(pg, server, t, pid);
     for (const [off, line] of r.lines) journal(server, t + off, 'mongod', pid, name, line);
+    if (!r.exit) onStart(pg, server, t + 400);
     if (r.exit) {
       const te = t + r.exit.after;
       processExited(server, te, name, r.exit.status);
@@ -185,10 +187,11 @@ function processExited(server: Server, t: number, name: string, status: number):
   });
 }
 
-export function stopUnit(server: Server, u: Unit, t: number, job: number): void {
+/** Returns how long the stop took, in ms. */
+export function stopUnit(server: Server, u: Unit, t: number, job: number, pg?: Playground): number {
   const name = u.name;
   const st = unitState(server, name);
-  if (st.active !== 'active') return;
+  if (st.active !== 'active') return 0;
   sdLog(server, t, name, `Stopping ${description(u)}...`, { kind: 'stop-begin', job });
   let after = 3;
   if (server.firewalld && st.pid === server.firewalld.pid) {
@@ -196,8 +199,10 @@ export function stopUnit(server: Server, u: Unit, t: number, job: number): void 
     after = 98;
   }
   if (server.mongod && st.pid === server.mongod.pid) {
-    const r = stopMongod(server, t);
-    after = r.after;
+    // A replica set member hands over if it is primary, then waits out 15 s of quiesce.
+    const quiesce = pg ? onStop(pg, server, t) : 0;
+    const r = stopMongod(server, t + quiesce);
+    after = quiesce + r.after;
     for (const [off, line] of r.lines) journal(server, t + off, 'mongod', st.pid, name, line);
   }
   const te = t + after;
@@ -216,6 +221,7 @@ export function stopUnit(server: Server, u: Unit, t: number, job: number): void 
     inactiveEnter: te,
     exitStatus: 0,
   });
+  return after;
 }
 
 /** `systemctl reload`: ExecReload= runs; for firewalld that is a SIGHUP, which reloads it. */

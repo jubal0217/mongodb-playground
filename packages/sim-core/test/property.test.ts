@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createPlayground, exec } from '../src';
 import type { Playground } from '../src';
-import { START } from './playgrounds';
+import { PLAYGROUNDS, START } from './playgrounds';
 
 const start = (): Playground =>
   createPlayground({
@@ -352,6 +352,67 @@ describe('mongosh properties', () => {
         expect(JSON.parse(JSON.stringify(a.playground))).toEqual(a.playground);
       }),
       { numRuns: 300 },
+    );
+  });
+});
+
+/** An initiated three-member set, with a mongosh session open on mongodb0. */
+const inReplicaSet = (() => {
+  let pg = PLAYGROUNDS['three-servers-replset-ready']!();
+  for (const l of [
+    'mongosh --quiet',
+    'rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })',
+    '',
+    '',
+  ]) {
+    pg = exec(pg, l).playground;
+  }
+  return pg;
+})();
+
+const rsLine = fc
+  .array(
+    fc.oneof(
+      jsPiece,
+      fc.constantFrom(
+        'rs.stepDown()',
+        'rs.freeze(',
+        'rs.add("mongodb2.example.net:27017")',
+        'rs.remove("mongodb2.example.net:27017")',
+        'rs.reconfig(',
+        'rs.conf()',
+        'rs.status()',
+        'cfg = rs.conf()',
+        'cfg.members[0].priority = 2',
+        'rs.reconfig(cfg)',
+        'exit',
+        'sudo systemctl stop mongod',
+        'sudo systemctl start mongod',
+        'mongosh --quiet',
+        'mongosh --host mongodb1.example.net --quiet',
+        'db.hello()',
+        'rs.printReplicationInfo()',
+        'rs.printSecondaryReplicationInfo()',
+        'show dbs',
+      ),
+    ),
+    { maxLength: 6 },
+  )
+  .map((a) => a.join(''));
+
+describe('replica set properties', () => {
+  it('starts from a set with a primary', () => {
+    expect(inReplicaSet.replsets?.rs0?.primary).toBe(0);
+  });
+
+  it('never throws, gives the same output for the same input, and stays plain JSON', () => {
+    fc.assert(
+      fc.property(fc.array(rsLine, { maxLength: 6 }), (lines) => {
+        const a = run(inReplicaSet, lines);
+        expect(run(inReplicaSet, lines)).toEqual(a);
+        expect(JSON.parse(JSON.stringify(a.playground))).toEqual(a.playground);
+      }),
+      { numRuns: 150 },
     );
   });
 });

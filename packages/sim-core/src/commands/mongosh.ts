@@ -11,6 +11,8 @@ import {
 } from '../mongosh/server';
 import type { Target } from '../mongosh/server';
 import { formatError } from '../mongosh/repl';
+import { setsOf } from '../replset/set';
+import { connect } from '../net';
 import type { Server } from '../playground';
 import type { Call } from '../shell/run';
 import { now } from '../time';
@@ -260,34 +262,57 @@ export function mongosh(c: Call): number {
       return 1;
     }
     const selectMs = cs.uri.includes('serverSelectionTimeoutMS=2000') ? 2000 : 30000;
-    const t = resolveTarget(pg, client, cs.host, Number(cs.port), selectMs);
-    if (t instanceof ShellError) {
-      c.err(formatError(t, false) + '\n');
-      c.note(
-        `${cs.host} isn't in this server's /etc/hosts, and the lab has no DNS for it.`,
-        'info',
-      );
-      return 1;
+    const rsName = /[?&]replicaSet=([^&]+)/.exec(cs.uri)?.[1];
+    if (rsName) {
+      // A replica set connection string: the driver looks for the set's primary.
+      const k = setsOf(pg)[rsName]?.primary ?? null;
+      const primary = k !== null ? pg.servers[k]! : null;
+      const port = Number(cs.port) || 27017;
+      if (!primary?.mongod || connect(pg, client, primary, port) !== 'ok') {
+        pg.clock += selectMs / 1000;
+        c.err(`MongoServerSelectionError: Server selection timed out after ${selectMs} ms\n`);
+        return 1;
+      }
+      server = primary;
+      accept(server);
+      sess.conn = accept(server);
+      sess.pid = server.mongod!.pid;
+      sess.rs = rsName;
+      sess.target = {
+        host: cs.host.split(',')[0]!,
+        ip: primary.ip,
+        port,
+        server: k,
+        loopback: false,
+        selectMs,
+      };
     }
-    const d = dial(pg, client, t);
-    if (d.outcome !== 'ok' || !d.server?.mongod) {
-      const { error, wait } = startError(t, d.outcome === 'ok' ? 'refused' : d.outcome);
-      pg.clock += wait;
-      c.err(formatError(error, false) + '\n');
-      connectNote(c, t, d.server, d.outcome);
-      return 1;
+    const t = rsName ? null : resolveTarget(pg, client, cs.host, Number(cs.port), selectMs);
+    if (t === null) {
+      // Connected above.
+    } else {
+      if (t instanceof ShellError) {
+        c.err(formatError(t, false) + '\n');
+        c.note(
+          `${cs.host} isn't in this server's /etc/hosts, and the lab has no DNS for it.`,
+          'info',
+        );
+        return 1;
+      }
+      const d = dial(pg, client, t);
+      if (d.outcome !== 'ok' || !d.server?.mongod) {
+        const { error, wait } = startError(t, d.outcome === 'ok' ? 'refused' : d.outcome);
+        pg.clock += wait;
+        c.err(formatError(error, false) + '\n');
+        connectNote(c, t, d.server, d.outcome);
+        return 1;
+      }
+      server = d.server;
+      accept(server);
+      sess.conn = accept(server);
+      sess.pid = server.mongod!.pid;
+      sess.target = t;
     }
-    if (cs.uri.includes('replicaSet=')) {
-      // A standalone, or a member of no set by that name: server selection never finds one.
-      pg.clock += selectMs / 1000;
-      c.err(`MongoServerSelectionError: Server selection timed out after ${selectMs} ms\n`);
-      return 1;
-    }
-    server = d.server;
-    accept(server);
-    sess.conn = accept(server);
-    sess.pid = server.mongod!.pid;
-    sess.target = t;
   }
 
   if (!interactive) {
