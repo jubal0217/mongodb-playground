@@ -483,10 +483,10 @@ export function processes(pg: Playground, sv: Server, loggedIn: boolean): Proc[]
         shr: 5_000,
         cpu: 0,
       });
-    login(l.priv, 893, 'root', 'sshd', 'sshd: cloud-user [priv]', '?', 'Ss');
+    login(l.priv, 893, 'root', 'sshd-session', 'sshd-session: cloud-user [priv]', '?', 'Ss');
     login(l.systemd, 1, 'cloud-user', 'systemd', '/usr/lib/systemd/systemd --user', '?', 'Ss');
     login(l.systemd + 2, l.systemd, 'cloud-user', '(sd-pam)', '(sd-pam)');
-    login(l.user, l.priv, 'cloud-user', 'sshd', 'sshd: cloud-user@pts/0');
+    login(l.user, l.priv, 'cloud-user', 'sshd-session', 'sshd-session: cloud-user@pts/0');
     login(l.bash, l.user, 'cloud-user', 'bash', '-bash', 'pts/0', 'Ss');
     let parent = l.bash;
     for (const sh of [...sv.outer, sv.shell].slice(1)) {

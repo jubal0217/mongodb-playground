@@ -59,8 +59,7 @@ export interface Io {
   tty?: boolean;
 }
 
-/** The terminal's width. The lab's terminal is 80 columns, as the recordings were made. */
-export const COLUMNS = 80;
+export { COLUMNS } from '../term';
 
 /**
  * Set by `exit`, or by a command that starts a new interactive shell (`sudo -i`). Only the top

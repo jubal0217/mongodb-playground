@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createPlayground, exec } from '../src';
 import type { Playground } from '../src';
+import { collate } from '../src/collate';
 import { PLAYGROUNDS, START } from './playgrounds';
 
 const start = (): Playground =>
@@ -413,6 +414,81 @@ describe('replica set properties', () => {
         expect(JSON.parse(JSON.stringify(a.playground))).toEqual(a.playground);
       }),
       { numRuns: 150 },
+    );
+  });
+});
+
+describe('everyday commands: properties', () => {
+  const fresh = () => PLAYGROUNDS['one-server']!();
+  const name = fc.constantFrom('a', 'b', 'c', 'a/b', 'a/x.txt', 'b/y.conf', 'c/a', '*.txt', 'a/*');
+  const op = fc.oneof(
+    name.map((n) => `mkdir -p ${n}`),
+    name.map((n) => `touch ${n}`),
+    fc.tuple(name, name).map(([x, y]) => `cp -r ${x} ${y}`),
+    fc.tuple(name, name).map(([x, y]) => `mv ${x} ${y}`),
+    name.map((n) => `rm -rf ${n}`),
+    name.map((n) => `rm ${n}`),
+    name.map((n) => `ls -la ${n}`),
+    name.map((n) => `echo text > ${n}`),
+  );
+
+  it('file commands keep the tree whole: every path has a directory above it', () => {
+    fc.assert(
+      fc.property(fc.array(op, { maxLength: 25 }), (cmds) => {
+        let pg = fresh();
+        for (const cmd of cmds) pg = exec(pg, cmd).playground;
+        const fs = pg.servers[0]!.fs;
+        for (const p of [...Object.keys(fs.dirs), ...Object.keys(fs.files)]) {
+          if (p === '/') continue;
+          const parent = p.slice(0, p.lastIndexOf('/')) || '/';
+          expect(
+            fs.dirs[parent],
+            `${p} lost its directory after: ${cmds.join('; ')}`,
+          ).toBeDefined();
+        }
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  const line = fc.stringMatching(/^[A-Za-z0-9 ._:-]{0,12}$/);
+
+  it('sort prints the same lines, each no greater than the next', () => {
+    fc.assert(
+      fc.property(fc.array(line, { minLength: 1, maxLength: 12 }), (lines) => {
+        let pg = fresh();
+        pg.servers[0]!.fs.files['/tmp/in.txt'] = {
+          content: lines.map((l) => l + '\n').join(''),
+          owner: 'cloud-user',
+          group: 'cloud-user',
+          mode: 0o644,
+        };
+        const r = exec(pg, 'sort /tmp/in.txt');
+        pg = r.playground;
+        const out = r.output.map((l) => l.text);
+        expect([...out].sort()).toEqual([...lines].sort());
+        for (let k = 1; k < out.length; k++)
+          expect(collate(out[k - 1]!, out[k]!)).toBeLessThanOrEqual(0);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('head -n K and tail -n +K+1 split a file without losing a line', () => {
+    fc.assert(
+      fc.property(fc.array(line, { maxLength: 15 }), fc.nat(16), (lines, k) => {
+        const pg = fresh();
+        pg.servers[0]!.fs.files['/tmp/in.txt'] = {
+          content: lines.map((l) => l + '\n').join(''),
+          owner: 'cloud-user',
+          group: 'cloud-user',
+          mode: 0o644,
+        };
+        const top = exec(pg, `head -n ${k} /tmp/in.txt`).output.map((l) => l.text);
+        const rest = exec(pg, `tail -n +${k + 1} /tmp/in.txt`).output.map((l) => l.text);
+        expect([...top, ...rest]).toEqual(lines);
+      }),
+      { numRuns: 100 },
     );
   });
 });

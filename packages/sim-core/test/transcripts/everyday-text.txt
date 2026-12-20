@@ -1,0 +1,69 @@
+#playground: three-servers-replset-ready
+# Reading and editing mongod.conf with grep, sed, head, tail, wc and sort. sed -i needs
+# write access to the directory, so editing /etc takes sudo.
+[cloud-user@mongodb0 ~]$ head -3 /etc/mongod.conf
+# mongod.conf
+
+# for documentation of all options, see:
+[cloud-user@mongodb0 ~]$ grep -n bindIp /etc/mongod.conf
+23:  bindIp: localhost,mongodb0.example.net  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+[cloud-user@mongodb0 ~]$ grep -v '^#' /etc/mongod.conf | grep -v '^$'
+systemLog:
+  destination: file
+  logAppend: true
+  path: /var/log/mongodb/mongod.log
+storage:
+  dbPath: /var/lib/mongo
+processManagement:
+  timeZoneInfo: /usr/share/zoneinfo
+net:
+  port: 27017
+  bindIp: localhost,mongodb0.example.net  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+replication:
+  replSetName: "rs0"
+[cloud-user@mongodb0 ~]$ grep -A1 '^replication' /etc/mongod.conf
+replication:
+  replSetName: "rs0"
+[cloud-user@mongodb0 ~]$ wc -l /etc/mongod.conf /etc/hosts
+ 37 /etc/mongod.conf
+  5 /etc/hosts
+ 42 total
+[cloud-user@mongodb0 ~]$ tail -3 /etc/hosts
+10.0.0.10 mongodb0.example.net
+10.0.0.11 mongodb1.example.net
+10.0.0.12 mongodb2.example.net
+[cloud-user@mongodb0 ~]$ sort -r /etc/hosts
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+10.0.0.12 mongodb2.example.net
+10.0.0.11 mongodb1.example.net
+10.0.0.10 mongodb0.example.net
+[cloud-user@mongodb0 ~]$ grep -c mongodb /etc/hosts
+3
+[cloud-user@mongodb0 ~]$ sed -i 's/27017/27018/' /etc/mongod.conf
+sed: couldn't open temporary file /etc/sedPI56V5: Permission denied
+[cloud-user@mongodb0 ~]$ sudo cp /etc/mongod.conf /etc/mongod.conf.bak
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^  port: 27017/  port: 27018/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ grep port /etc/mongod.conf /etc/mongod.conf.bak
+/etc/mongod.conf:  port: 27018
+/etc/mongod.conf.bak:  port: 27017
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/27018/27017/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ ls -l /etc/mongod.conf*
+-rw-r--r--. 1 root root 699 Dec  8 09:05 /etc/mongod.conf
+-rw-r--r--. 1 root root 658 Dec  8 09:04 /etc/mongod.conf.bak
+[cloud-user@mongodb0 ~]$ sed -n '/^net:/,/^$/p' /etc/mongod.conf
+net:
+  port: 27017
+  bindIp: localhost,mongodb0.example.net  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+
+[cloud-user@mongodb0 ~]$ sed 's/a/b' /etc/mongod.conf
+sed: -e expression #1, char 5: unterminated `s' command
+[cloud-user@mongodb0 ~]$ grep -E 'port|bindIp' /etc/mongod.conf
+  port: 27017
+  bindIp: localhost,mongodb0.example.net  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+[cloud-user@mongodb0 ~]$ grep '[' /etc/mongod.conf
+grep: Invalid regular expression
+[cloud-user@mongodb0 ~]$ tail -n 2 /var/log/mongodb/mongod.log
+tail: cannot open '/var/log/mongodb/mongod.log' for reading: Permission denied
+[cloud-user@mongodb0 ~]$ sudo tail -f /var/log/mongodb/mongod.log | head -1
+{"t":{"$date":"2026-12-08T09:01:09.083+00:00"},"s":"I",  "c":"NETWORK",  "id":23015,   "ctx":"listener","msg":"Listening on","attr":{"address":"10.0.0.10:27017"}}

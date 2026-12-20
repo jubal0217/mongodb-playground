@@ -43,7 +43,14 @@ export function glob(host: Host, pattern: string, cwd: string, user: string): st
     const last = k === parts.length - 1;
     const next: string[] = [];
     for (const base of found) {
-      const dir = base === '.' ? cwd : base || '/';
+      const dir =
+        base === '.'
+          ? cwd
+          : !base
+            ? '/'
+            : base.startsWith('/')
+              ? base
+              : `${cwd === '/' ? '' : cwd}/${base}`;
       if (!hasGlob(part)) {
         const path = `${base === '.' ? '' : base}${base === '.' ? '' : '/'}${unescape(part)}`;
         const full = path.startsWith('/') ? path : `${cwd === '/' ? '' : cwd}/${path}`;

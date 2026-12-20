@@ -1,0 +1,145 @@
+$ ps
+    PID TTY          TIME CMD
+    811 pts/2    00:00:00 bash
+    818 pts/2    00:00:00 ps
+[0]
+$ ps aux
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.0  0.0 171992 14092 ?        Ss   15:31   0:00 /sbin/init
+root          29  0.0  0.0  28516 10632 ?        Ss   15:31   0:00 /usr/lib/syst
+root          35  0.0  0.0  33700  9688 ?        Ss   15:31   0:00 /usr/lib/syst
+dbus          40  0.0  0.0  10732  4724 ?        Ss   15:31   0:00 /usr/bin/dbus
+dbus          41  0.0  0.0   5180  3116 ?        S    15:31   0:00 dbus-broker -
+root          42  0.2  0.2 286212 47388 ?        Ssl  15:31   0:01 /usr/bin/pyth
+root          43  0.0  0.0  20764  9448 ?        Ss   15:31   0:00 /usr/lib/syst
+root          75  0.0  0.1 255600 18620 ?        Ssl  15:31   0:00 /usr/sbin/Net
+polkitd       76  0.0  0.1 2714892 23604 ?       Ssl  15:31   0:00 /usr/lib/polk
+root          93  0.0  0.0  11800  7520 ?        Ss   15:31   0:00 sshd: /usr/sb
+chrony       266  0.0  0.0  85488  3732 ?        S    15:32   0:00 /usr/sbin/chr
+mongod       288  1.0  1.0 2961504 172856 ?      Ssl  15:34   0:02 /usr/bin/mong
+root         678  0.4  0.0  20032  8736 ?        Ss   15:37   0:00 /usr/lib/syst
+root         687  0.2  0.0  22364 11816 ?        Ss   15:37   0:00 /usr/lib/syst
+root         689  0.0  0.0 173200  5916 ?        S    15:37   0:00 (sd-pam)
+cloud-u+     811  0.0  0.0   7260  3928 pts/2    Ss+  15:37   0:00 bash /tmp/run
+cloud-u+     819  0.0  0.0   9976  3548 pts/2    R+   15:37   0:00 ps aux
+[0]
+$ ps -ef
+UID          PID    PPID  C STIME TTY          TIME CMD
+root           1       0  0 15:31 ?        00:00:00 /sbin/init
+root          29       1  0 15:31 ?        00:00:00 /usr/lib/systemd/systemd-jou
+root          35       1  0 15:31 ?        00:00:00 /usr/lib/systemd/systemd-ude
+dbus          40       1  0 15:31 ?        00:00:00 /usr/bin/dbus-broker-launch 
+dbus          41      40  0 15:31 ?        00:00:00 dbus-broker --log 4 --contro
+root          42       1  0 15:31 ?        00:00:01 /usr/bin/python3 -s /usr/sbi
+root          43       1  0 15:31 ?        00:00:00 /usr/lib/systemd/systemd-log
+root          75       1  0 15:31 ?        00:00:00 /usr/sbin/NetworkManager --n
+polkitd       76       1  0 15:31 ?        00:00:00 /usr/lib/polkit-1/polkitd --
+root          93       1  0 15:31 ?        00:00:00 sshd: /usr/sbin/sshd -D [lis
+chrony       266       1  0 15:32 ?        00:00:00 /usr/sbin/chronyd -F 2
+mongod       288       1  1 15:34 ?        00:00:02 /usr/bin/mongod -f /etc/mong
+root         678       1  0 15:37 ?        00:00:00 /usr/lib/systemd/systemd-hos
+root         687       1  0 15:37 ?        00:00:00 /usr/lib/systemd/systemd --u
+root         689     687  0 15:37 ?        00:00:00 (sd-pam)
+cloud-u+     811       0  0 15:37 pts/2    00:00:00 bash /tmp/run.sh /tmp/proc.i
+cloud-u+     820     811  0 15:37 pts/2    00:00:00 ps -ef
+[0]
+$ ps -ef | grep mongod
+mongod       288       1  1 15:34 ?        00:00:02 /usr/bin/mongod -f /etc/mongod.conf
+cloud-u+     822     811  0 15:37 pts/2    00:00:00 grep mongod
+[0]
+$ ps aux | grep mongod
+mongod       288  1.0  1.0 2961504 172856 ?      Ssl  15:34   0:02 /usr/bin/mongod -f /etc/mongod.conf
+cloud-u+     824  0.0  0.0   6408  2328 pts/2    S+   15:37   0:00 grep mongod
+[0]
+$ ps -C mongod
+    PID TTY          TIME CMD
+    288 ?        00:00:02 mongod
+[0]
+$ ps -u mongod
+    PID TTY          TIME CMD
+    288 ?        00:00:02 mongod
+[0]
+$ ps -o pid,user,cmd -C mongod
+    PID USER     CMD
+    288 mongod   /usr/bin/mongod -f /etc/mongod.conf
+[0]
+$ ps -p 1
+    PID TTY          TIME CMD
+      1 ?        00:00:00 systemd
+[0]
+$ ps bogus
+error: unsupported option (BSD syntax)
+
+Usage:
+ ps [options]
+
+ Try 'ps --help <simple|list|output|threads|misc|all>'
+  or 'ps --help <s|l|o|t|m|a>'
+ for additional help text.
+
+For more details see ps(1).
+[1]
+$ pgrep mongod
+288
+[0]
+$ pgrep -a mongod
+288 /usr/bin/mongod -f /etc/mongod.conf
+[0]
+$ pgrep -l mongod
+288 mongod
+[0]
+$ pgrep -u mongod
+288
+[0]
+$ pgrep nosuch
+[1]
+$ pgrep
+pgrep: no matching criteria specified
+Try `pgrep --help' for more information.
+[2]
+$ pgrep -f mongod.conf
+288
+[0]
+$ top -b -n 1
+top - 15:37:55 up 8 min,  0 users,  load average: 0.13, 0.05, 0.01
+Tasks:  17 total,   1 running,  16 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+MiB Mem :  16087.0 total,  15013.1 free,    743.6 used,    593.8 buff/cache
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.  15343.5 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+      1 root      20   0  171992  14092  10132 S   0.0   0.1   0:00.33 systemd
+     29 root      20   0   28516  10632   9360 S   0.0   0.1   0:00.04 systemd+
+     35 root      20   0   33700   9688   8204 S   0.0   0.1   0:00.01 systemd+
+     40 dbus      20   0   10732   4724   4060 S   0.0   0.0   0:00.01 dbus-br+
+     41 dbus      20   0    5180   3116   2612 S   0.0   0.0   0:00.07 dbus-br+
+     42 root      20   0  286212  47388  21084 S   0.0   0.3   0:01.09 firewal+
+     43 root      20   0   20764   9448   8152 S   0.0   0.1   0:00.04 systemd+
+     75 root      20   0  255600  18620  15664 S   0.0   0.1   0:00.07 Network+
+     76 polkitd   20   0 2714892  23604  18640 S   0.0   0.1   0:00.10 polkitd
+     93 root      20   0   11800   7520   6308 S   0.0   0.0   0:00.00 sshd
+    266 chrony    20   0   85488   3732   3028 S   0.0   0.0   0:00.02 chronyd
+    288 mongod    20   0 2961504 172856  77020 S   0.0   1.0   0:02.25 mongod
+    678 root      20   0   20032   8736   7600 S   0.0   0.1   0:00.03 systemd+
+    687 root      20   0   22364  11816  10056 S   0.0   0.1   0:00.02 systemd
+    689 root      20   0  173200   5916   1832 S   0.0   0.0   0:00.00 (sd-pam)
+    811 cloud-u+  20   0    7260   3932   3456 S   0.0   0.0   0:00.01 bash
+    837 cloud-u+  20   0   10220   3828   3284 R   0.0   0.0   0:00.00 top
+[0]
+$ top -bn1 | head -15
+top - 15:37:55 up 8 min,  0 users,  load average: 0.13, 0.05, 0.01
+Tasks:  18 total,   1 running,  17 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  1.6 us,  0.0 sy,  0.0 ni, 98.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+MiB Mem :  16087.0 total,  15012.9 free,    743.8 used,    593.9 buff/cache
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.  15343.3 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+      1 root      20   0  171992  14092  10132 S   0.0   0.1   0:00.33 systemd
+     29 root      20   0   28516  10632   9360 S   0.0   0.1   0:00.04 systemd+
+     35 root      20   0   33700   9688   8204 S   0.0   0.1   0:00.01 systemd+
+     40 dbus      20   0   10732   4724   4060 S   0.0   0.0   0:00.01 dbus-br+
+     41 dbus      20   0    5180   3116   2612 S   0.0   0.0   0:00.07 dbus-br+
+     42 root      20   0  286212  47388  21084 S   0.0   0.3   0:01.09 firewal+
+     43 root      20   0   20764   9448   8152 S   0.0   0.1   0:00.04 systemd+
+     75 root      20   0  255600  18620  15664 S   0.0   0.1   0:00.07 Network+
+[0]

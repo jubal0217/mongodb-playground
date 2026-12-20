@@ -1,4 +1,5 @@
 import { answerDnf } from './commands/dnf';
+import { answerRm } from './commands/fileops';
 import { answerPolkit } from './commands/systemctl';
 import { answerHostKey } from './commands/ssh';
 import { setFileClock, setProcFiles } from './fs';
@@ -118,6 +119,7 @@ function answer(c: ReturnType<typeof makeCall>, ask: Ask, input: string): number
   if (ask.kind === 'hostkey') return answerHostKey(c, ask, input);
   if (ask.kind === 'dnf') return answerDnf(c, ask, input);
   if (ask.kind === 'polkit') return answerPolkit(c, ask.verb, ask.unit);
+  if (ask.kind === 'rm') return answerRm(c, ask, input);
   // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
   // PAM waits about 2 seconds after a failure, then su about 1.
   c.s.playground.clock += 1;

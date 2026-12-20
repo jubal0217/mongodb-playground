@@ -317,13 +317,11 @@ export const NOT_INSTALLED: Record<string, string> = {
  */
 export const ON_IMAGE = new Set(
   (
-    'alias awk bash chmod chown chronyc cp crontab curl cut date df dmesg du env file find free ' +
-    'getent getsebool grep head hostname hostnamectl ip kill killall less ' +
-    'ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
-    'pgrep pidof ping pkill ps python3 renice restorecon rm rsync scp sed semanage ' +
-    'setsebool sh source ss stat subscription-manager sysctl tail tar tcpdump ' +
-    'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi ' +
-    'visudo w watch wc which who xargs'
+    'alias awk bash chmod chown chronyc crontab curl cut dmesg du env file find getsebool ' +
+    'kill killall less ln lscpu lsmod man modprobe more mount nice nmcli openssl passwd ' +
+    'pidof pkill python3 renice restorecon rsync scp semanage setsebool sh source stat ' +
+    'subscription-manager tar tcpdump timedatectl tr tuned-adm type umount useradd usermod ' +
+    'vi visudo watch which xargs'
   ).split(' '),
 );
 

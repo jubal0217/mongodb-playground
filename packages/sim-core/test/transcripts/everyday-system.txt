@@ -1,0 +1,68 @@
+#playground: three-servers-replset-ready
+# What the server is: hostname, kernel, uptime, date, logins, disks, memory and CPUs,
+# sized like the lab's KVM guest (2 vCPUs, 4 GiB, 20 GB).
+[cloud-user@mongodb0 ~]$ hostname
+mongodb0.example.net
+[cloud-user@mongodb0 ~]$ hostname -s
+mongodb0
+[cloud-user@mongodb0 ~]$ hostnamectl
+ Static hostname: mongodb0.example.net
+       Icon name: computer-vm
+         Chassis: vm 🖴
+      Machine ID: bc283eb23b7d56de202cf2cf285e5d81
+         Boot ID: 7781a757b7898d72115563aef57b4b95
+  Virtualization: kvm
+Operating System: Red Hat Enterprise Linux 9.8 (Plow)
+     CPE OS Name: cpe:/o:redhat:enterprise_linux:9::baseos
+          Kernel: Linux 5.14.0-687.5.1.el9_8.x86_64
+    Architecture: x86-64
+ Hardware Vendor: Red Hat
+  Hardware Model: KVM
+Firmware Version: 1.16.3-4.el9
+[cloud-user@mongodb0 ~]$ hostnamectl set-hostname db0.example.net
+Could not set static hostname: Interactive authentication required.
+#note: Changing the hostname needs root: sudo hostnamectl set-hostname db0.example.net
+[cloud-user@mongodb0 ~]$ uname -r
+5.14.0-687.5.1.el9_8.x86_64
+[cloud-user@mongodb0 ~]$ uname -a
+Linux mongodb0.example.net 5.14.0-687.5.1.el9_8.x86_64 #1 SMP PREEMPT_DYNAMIC Tue Apr 14 09:31:27 EDT 2026 x86_64 x86_64 x86_64 GNU/Linux
+[cloud-user@mongodb0 ~]$ uptime
+ 09:04:37 up 6 min,  1 user,  load average: 0.07, 0.03, 0.01
+[cloud-user@mongodb0 ~]$ date
+Tue Dec  8 09:04:44 AM UTC 2026
+[cloud-user@mongodb0 ~]$ date -u +%FT%TZ
+2026-12-08T09:04:51Z
+[cloud-user@mongodb0 ~]$ w
+ 09:04:58 up 6 min,  1 user,  load average: 0.07, 0.03, 0.01
+USER     TTY        LOGIN@   IDLE   JCPU   PCPU WHAT
+cloud-us pts/0     09:00    0.00s  0.02s  0.00s w
+[cloud-user@mongodb0 ~]$ who
+cloud-user pts/0        2026-12-08 09:00 (10.0.0.1)
+[cloud-user@mongodb0 ~]$ lsblk
+NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+vda    252:0    0   20G  0 disk
+├─vda1 252:1    0    1M  0 part
+├─vda2 252:2    0  200M  0 part /boot/efi
+├─vda3 252:3    0    1G  0 part /boot
+└─vda4 252:4    0 18.8G  0 part /
+[cloud-user@mongodb0 ~]$ df -h
+Filesystem      Size  Used Avail Use% Mounted on
+devtmpfs        4.0M     0  4.0M   0% /dev
+tmpfs           1.9G     0  1.9G   0% /dev/shm
+tmpfs           747M  8.6M  739M   2% /run
+/dev/vda4        19G  2.6G   17G  14% /
+/dev/vda3       960M  234M  727M  25% /boot
+/dev/vda2       200M  7.1M  193M   4% /boot/efi
+tmpfs           374M  4.0K  374M   1% /run/user/1000
+[cloud-user@mongodb0 ~]$ df -h /var/lib/mongo
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda4        19G  2.6G   17G  14% /
+[cloud-user@mongodb0 ~]$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:           3.6Gi       521Mi       2.5Gi        16Mi       637Mi       3.1Gi
+Swap:             0B          0B          0B
+[cloud-user@mongodb0 ~]$ nproc
+2
+[cloud-user@mongodb0 ~]$ cat /etc/os-release | head -2
+NAME="Red Hat Enterprise Linux"
+VERSION="9.8 (Plow)"

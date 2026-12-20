@@ -3,7 +3,7 @@ import { bootTime, hexId, processes } from '../machine';
 import { LAPTOP_IP } from '../net';
 import type { Server } from '../playground';
 import type { Call, Cmd } from '../shell/run';
-import { COLUMNS } from '../shell/run';
+import { COLUMNS } from '../term';
 import { now } from '../time';
 import { opts } from './fileops';
 import { hostsLookup, loggedIn } from './sysinfo';
@@ -218,7 +218,7 @@ function sockets(c: Call): Sock[] {
   });
   if (loggedIn(c)) {
     const port = 50000 + (parseInt(hexId(`${sv.name}:${sv.lastLogin ?? pg.start}`, 4), 16) % 15000);
-    const priv = processes(pg, sv, true).find((p) => p.cmd === 'sshd: cloud-user [priv]');
+    const priv = processes(pg, sv, true).find((p) => p.cmd === 'sshd-session: cloud-user [priv]');
     list.push({
       proto: 'tcp',
       state: 'ESTAB',
@@ -227,7 +227,7 @@ function sockets(c: Call): Sock[] {
       local: `${sv.ip}:22`,
       peer: `${LAPTOP_IP}:${port}`,
       owner: 'root',
-      proc: `users:(("sshd",pid=${(priv?.pid ?? 0) + 12},fd=4),("sshd",pid=${priv?.pid ?? 0},fd=4))`,
+      proc: `users:(("sshd-session",pid=${(priv?.pid ?? 0) + 12},fd=4),("sshd-session",pid=${priv?.pid ?? 0},fd=4))`,
     });
   }
   list.push(
@@ -256,7 +256,7 @@ function sockets(c: Call): Sock[] {
 }
 
 /** ss's column layout (iproute2's render_calc_width): spare width shared out, last first. */
-function ssRender(
+export function ssRender(
   rows: string[][],
   header: string[],
   align: ('l' | 'r')[],
@@ -354,7 +354,8 @@ export const ss: Cmd = (c) => {
     String(s.send),
     ...split(s.local),
     ...split(s.peer),
-    ...(showProc ? [c.user === 'root' || c.user === s.owner ? s.proc : ''] : []),
+    // ss prints the process list as ` users:(...)`, with a leading space.
+    ...(showProc ? [c.user === 'root' || c.user === s.owner ? ' ' + s.proc : ''] : []),
   ]);
   const align = header.map((h) => (h.endsWith('Address:') ? 'r' : 'l')) as ('l' | 'r')[];
   const delims = header.map((h, j) => (j === 0 || h === 'Port' || h === 'Process' ? '' : ' '));

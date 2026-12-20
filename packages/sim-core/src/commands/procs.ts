@@ -2,7 +2,7 @@ import type { Proc } from '../machine';
 import { MEM_TOTAL_KB, loadAverage, memory, processes, uptimeSeconds } from '../machine';
 import type { Server } from '../playground';
 import type { Call, Cmd } from '../shell/run';
-import { COLUMNS } from '../shell/run';
+import { COLUMNS } from '../term';
 import { now } from '../time';
 import { opts } from './fileops';
 import { posixRegExp } from './regex';

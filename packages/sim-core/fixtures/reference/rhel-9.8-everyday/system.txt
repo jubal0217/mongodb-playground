@@ -1,0 +1,172 @@
+$ hostname
+mongodb0.example.net
+[0]
+$ hostname -f
+mongodb0.example.net
+[0]
+$ hostname -s
+mongodb0
+[0]
+$ hostname -i
+10.0.0.10 10.0.0.10
+[0]
+$ hostname -I
+10.0.0.10 
+[0]
+$ hostname -d
+example.net
+[0]
+$ hostname foo
+hostname: you must be root to change the host name
+[1]
+$ hostname -y
+hostname: Local domain name not set
+[1]
+$ hostnamectl
+ Static hostname: mongodb0.example.net
+       Icon name: computer-container
+         Chassis: container ☐
+      Machine ID: 7a223d24cd9a48bab80461b72a482f27
+         Boot ID: cb1b2cc7eb1749d69960b0fbda983a0e
+  Virtualization: container-other
+Operating System: Red Hat Enterprise Linux 9.8 (Plow)     
+     CPE OS Name: cpe:/o:redhat:enterprise_linux:9::baseos
+          Kernel: Linux HOST-KERNEL
+    Architecture: x86-64
+[0]
+$ hostnamectl status
+ Static hostname: mongodb0.example.net
+       Icon name: computer-container
+         Chassis: container ☐
+      Machine ID: 7a223d24cd9a48bab80461b72a482f27
+         Boot ID: cb1b2cc7eb1749d69960b0fbda983a0e
+  Virtualization: container-other
+Operating System: Red Hat Enterprise Linux 9.8 (Plow)     
+     CPE OS Name: cpe:/o:redhat:enterprise_linux:9::baseos
+          Kernel: Linux HOST-KERNEL
+    Architecture: x86-64
+[0]
+$ hostnamectl hostname
+mongodb0.example.net
+[0]
+$ hostnamectl set-hostname foo
+Could not set static hostname: Interactive authentication required.
+[1]
+$ sudo hostnamectl set-hostname mongodb0.example.net
+[0]
+$ hostnamectl bogus
+Unknown command verb bogus.
+[1]
+$ uname
+Linux
+[0]
+$ uname -a
+Linux mongodb0.example.net HOST-KERNEL #1 SMP PREEMPT_DYNAMIC @0 x86_64 x86_64 x86_64 GNU/Linux
+[0]
+$ uname -r
+HOST-KERNEL
+[0]
+$ uname -n
+mongodb0.example.net
+[0]
+$ uname -m
+x86_64
+[0]
+$ uname -s
+Linux
+[0]
+$ uname -o
+GNU/Linux
+[0]
+$ uname -v
+#1 SMP PREEMPT_DYNAMIC @0
+[0]
+$ uname -p
+x86_64
+[0]
+$ uname -i
+x86_64
+[0]
+$ uname -sr
+Linux HOST-KERNEL
+[0]
+$ uname -x
+uname: invalid option -- 'x'
+Try 'uname --help' for more information.
+[1]
+$ uptime
+ 15:37:48 up 8 min,  0 users,  load average: 0.07, 0.03, 0.01
+[0]
+$ uptime -p
+up 8 minutes
+[0]
+$ uptime -s
+2026-12-20 15:29:02
+[0]
+$ date
+Sun Dec 20 03:37:48 PM UTC 2026
+[0]
+$ date -u
+Sun Dec 20 03:37:48 PM UTC 2026
+[0]
+$ date +%F
+2026-12-20
+[0]
+$ date '+%Y-%m-%d %H:%M:%S'
+2026-12-20 15:37:48
+[0]
+$ date -R
+Sun, 20 Dec 2026 15:37:48 +0000
+[0]
+$ date -I
+2026-12-20
+[0]
+$ date -Iseconds
+2026-12-20T15:37:48+00:00
+[0]
+$ date +%s
+1797781068
+[0]
+$ date -s now
+date: cannot set date: Operation not permitted
+Sun Dec 20 03:37:48 PM UTC 2026
+[1]
+$ date '+%A %B %d %j %Z %z %T %D %e %H %I %p %y %a %b %h %n%t%%'
+Sunday December 20 354 UTC +0000 15:37:48 12/20/26 20 15 03 PM 26 Sun Dec Dec 
+	%
+[0]
+$ date -d tomorrow
+Mon Dec 21 03:37:48 PM UTC 2026
+[0]
+$ date -d '2026-01-01'
+Thu Jan  1 12:00:00 AM UTC 2026
+[0]
+$ date bogus
+date: invalid date ‘bogus’
+[1]
+$ w
+ 15:37:48 up 8 min,  0 users,  load average: 0.07, 0.03, 0.01
+USER     TTY        LOGIN@   IDLE   JCPU   PCPU WHAT
+[0]
+$ w -h
+[0]
+$ who
+[0]
+$ who -b
+         system boot  2026-12-20 15:31
+[0]
+$ whoami
+cloud-user
+[0]
+$ cat /proc/loadavg
+0.07 0.03 0.01 1/359 732
+[0]
+$ cat /proc/uptime
+526.12 2044.47
+[0]
+$ cat /proc/version
+(left out: the container host kernel's build line)
+[0]
+$ cat /etc/hostname
+mongodb0.example.net
+[0]

@@ -599,12 +599,12 @@ export function imageStatus(c: Call, name: string): string | null {
       const at = (sv.lastLogin ?? pg.start) * 1000;
       entries.push({
         t: at,
-        ...ident('sshd', l.priv),
+        ...ident('sshd-session', l.priv),
         msg: `Accepted publickey for cloud-user from ${LAPTOP_IP} port 50536 ssh2: ED25519 SHA256:${'Zk1hYk5vdEFSZWFsS2V5Rm9yVGhlTGFiMDAwMQ'}`,
       });
       entries.push({
         t: at,
-        ...ident('sshd', l.priv),
+        ...ident('sshd-session', l.priv),
         msg: 'pam_unix(sshd:session): session opened for user cloud-user(uid=1000) by cloud-user(uid=0)',
       });
     }

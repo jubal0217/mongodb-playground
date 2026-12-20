@@ -1,0 +1,69 @@
+#playground: one-server
+# Files in the home directory: ls, mkdir, touch, cp, mv, rm and globs, then the
+# messages for paths cloud-user can't write. mv keeps a file's SELinux context.
+[cloud-user@mongodb0 ~]$ ls
+[cloud-user@mongodb0 ~]$ ls -a
+.  ..  .bash_logout  .bash_profile  .bashrc  .ssh
+[cloud-user@mongodb0 ~]$ ls -la
+total 12
+drwx------. 3 cloud-user cloud-user  74 Dec  8 08:58 .
+drwxr-xr-x. 3 root       root        24 Apr  7  2026 ..
+-rw-r--r--. 1 cloud-user cloud-user  18 Feb 15  2024 .bash_logout
+-rw-r--r--. 1 cloud-user cloud-user 141 Feb 15  2024 .bash_profile
+-rw-r--r--. 1 cloud-user cloud-user 492 Feb 15  2024 .bashrc
+drwx------. 2 cloud-user cloud-user  29 Dec  8 08:58 .ssh
+[cloud-user@mongodb0 ~]$ mkdir -p lab/conf
+[cloud-user@mongodb0 ~]$ touch lab/notes.txt
+[cloud-user@mongodb0 ~]$ echo 'net:' > lab/conf/mongod.yaml
+[cloud-user@mongodb0 ~]$ cp lab/conf/mongod.yaml lab/conf/mongod.yaml.bak
+[cloud-user@mongodb0 ~]$ ls -l lab/conf
+total 8
+-rw-rw-r--. 1 cloud-user cloud-user 5 Dec  8 09:00 mongod.yaml
+-rw-rw-r--. 1 cloud-user cloud-user 5 Dec  8 09:00 mongod.yaml.bak
+[cloud-user@mongodb0 ~]$ ls lab/conf/*.bak
+lab/conf/mongod.yaml.bak
+[cloud-user@mongodb0 ~]$ mv lab/notes.txt lab/README
+[cloud-user@mongodb0 ~]$ ls -R lab
+(ls -R isn't simulated yet)
+[cloud-user@mongodb0 ~]$ ls lab
+conf  README
+[cloud-user@mongodb0 ~]$ rm lab
+rm: cannot remove 'lab': Is a directory
+[cloud-user@mongodb0 ~]$ rm -r lab/conf
+[cloud-user@mongodb0 ~]$ ls -A lab
+README
+[cloud-user@mongodb0 ~]$ mkdir lab
+mkdir: cannot create directory ‘lab’: File exists
+[cloud-user@mongodb0 ~]$ cp lab /tmp
+cp: -r not specified; omitting directory 'lab'
+[cloud-user@mongodb0 ~]$ cp -r lab /tmp/lab2
+[cloud-user@mongodb0 ~]$ ls -ld /tmp/lab2
+drwxrwxr-x. 2 cloud-user cloud-user 20 Dec  8 09:02 /tmp/lab2
+[cloud-user@mongodb0 ~]$ ls -Z lab
+unconfined_u:object_r:user_home_t:s0 README
+[cloud-user@mongodb0 ~]$ mv lab/README /tmp
+[cloud-user@mongodb0 ~]$ ls -Z /tmp/README
+unconfined_u:object_r:user_home_t:s0 /tmp/README
+[cloud-user@mongodb0 ~]$ touch /etc/lab.conf
+touch: cannot touch '/etc/lab.conf': Permission denied
+[cloud-user@mongodb0 ~]$ mkdir /etc/lab
+mkdir: cannot create directory ‘/etc/lab’: Permission denied
+[cloud-user@mongodb0 ~]$ rm /etc/hosts
+rm: remove write-protected regular file '/etc/hosts'? y
+rm: cannot remove '/etc/hosts': Permission denied
+[cloud-user@mongodb0 ~]$ rm /etc/hosts /etc/group
+rm: remove write-protected regular file '/etc/hosts'? n
+rm: remove write-protected regular file '/etc/group'? n
+[cloud-user@mongodb0 ~]$ cat -n .bash_profile
+     1	# .bash_profile
+     2
+     3	# Get the aliases and functions
+     4	if [ -f ~/.bashrc ]; then
+     5		. ~/.bashrc
+     6	fi
+     7
+     8	# User specific environment and startup programs
+[cloud-user@mongodb0 ~]$ ls -l /var/lib/mongo
+ls: cannot access '/var/lib/mongo': No such file or directory
+[cloud-user@mongodb0 ~]$ rm -rf lab /tmp/lab2 /tmp/README
+[cloud-user@mongodb0 ~]$ ls

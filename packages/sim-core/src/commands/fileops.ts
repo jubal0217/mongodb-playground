@@ -14,9 +14,9 @@ import {
   touchDir,
 } from '../fs';
 import { IMAGE_BUILT, umaskFor } from '../image';
-import type { DirNode, FileNode, Host } from '../playground';
+import type { Ask, DirNode, FileNode, Host } from '../playground';
 import type { Call, Cmd } from '../shell/run';
-import { COLUMNS } from '../shell/run';
+import { COLUMNS } from '../term';
 import { allowed, primaryGroup, R, W } from '../users';
 import type { LongOpts } from './getopt';
 import { getopt, quote } from './getopt';
@@ -213,11 +213,37 @@ export const rm: Cmd = (c) => {
     c.err("rm: missing operand\nTry 'rm --help' for more information.\n");
     return 1;
   }
+  return rmOperands(
+    c,
+    o.args,
+    { recursive, force, verbose: o.has('v'), dir: o.has('d') },
+    0,
+    false,
+  );
+};
+
+interface RmFlags {
+  recursive: boolean;
+  force: boolean;
+  verbose: boolean;
+  dir: boolean;
+}
+
+/**
+ * rm's operands in turn. On a terminal, a file the user can't write is asked about first, as
+ * coreutils does without -f; the question stops here and answerRm() carries on.
+ */
+function rmOperands(
+  c: Call,
+  args: string[],
+  f: RmFlags,
+  status: number,
+  confirmed: boolean,
+): number {
   const host = c.s.host;
-  let status = 0;
-  for (const arg of o.args) {
+  for (const [k, arg] of args.entries()) {
     const path = resolvePath(host, arg);
-    if (path === '/' && recursive) {
+    if (path === '/' && f.recursive) {
       c.err(
         "rm: it is dangerous to operate recursively on '/'\n" +
           'rm: use --no-preserve-root to override this failsafe\n',
@@ -232,21 +258,44 @@ export const rm: Cmd = (c) => {
     }
     const st = stat(host, path, c.user);
     if (typeof st === 'string') {
-      if (!(force && st === 'No such file or directory')) {
+      if (!(f.force && st === 'No such file or directory')) {
         c.err(`rm: cannot remove ${shq(arg)}: ${st}\n`);
         status = 1;
       }
       continue;
     }
-    if (st.dir && !recursive && !o.has('d')) {
+    if (st.dir && !f.recursive && !f.dir) {
       c.err(`rm: cannot remove ${shq(arg)}: Is a directory\n`);
       status = 1;
       continue;
     }
-    if (!remove(c, path, arg, st, recursive, o.has('v'))) status = 1;
+    const file = st.node as FileNode;
+    const ask =
+      !(confirmed && k === 0) &&
+      !f.force &&
+      c.tty &&
+      !st.dir &&
+      file.link === undefined &&
+      !allowed(host, file, c.user, W);
+    if (ask) {
+      const empty = !file.size && file.content === '';
+      c.ctl.ask = {
+        ask: { kind: 'rm', operands: args.slice(k), ...f, status },
+        prompt: `rm: remove write-protected regular ${empty ? 'empty ' : ''}file ${shq(arg)}? `,
+      };
+      return status;
+    }
+    if (!remove(c, path, arg, st, f.recursive, f.verbose)) status = 1;
   }
   return status;
-};
+}
+
+/** The answer to rm's question: y removes the file (if the directory allows), anything else skips it. */
+export function answerRm(c: Call, ask: Extract<Ask, { kind: 'rm' }>, input: string): number {
+  const f = { recursive: ask.recursive, force: false, verbose: ask.verbose, dir: ask.dir };
+  if (/^[yY]/.test(input.trim())) return rmOperands(c, ask.operands, f, ask.status, true);
+  return rmOperands(c, ask.operands.slice(1), f, ask.status, false);
+}
 
 /** Removes one operand, a directory's contents first. Returns whether it all went. */
 function remove(
