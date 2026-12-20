@@ -205,5 +205,40 @@
       "syntax-and-open-session.steps",
       "syntax-and-open-session.txt"
     ]
+  },
+  "replset-9.0.9": {
+    "what": "Replica set sessions with mongod 9.0.9 and mongosh 2.14.3 in the three containers of mongosh-2.14.3, typed as cloud-user on an 80-column terminal. Each .steps file gives what was typed and on which server, with the time in seconds from the start of the session; '! mongodbN: ...' ran as root on that server in between. The .txt files hold the lines as the programs wrote them, rebuilt from the terminal's raw output (the terminal wrapped them at 80 columns), without colours.",
+    "image": "registry.access.redhat.com/ubi9/ubi-init:9.8",
+    "packages": [
+      "mongodb-org-server-9.0.9-1.el9",
+      "mongodb-mongosh-2.14.3-1.el8",
+      "firewalld-1.3.4-20.el9_8",
+      "NetworkManager-1.54.4-3.el9",
+      "systemd-252-67.el9_8.6"
+    ],
+    "terminal": "80 columns, 24 rows, TERM=xterm-256color, LANG=C.UTF-8",
+    "retrieved": "2026-12-20",
+    "notes": "Before the first session each server had an empty data directory, the shipped mongod.conf with replication.replSetName rs0 and bindIp localhost,<its hostname>, port 27017/tcp and the lab subnet in firewalld's internal zone, mongod running, and no ~/.mongodb. The sessions ran in this order: initiate-failures (mongodb1 changed between attempts by the recording script), golden-path, failover, step-down-freeze, reconfig-add-remove, lost-majority, member-unreachable, status-on-secondary, status-after-step-down. reconfig-add-remove added mongodb3.example.net, which no server answers to; it stayed in the config until member-unreachable removed it. The recorder logged a command on another server when it finished; the steps give its start, which for stopping or restarting a member is 15 s earlier (mongod's quiesce). replication-log-lines.txt has the replication lines mongod wrote to its log on those runs, one server per line. Election timer offsets measured: 0.90, 1.05 and 0.82 s.",
+    "files": [
+      "failover.steps",
+      "failover.txt",
+      "golden-path.steps",
+      "golden-path.txt",
+      "initiate-failures.steps",
+      "initiate-failures.txt",
+      "lost-majority.steps",
+      "lost-majority.txt",
+      "member-unreachable.steps",
+      "member-unreachable.txt",
+      "reconfig-add-remove.steps",
+      "reconfig-add-remove.txt",
+      "replication-log-lines.txt",
+      "status-after-step-down.steps",
+      "status-after-step-down.txt",
+      "status-on-secondary.steps",
+      "status-on-secondary.txt",
+      "step-down-freeze.steps",
+      "step-down-freeze.txt"
+    ]
   }
 }

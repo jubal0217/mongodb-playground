@@ -3,6 +3,22 @@ import { readFile } from '../fs';
 import type { Playground, Server } from '../playground';
 import type { LineKind, Session } from '../shell/run';
 import { now } from '../time';
+import {
+  add,
+  conf,
+  databases,
+  freeze,
+  initiate,
+  memberHello,
+  reconfig,
+  remove,
+  replicationInfo,
+  secondaryInfo,
+  status,
+  stepDownCmd,
+} from '../replset/commands';
+import { running, selfMember, setsOf } from '../replset/set';
+import { connect } from '../net';
 import { inspect } from './inspect';
 import type { InspectEnv } from './inspect';
 import { codeFrame, parseJs } from './parse';
@@ -14,6 +30,7 @@ import {
   DATABASES,
   dial,
   hello,
+  processId,
   MONGOSH_VERSION,
   noReplication,
   notPrimaryOrSecondary,
@@ -61,6 +78,8 @@ export interface MongoshSession {
   /** Lines of an unfinished command, while the `|` prompt shows. */
   pending: string[] | null;
   history: string[];
+  /** Connected through a replica set connection string: commands go to its primary. */
+  rs?: string;
 }
 
 export const HELP = upstream as { usage: string; shellHelp: string; rsHelp: string };
@@ -128,9 +147,20 @@ function writeConfig(client: Server, sess: MongoshSession, config: Config): void
 }
 
 /** The prompt: the database name, `>` with no connection, `|` while a command is unfinished. */
-export function mongoshPrompt(sess: MongoshSession): string {
+export function mongoshPrompt(pg: Playground, sess: MongoshSession): string {
   if (sess.pending) return '| ';
-  return sess.target ? `${sess.db}> ` : '> ';
+  if (!sess.target) return '> ';
+  // A member of an initiated set: mongosh puts the set's name and the member's state first.
+  const k = sess.rs ? (setsOf(pg)[sess.rs]?.primary ?? null) : sess.target.server;
+  const sv = k !== null ? pg.servers[k] : undefined;
+  const config = sv?.repl?.config;
+  if (sv && config && running(sv, config._id)) {
+    const r = sv.repl!;
+    const state =
+      r.state === 'PRIMARY' ? 'primary' : r.state === 'SECONDARY' ? 'secondary' : 'other';
+    return `${config._id} [${sess.rs ? '' : 'direct: '}${state}] ${sess.db}> `;
+  }
+  return `${sess.db}> `;
 }
 
 /** Evaluation in progress. */
@@ -193,7 +223,11 @@ export function mongoshInput(s: Session, client: Server, input: string): number 
     exit: null,
   };
   if (input === '\x04' && !sess.pending) return 0;
-  if (!sess.pending && !input.trim()) return null;
+  if (!sess.pending && !input.trim()) {
+    // The REPL prints the empty line's undefined as an empty line.
+    ev.write('\n');
+    return null;
+  }
   const src = sess.pending ? [...sess.pending, input].join('\n') : input;
   if (!sess.pending) sess.history.push(input);
   sess.pending = null;
@@ -365,13 +399,13 @@ function show(ev: Ev, what: string | undefined): null {
     case 'dbs':
     case 'databases': {
       const server = reach(ev);
-      if (replicationOn(server)) throw notPrimaryOrSecondary();
-      const width = Math.max(...DATABASES.map(([n]) => n.length));
-      const sizes = DATABASES.map(([, b]) => `${(b / 1024).toFixed(2)} KiB`);
+      if (replicationOn(server) && !server.repl?.config) throw notPrimaryOrSecondary();
+      const rows = server.repl?.config ? databases(ev.pg, server) : DATABASES;
+      const width = Math.max(...rows.map(([n]) => n.length));
+      const sizes = rows.map(([, b]) => `${(b / 1024).toFixed(2)} KiB`);
       const sw = Math.max(...sizes.map((x) => x.length));
       ev.write(
-        DATABASES.map(([n], k) => `${n.padEnd(width)}  ${sizes[k]!.padStart(sw)}`).join('\n') +
-          '\n',
+        rows.map(([n], k) => `${n.padEnd(width)}  ${sizes[k]!.padStart(sw)}`).join('\n') + '\n',
       );
       return null;
     }
@@ -401,6 +435,24 @@ function reach(ev: Ev): Server {
   const { sess, pg, client } = ev;
   const t = sess.target;
   if (!t) throw noDb();
+  if (sess.rs) {
+    // A replica set connection string: the driver finds the primary, wherever it is now.
+    const k = setsOf(pg)[sess.rs]?.primary ?? null;
+    const primary = k !== null ? pg.servers[k]! : null;
+    if (primary?.mongod && connect(pg, client, primary, t.port) === 'ok') {
+      if (sess.pid !== primary.mongod.pid) {
+        accept(primary);
+        sess.conn = accept(primary);
+        sess.pid = primary.mongod.pid;
+      }
+      return primary;
+    }
+    pg.clock += t.selectMs / 1000;
+    throw new ShellError(
+      'MongoServerSelectionError',
+      `Server selection timed out after ${t.selectMs} ms`,
+    );
+  }
   const server = t.server !== null ? pg.servers[t.server]! : null;
   if (server && sess.pid !== null && server.mongod?.pid === sess.pid) {
     if (openOutcome(pg, client, server, t) === 'ok') return server;
@@ -928,8 +980,7 @@ function callDb(ev: Ev, self: Api, name: string, args: Value[]): Value {
       return serverVersion(reach(ev));
     case 'hello':
     case 'isMaster': {
-      const server = reach(ev);
-      return hello(server, nowMs(ev), ev.sess.conn, name === 'isMaster');
+      return helloOf(ev, reach(ev), name === 'isMaster');
     }
     case 'serverCmdLineOpts':
       return cmdLineOpts(reach(ev));
@@ -960,7 +1011,7 @@ function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
     case 'hello':
     case 'isMaster':
     case 'ismaster':
-      return hello(reach(ev), nowMs(ev), ev.sess.conn, name !== 'hello');
+      return helloOf(ev, reach(ev), name !== 'hello');
     case 'getCmdLineOpts':
       if (db !== 'admin') return notActedOut(ev, 'getCmdLineOpts outside the admin database');
       return cmdLineOpts(reach(ev));
@@ -975,13 +1026,20 @@ function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
   }
 }
 
+/** hello from a member of an initiated set, or from a standalone or a node waiting for rs.initiate(). */
+function helloOf(ev: Ev, server: Server, legacy: boolean): Value {
+  if (server.repl?.config && running(server, server.repl.config._id)) {
+    return memberHello(ev.pg, server, nowMs(ev), ev.sess.conn, processId(server.mongod!), legacy);
+  }
+  return hello(server, nowMs(ev), ev.sess.conn, legacy);
+}
+
 function callRs(ev: Ev, name: string, args: Value[]): Value {
   if (name === 'help') {
     ev.write(HELP.rsHelp + '\n');
     return SKIP;
   }
-  if (name === 'hello' || name === 'isMaster')
-    return callDb(ev, { t: 'api', kind: 'db', db: ev.sess.db }, name, args);
+  if (name === 'hello' || name === 'isMaster') return helloOf(ev, reach(ev), name === 'isMaster');
   const server = reach(ev);
   if (!replicationOn(server)) {
     if (
@@ -994,8 +1052,56 @@ function callRs(ev: Ev, name: string, args: Value[]): Value {
     }
     throw noReplication(name === 'initiate');
   }
-  if (name === 'status' || name === 'conf' || name === 'config') throw notYetInitialized();
-  return notActedOut(ev, `rs.${name}()`);
+  const now = nowMs(ev);
+  const { pg } = ev;
+  if (name === 'initiate') {
+    const a = args[0];
+    return initiate(pg, server, a !== undefined && isObj(a) ? a : undefined, now);
+  }
+  const config = server.repl?.config;
+  if (!config) {
+    if (name === 'status' || name === 'conf' || name === 'config') throw notYetInitialized();
+    return notActedOut(ev, `rs.${name}() before rs.initiate()`);
+  }
+  if (!selfMember(pg, server, config)) {
+    throw new ShellError(
+      'MongoServerError',
+      'Our replica set config is invalid or we are not a member of it',
+      'InvalidReplicaSetConfig',
+    );
+  }
+  switch (name) {
+    case 'status':
+      return status(pg, server, now);
+    case 'conf':
+    case 'config':
+      return conf(pg, server);
+    case 'reconfig': {
+      const a = args[0];
+      if (a === undefined || !isObj(a)) throw missingArg('ReplicaSet.reconfig');
+      return reconfig(pg, server, a, now);
+    }
+    case 'add':
+      if (args[0] === undefined) throw missingArg('ReplicaSet.add');
+      return add(pg, server, args[0], now);
+    case 'remove':
+      if (typeof args[0] !== 'string') throw missingArg('ReplicaSet.remove');
+      return remove(pg, server, args[0], now);
+    case 'stepDown':
+      return stepDownCmd(pg, server, now, asNumber(args[0] ?? 60) ?? 60);
+    case 'freeze':
+      if (args[0] === undefined) throw missingArg('ReplicaSet.freeze');
+      return freeze(pg, server, asNumber(args[0]) ?? 0, now);
+    case 'printReplicationInfo':
+      ev.write(replicationInfo(pg, server, now) + '\n');
+      return SKIP;
+    case 'printSecondaryReplicationInfo':
+    case 'printSlaveReplicationInfo':
+      ev.write(secondaryInfo(pg, server, now) + '\n');
+      return SKIP;
+    default:
+      return notActedOut(ev, `rs.${name}()`);
+  }
 }
 
 function callMongo(ev: Ev, name: string, args: Value[]): Value {
@@ -1004,7 +1110,7 @@ function callMongo(ev: Ev, name: string, args: Value[]): Value {
       return ev.sess.uri;
     case 'getDBNames': {
       const server = reach(ev);
-      if (replicationOn(server)) throw notPrimaryOrSecondary();
+      if (replicationOn(server) && !server.repl?.config) throw notPrimaryOrSecondary();
       return arr(DATABASES.map(([n]) => n));
     }
     case 'getDB':

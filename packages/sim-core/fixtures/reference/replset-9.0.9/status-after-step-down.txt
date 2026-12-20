@@ -13,11 +13,9 @@ rs0 [direct: primary] test> rs.status()
   votingMembersCount: 3,
   writableVotingMembersCount: 3,
   optimes: {
-    lastCommittedOpTime: { ts: Timestamp({ t: 1797778293, i: 2 }), t: Long('5')
-},
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797778293, i: 2 }), t: Long('5') },
     lastCommittedWallTime: ISODate('2026-12-20T14:51:33.754Z'),
-    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778293, i: 2 }), t: Long
-('5') },
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778293, i: 2 }), t: Long('5') },
     appliedOpTime: { ts: Timestamp({ t: 1797778293, i: 2 }), t: Long('5') },
     durableOpTime: { ts: Timestamp({ t: 1797778293, i: 2 }), t: Long('5') },
     writtenOpTime: { ts: Timestamp({ t: 1797778293, i: 2 }), t: Long('5') },
@@ -30,12 +28,9 @@ rs0 [direct: primary] test> rs.status()
     lastElectionReason: 'stepUpRequestSkipDryRun',
     lastElectionDate: ISODate('2026-12-20T14:51:33.747Z'),
     electionTerm: Long('5'),
-    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797778292, i: 1 }), t:
-Long('4') },
-    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797778292, i: 1 }), t
-: Long('4') },
-    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797778292, i: 1 }), t: Long(
-'4') },
+    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797778292, i: 1 }), t: Long('4') },
+    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797778292, i: 1 }), t: Long('4') },
+    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797778292, i: 1 }), t: Long('4') },
     numVotesNeeded: 2,
     priorityAtElection: 1,
     electionTimeoutMillis: Long('10000'),
@@ -50,14 +45,10 @@ Long('4') },
     lastVoteDate: ISODate('2026-12-20T14:49:12.065Z'),
     electionCandidateMemberId: 0,
     voteReason: '',
-    lastWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Lo
-ng('3') },
-    maxWrittenOpTimeInSet: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3'
-) },
-    lastAppliedOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Lo
-ng('3') },
-    maxAppliedOpTimeInSet: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3'
-) },
+    lastWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    maxWrittenOpTimeInSet: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    lastAppliedOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    maxAppliedOpTimeInSet: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
     priorityAtElection: 1
   },
   members: [

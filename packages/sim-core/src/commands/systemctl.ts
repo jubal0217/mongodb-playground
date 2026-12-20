@@ -315,9 +315,18 @@ function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number 
       const job = newJob(sv);
       const st = unitState(sv, name);
       if (verb === 'try-restart' && st.active !== 'active') return 0;
-      if (verb !== 'start') stopUnit(sv, u, now, job);
+      // systemctl waits for the job: a replica set member's 15 s of quiesce holds the prompt.
+      const took = verb !== 'start' ? stopUnit(sv, u, now, job, pg) : 0;
+      if (took >= 1000) pg.clock += took / 1000;
       if (verb === 'stop') return 0;
-      const r = startUnit(pg, sv, u, now + (verb === 'start' ? 0 : 40), job, f.hooks);
+      const r = startUnit(
+        pg,
+        sv,
+        u,
+        now + (verb === 'start' ? 0 : took >= 1000 ? took + 40 : 40),
+        job,
+        f.hooks,
+      );
       if (!r.ok) {
         c.err(r.message);
         return 1;

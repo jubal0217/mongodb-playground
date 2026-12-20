@@ -1,36 +1,28 @@
 [cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
 Current Mongosh Log ID: 6b27e9a0b92cca21cffa39e7
-Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=t
-rue&appName=mongosh+2.14.3
+Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:          9.0.9
 Using Mongosh:          2.14.3
 
 For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
 
 
-To help improve our products, pseudo-anonymous usage data is collected from inte
-ractive and agentic sessions only, and sent to MongoDB periodically (https://www
-.mongodb.com/legal/privacy-policy).
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
 You can opt-out by running the disableTelemetry() command.
 
 ------
    The server generated these startup warnings when booting
-   2026-12-20T14:42:09.634+00:00: Access control is not enabled for the database
-. Read and write access to data and configuration is unrestricted
+   2026-12-20T14:42:09.634+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
    2026-12-20T14:42:09.634+00:00: Soft rlimits for open file descriptors too low
-   2026-12-20T14:42:09.634+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:42:09.634+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:42:09.634+00:00: We suggest setting the contents of sysfsFile t
-o 0.
+   2026-12-20T14:42:09.634+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:42:09.634+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:42:09.634+00:00: We suggest setting the contents of sysfsFile to 0.
 ------
 
 test> exit
 [cloud-user@mongodb0 ~]$ mongosh
 Current Mongosh Log ID: 6b27e9a466cdca6e90df46b4
-Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverS
-electionTimeoutMS=2000&appName=mongosh+2.14.3
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
 Using MongoDB:          9.0.9
 Using Mongosh:          2.14.3
 
@@ -38,20 +30,14 @@ For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
 
 ------
    The server generated these startup warnings when booting
-   2026-12-20T14:41:18.696+00:00: Access control is not enabled for the database
-. Read and write access to data and configuration is unrestricted
+   2026-12-20T14:41:18.696+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
    2026-12-20T14:41:18.696+00:00: Soft rlimits for open file descriptors too low
-   2026-12-20T14:41:18.696+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:41:18.696+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:41:18.696+00:00: We suggest setting the contents of sysfsFile t
-o 0.
+   2026-12-20T14:41:18.696+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:41:18.696+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:41:18.696+00:00: We suggest setting the contents of sysfsFile to 0.
 ------
 
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mo
-ngodb2.example.net:27017" } ] })
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
 {
   ok: 1,
   '$clusterTime': {
@@ -159,11 +145,9 @@ rs0 [direct: primary] test> rs.status()
   votingMembersCount: 3,
   writableVotingMembersCount: 3,
   optimes: {
-    lastCommittedOpTime: { ts: Timestamp({ t: 1797777841, i: 17 }), t: Long('1')
- },
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797777841, i: 17 }), t: Long('1') },
     lastCommittedWallTime: ISODate('2026-12-20T14:44:01.178Z'),
-    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797777841, i: 17 }), t: Lon
-g('1') },
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797777841, i: 17 }), t: Long('1') },
     appliedOpTime: { ts: Timestamp({ t: 1797777841, i: 17 }), t: Long('1') },
     durableOpTime: { ts: Timestamp({ t: 1797777841, i: 17 }), t: Long('1') },
     writtenOpTime: { ts: Timestamp({ t: 1797777841, i: 17 }), t: Long('1') },
@@ -176,12 +160,9 @@ g('1') },
     lastElectionReason: 'electionTimeout',
     lastElectionDate: ISODate('2026-12-20T14:44:01.141Z'),
     electionTerm: Long('1'),
-    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t:
-Long('-1') },
-    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t
-: Long('-1') },
-    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long(
-'-1') },
+    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
     numVotesNeeded: 2,
     priorityAtElection: 1,
     electionTimeoutMillis: Long('10000'),
@@ -282,8 +263,7 @@ Long('-1') },
 }
 rs0 [direct: primary] test> db.hello()
 {
-  topologyVersion: { processId: ObjectId('6b27e90ead9fe127e848fd1a'), counter: L
-ong('6') },
+  topologyVersion: { processId: ObjectId('6b27e90ead9fe127e848fd1a'), counter: Long('6') },
   hosts: [
     'mongodb0.example.net:27017',
     'mongodb1.example.net:27017',
@@ -356,18 +336,15 @@ admin    48.00 KiB
 config   76.00 KiB
 local   276.00 KiB
 rs0 [direct: primary] test> db.getMongo()
-mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&a
-ppName=mongosh+2.14.3
+mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
 rs0 [direct: primary] test> rs.initiate()
 MongoServerError[AlreadyInitialized]: already initialized
 rs0 [direct: primary] test> rs
-ReplicaSet class connected to mongodb://127.0.0.1:27017/?directConnection=true&s
-erverSelectionTimeoutMS=2000&appName=mongosh+2.14.3 via db test
+ReplicaSet class connected to mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3 via db test
 rs0 [direct: primary] test> exit
 [cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net
 Current Mongosh Log ID: 6b27e9cdeb074601c8e3500c
-Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=t
-rue&appName=mongosh+2.14.3
+Connecting to:          mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:          9.0.9
 Using Mongosh:          2.14.3
 
@@ -375,21 +352,16 @@ For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
 
 ------
    The server generated these startup warnings when booting
-   2026-12-20T14:42:09.634+00:00: Access control is not enabled for the database
-. Read and write access to data and configuration is unrestricted
+   2026-12-20T14:42:09.634+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
    2026-12-20T14:42:09.634+00:00: Soft rlimits for open file descriptors too low
-   2026-12-20T14:42:09.634+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:42:09.634+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:42:09.634+00:00: We suggest setting the contents of sysfsFile t
-o 0.
+   2026-12-20T14:42:09.634+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:42:09.634+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:42:09.634+00:00: We suggest setting the contents of sysfsFile to 0.
 ------
 
 rs0 [direct: secondary] test> db.hello()
 {
-  topologyVersion: { processId: ObjectId('6b27e9411d2e7195440ca2b1'), counter: L
-ong('4') },
+  topologyVersion: { processId: ObjectId('6b27e9411d2e7195440ca2b1'), counter: Long('4') },
   hosts: [
     'mongodb0.example.net:27017',
     'mongodb1.example.net:27017',
@@ -433,11 +405,9 @@ local   416.00 KiB
 rs0 [direct: secondary] test> rs.status().members.length
 3
 rs0 [direct: secondary] test> exit
-[cloud-user@mongodb0 ~]$ mongosh "mongodb://mongodb0.example.net,mongodb1.exampl
-e.net,mongodb2.example.net/?replicaSet=rs0"
+[cloud-user@mongodb0 ~]$ mongosh "mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0"
 Current Mongosh Log ID: 6b27e9d6923d99eda24f189e
-Connecting to:          mongodb://mongodb0.example.net,mongodb1.example.net,mong
-odb2.example.net/?replicaSet=rs0&appName=mongosh+2.14.3
+Connecting to:          mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0&appName=mongosh+2.14.3
 Using MongoDB:          9.0.9
 Using Mongosh:          2.14.3
 
@@ -445,20 +415,15 @@ For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
 
 ------
    The server generated these startup warnings when booting
-   2026-12-20T14:41:18.696+00:00: Access control is not enabled for the database
-. Read and write access to data and configuration is unrestricted
+   2026-12-20T14:41:18.696+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
    2026-12-20T14:41:18.696+00:00: Soft rlimits for open file descriptors too low
-   2026-12-20T14:41:18.696+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:41:18.696+00:00: For customers running the current memory alloc
-ator, we suggest changing the contents of the following sysfsFile
-   2026-12-20T14:41:18.696+00:00: We suggest setting the contents of sysfsFile t
-o 0.
+   2026-12-20T14:41:18.696+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:41:18.696+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-20T14:41:18.696+00:00: We suggest setting the contents of sysfsFile to 0.
 ------
 
 rs0 [primary] test> db.getMongo()
-mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replic
-aSet=rs0&appName=mongosh+2.14.3
+mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0&appName=mongosh+2.14.3
 rs0 [primary] test> db.hello().me
 mongodb0.example.net:27017
 rs0 [primary] test> exit

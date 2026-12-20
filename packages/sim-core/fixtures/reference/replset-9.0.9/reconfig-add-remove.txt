@@ -1,5 +1,4 @@
-[cloud-user@mongodb1 ~]$ mongosh "mongodb://mongodb0.example.net,mongodb1.exampl
-e.net,mongodb2.example.net/?replicaSet=rs0" --quiet
+[cloud-user@mongodb1 ~]$ mongosh "mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0" --quiet
 rs0 [primary] test> db.hello().me
 mongodb0.example.net:27017
 rs0 [primary] test> cfg = rs.conf()
@@ -139,19 +138,9 @@ rs0 [primary] test> rs.conf().members[2]
   votes: 1
 }
 rs0 [primary] test> rs.add("mongodb2.example.net:27017")
-MongoServerError[NewReplicaSetConfigurationIncompatible]: Found two member confi
-gurations with same host field, members.2.host == members.3.host == mongodb2.exa
-mple.net:27017
+MongoServerError[NewReplicaSetConfigurationIncompatible]: Found two member configurations with same host field, members.2.host == members.3.host == mongodb2.example.net:27017
 rs0 [primary] test> rs.remove("mongodb3.example.net:27017")
-MongoshInvalidInputError: [COMMON-10001] Couldn't find mongodb3.example.net:2701
-7 in [{"_id":0,"host":"mongodb0.example.net:27017","arbiterOnly":false,"buildInd
-exes":true,"hidden":false,"priority":2,"tags":{},"secondaryDelaySecs":{"high":0,
-"low":0,"unsigned":false},"votes":1},{"_id":1,"host":"mongodb1.example.net:27017
-","arbiterOnly":false,"buildIndexes":true,"hidden":false,"priority":1,"tags":{},
-"secondaryDelaySecs":{"high":0,"low":0,"unsigned":false},"votes":1},{"_id":2,"ho
-st":"mongodb2.example.net:27017","arbiterOnly":false,"buildIndexes":true,"hidden
-":false,"priority":1,"tags":{},"secondaryDelaySecs":{"high":0,"low":0,"unsigned"
-:false},"votes":1}]. Is mongodb3.example.net:27017 a member of this replset?
+MongoshInvalidInputError: [COMMON-10001] Couldn't find mongodb3.example.net:27017 in [{"_id":0,"host":"mongodb0.example.net:27017","arbiterOnly":false,"buildIndexes":true,"hidden":false,"priority":2,"tags":{},"secondaryDelaySecs":{"high":0,"low":0,"unsigned":false},"votes":1},{"_id":1,"host":"mongodb1.example.net:27017","arbiterOnly":false,"buildIndexes":true,"hidden":false,"priority":1,"tags":{},"secondaryDelaySecs":{"high":0,"low":0,"unsigned":false},"votes":1},{"_id":2,"host":"mongodb2.example.net:27017","arbiterOnly":false,"buildIndexes":true,"hidden":false,"priority":1,"tags":{},"secondaryDelaySecs":{"high":0,"low":0,"unsigned":false},"votes":1}]. Is mongodb3.example.net:27017 a member of this replset?
 rs0 [primary] test> rs.add({ host: "mongodb3.example.net:27017" })
 {
   ok: 1,

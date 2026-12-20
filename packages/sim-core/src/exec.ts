@@ -9,6 +9,7 @@ import type { Ask, Playground } from './playground';
 import { clonePlayground, currentHost, loginShell } from './playground';
 import { now } from './time';
 import { mongoshInput, mongoshPrompt } from './mongosh/repl';
+import { settle } from './replset/set';
 import type { Server } from './playground';
 
 export interface ExecResult {
@@ -46,11 +47,12 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   const tick = (step: number) => {
     if (now === undefined) playground.clock += step;
   };
+  settle(playground, (playground.start + playground.clock) * 1000);
   const host = currentHost(playground);
   const screen = new Screen();
   const s: Session = { playground, host, screen, notes: [], cleared: false, depth: 0 };
   const done = (): ExecResult => ({
-    playground,
+    playground: settled(playground),
     output: screen.lines,
     partial: screen.open,
     notes: s.notes,
@@ -157,11 +159,17 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
 export function prompt(playground: Playground): string {
   if (playground.ask) return '';
   const host = currentHost(playground);
-  if (host.mongosh) return mongoshPrompt(host.mongosh);
+  if (host.mongosh) return mongoshPrompt(playground, host.mongosh);
   if (playground.pending) return '> ';
   const sh = host.shell;
   if (playground.at === null) return `you@laptop:${sh.cwd === sh.home ? '~' : sh.cwd}$ `;
   const dir =
     sh.cwd === sh.home ? '~' : sh.cwd === '/' ? '/' : sh.cwd.slice(sh.cwd.lastIndexOf('/') + 1);
   return `[${sh.user}@${host.hostname.split('.')[0]} ${dir}]${sh.user === 'root' ? '#' : '$'} `;
+}
+
+/** Replica sets moved on while the command ran: elections and syncs up to the new time. */
+function settled(playground: Playground): Playground {
+  settle(playground, now(playground) * 1000);
+  return playground;
 }

@@ -13,11 +13,9 @@ rs0 [direct: secondary] test> rs.status()
   votingMembersCount: 3,
   writableVotingMembersCount: 3,
   optimes: {
-    lastCommittedOpTime: { ts: Timestamp({ t: 1797778272, i: 1 }), t: Long('4')
-},
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797778272, i: 1 }), t: Long('4') },
     lastCommittedWallTime: ISODate('2026-12-20T14:51:12.077Z'),
-    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778272, i: 1 }), t: Long
-('4') },
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778272, i: 1 }), t: Long('4') },
     appliedOpTime: { ts: Timestamp({ t: 1797778272, i: 1 }), t: Long('4') },
     durableOpTime: { ts: Timestamp({ t: 1797778272, i: 1 }), t: Long('4') },
     writtenOpTime: { ts: Timestamp({ t: 1797778272, i: 1 }), t: Long('4') },

@@ -1,29 +1,30 @@
 # typed on mongodb0 as cloud-user
-> mongosh --quiet
-> db.hello().primary
-! mongodb1: systemctl stop mongod
-! mongodb2: systemctl stop mongod
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> rs.status()
-! mongodb1: systemctl start mongod
-! mongodb2: systemctl start mongod
+# Times are seconds from the start of the session: when an input was sent, or when a command on another server started.
+@2.6 > mongosh --quiet
+@4.6 > db.hello().primary
+@6.4 ! mongodb1: systemctl stop mongod
+@21.5 ! mongodb2: systemctl stop mongod
+@36.5 > 
+@38.1 > 
+@39.7 > 
+@41.2 > 
+@42.8 > 
+@44.4 > 
+@45.9 > 
+@47.5 > 
+@49.1 > 
+@50.6 > 
+@52.2 > rs.status()
+@53.7 ! mongodb1: systemctl start mongod
+@53.8 ! mongodb2: systemctl start mongod
 # sleep 3
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> db.hello().primary
-> exit
+@56.9 > 
+@58.5 > 
+@60.1 > 
+@61.6 > 
+@63.2 > 
+@64.8 > 
+@66.3 > 
+@67.9 > 
+@69.5 > db.hello().primary
+@71.0 > exit

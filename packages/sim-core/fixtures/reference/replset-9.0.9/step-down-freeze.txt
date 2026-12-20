@@ -82,8 +82,7 @@ rs0 [direct: secondary] test> cfg = rs.conf()
 rs0 [direct: secondary] test> cfg.members[0].priority = 2
 2
 rs0 [direct: secondary] test> rs.reconfig(cfg)
-MongoServerError[NotWritablePrimary]: New config is rejected :: caused by :: rep
-lSetReconfig should only be run on a writable PRIMARY. Current state SECONDARY;
+MongoServerError[NotWritablePrimary]: New config is rejected :: caused by :: replSetReconfig should only be run on a writable PRIMARY. Current state SECONDARY;
 rs0 [direct: secondary] test> rs.stepDown()
 MongoServerError[NotWritablePrimary]: not primary so can't step down
 rs0 [direct: secondary] test> rs.freeze(60)

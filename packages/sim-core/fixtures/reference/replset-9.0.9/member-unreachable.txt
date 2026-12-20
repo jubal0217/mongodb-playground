@@ -25,11 +25,9 @@ rs0 [direct: primary] test> rs.status()
   votingMembersCount: 3,
   writableVotingMembersCount: 3,
   optimes: {
-    lastCommittedOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4')
-},
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
     lastCommittedWallTime: ISODate('2026-12-20T14:50:52.076Z'),
-    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long
-('4') },
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
     appliedOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
     durableOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
     writtenOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
@@ -42,12 +40,9 @@ rs0 [direct: primary] test> rs.status()
     lastElectionReason: 'electionTimeout',
     lastElectionDate: ISODate('2026-12-20T14:49:12.064Z'),
     electionTerm: Long('4'),
-    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t:
-Long('3') },
-    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t
-: Long('3') },
-    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long(
-'3') },
+    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
+    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
     numVotesNeeded: 2,
     priorityAtElection: 2,
     electionTimeoutMillis: Long('10000'),
@@ -128,8 +123,7 @@ Long('3') },
       lastHeartbeat: ISODate('2026-12-20T14:51:00.273Z'),
       lastHeartbeatRecv: ISODate('2026-12-20T14:51:00.346Z'),
       pingMs: Long('0'),
-      lastHeartbeatMessage: 'Error connecting to mongodb2.example.net:27017 (10.
-0.0.12:27017) :: caused by :: onInvoke :: caused by :: No route to host',
+      lastHeartbeatMessage: 'Error connecting to mongodb2.example.net:27017 (10.0.0.12:27017) :: caused by :: onInvoke :: caused by :: No route to host',
       syncSourceHost: '',
       syncSourceId: -1,
       infoMessage: '',

@@ -5,8 +5,7 @@ test> rs.conf()
 MongoServerError[NotYetInitialized]: no replset config has been received
 test> db.hello()
 {
-  topologyVersion: { processId: ObjectId('6b27e90ead9fe127e848fd1a'), counter: L
-ong('0') },
+  topologyVersion: { processId: ObjectId('6b27e90ead9fe127e848fd1a'), counter: Long('0') },
   isWritablePrimary: false,
   secondary: false,
   info: 'Does not have a valid replica set config',
@@ -22,71 +21,30 @@ ong('0') },
   readOnly: false,
   ok: 1
 }
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mo
-ngodb2.example.net:27017" } ] })
-MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not
-all proposed set members responded affirmatively: mongodb1.example.net:27017 fai
-led with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: cau
-sed by :: onInvoke :: caused by :: No route to host
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mo
-ngodb2.example.net:27017" } ] })
-MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not
-all proposed set members responded affirmatively: mongodb1.example.net:27017 fai
-led with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: cau
-sed by :: onInvoke :: caused by :: Connection refused
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mo
-ngodb2.example.net:27017" } ] })
-MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not
-all proposed set members responded affirmatively: mongodb1.example.net:27017 fai
-led with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: cau
-sed by :: onInvoke :: caused by :: Connection refused
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mo
-ngodb2.example.net:27017" } ] })
-MongoServerError[NewReplicaSetConfigurationIncompatible]: Our set name did not m
-atch that of the request target, requestTarget:mongodb1.example.net:27017
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mo
-ngodb2.example.net:27017" } ] })
-MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not
-all proposed set members responded affirmatively: mongodb1.example.net:27017 fai
-led with not running using replication
-test> rs.initiate( { _id : "rs1", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mo
-ngodb2.example.net:27017" } ] })
-MongoServerError[InvalidReplicaSetConfig]: Rejecting initiate with a set name th
-at differs from command line set name, initiate set name: rs1, command line set
-name: rs0
-test> rs.initiate( { _id : "rs0", members: [ { _id: 1, host: "mongodb1.example.n
-et:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
-MongoServerError[InvalidReplicaSetConfig]: No host described in new configuratio
-n with {version: 1, term: 0} for replica set rs0 maps to this node
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb3.example.net:27017" } ] })
-MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not
-all proposed set members responded affirmatively: mongodb3.example.net:27017 fai
-led with Error connecting to mongodb3.example.net:27017 :: caused by :: Could no
-t find address for mongodb3.example.net:27017: SocketException: onInvoke :: caus
-ed by :: Host not found (authoritative)
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 0, host: "mongodb1.example.net:27017" } ] })
-MongoServerError[InvalidReplicaSetConfig]: Found two member configurations with
-same _id field, members.0._id == members.1._id == MemberId(0)
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
-et:27017" }, { _id: 1, host: "mongodb0.example.net:27017" } ] })
-MongoServerError[InvalidReplicaSetConfig]: Found two member configurations with
-same host field, members.0.host == members.1.host == mongodb0.example.net:27017
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb1.example.net:27017 failed with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: No route to host
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb1.example.net:27017 failed with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: Connection refused
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb1.example.net:27017 failed with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: Connection refused
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[NewReplicaSetConfigurationIncompatible]: Our set name did not match that of the request target, requestTarget:mongodb1.example.net:27017
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb1.example.net:27017 failed with not running using replication
+test> rs.initiate( { _id : "rs1", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: Rejecting initiate with a set name that differs from command line set name, initiate set name: rs1, command line set name: rs0
+test> rs.initiate( { _id : "rs0", members: [ { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: No host described in new configuration with {version: 1, term: 0} for replica set rs0 maps to this node
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb3.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb3.example.net:27017 failed with Error connecting to mongodb3.example.net:27017 :: caused by :: Could not find address for mongodb3.example.net:27017: SocketException: onInvoke :: caused by :: Host not found (authoritative)
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 0, host: "mongodb1.example.net:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: Found two member configurations with same _id field, members.0._id == members.1._id == MemberId(0)
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb0.example.net:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: Found two member configurations with same host field, members.0.host == members.1.host == mongodb0.example.net:27017
 test> rs.initiate( { _id : "rs0" })
-MongoServerError[InvalidReplicaSetConfig]: BSON field 'ReplSetConfig.members' is
- missing but a required field
-test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "localhost:27017" }
-, { _id: 1, host: "mongodb1.example.net:27017" } ] })
-MongoServerError[InvalidReplicaSetConfig]: Either all host names in a replica se
-t configuration must be localhost references, or none must be; found 1 out of 2
+MongoServerError[InvalidReplicaSetConfig]: BSON field 'ReplSetConfig.members' is missing but a required field
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "localhost:27017" }, { _id: 1, host: "mongodb1.example.net:27017" } ] })
+MongoServerError[InvalidReplicaSetConfig]: Either all host names in a replica set configuration must be localhost references, or none must be; found 1 out of 2
 test> rs.initiate( { _id : "rs0", members: [] })
-MongoServerError[InvalidReplicaSetConfig]: Replica set configuration contains 0
-members, but must have at least 1 and no more than  50
+MongoServerError[InvalidReplicaSetConfig]: Replica set configuration contains 0 members, but must have at least 1 and no more than  50
 test> exit

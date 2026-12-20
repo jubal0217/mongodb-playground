@@ -39,11 +39,9 @@ rs0 [direct: primary] test> rs.status()
   votingMembersCount: 3,
   writableVotingMembersCount: 3,
   optimes: {
-    lastCommittedOpTime: { ts: Timestamp({ t: 1797777973, i: 1 }), t: Long('2')
-},
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797777973, i: 1 }), t: Long('2') },
     lastCommittedWallTime: ISODate('2026-12-20T14:46:13.205Z'),
-    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797777973, i: 1 }), t: Long
-('2') },
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797777973, i: 1 }), t: Long('2') },
     appliedOpTime: { ts: Timestamp({ t: 1797777973, i: 1 }), t: Long('2') },
     durableOpTime: { ts: Timestamp({ t: 1797777973, i: 1 }), t: Long('2') },
     writtenOpTime: { ts: Timestamp({ t: 1797777973, i: 1 }), t: Long('2') },
@@ -56,12 +54,9 @@ rs0 [direct: primary] test> rs.status()
     lastElectionReason: 'stepUpRequestSkipDryRun',
     lastElectionDate: ISODate('2026-12-20T14:45:43.192Z'),
     electionTerm: Long('2'),
-    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t:
-Long('1') },
-    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t
-: Long('1') },
-    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long(
-'1') },
+    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long('1') },
+    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long('1') },
+    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long('1') },
     numVotesNeeded: 2,
     priorityAtElection: 1,
     electionTimeoutMillis: Long('10000'),
@@ -76,14 +71,10 @@ Long('1') },
     lastVoteDate: ISODate('2026-12-20T14:44:01.142Z'),
     electionCandidateMemberId: 0,
     voteReason: '',
-    lastWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Lo
-ng('-1') },
-    maxWrittenOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1
-') },
-    lastAppliedOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Lo
-ng('-1') },
-    maxAppliedOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1
-') },
+    lastWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    maxWrittenOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    lastAppliedOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    maxAppliedOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
     priorityAtElection: 1
   },
   members: [
@@ -107,8 +98,7 @@ ng('-1') },
       lastHeartbeat: ISODate('2026-12-20T14:46:15.216Z'),
       lastHeartbeatRecv: ISODate('2026-12-20T14:45:57.709Z'),
       pingMs: Long('0'),
-      lastHeartbeatMessage: 'Error connecting to mongodb0.example.net:27017 (10.
-0.0.10:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
+      lastHeartbeatMessage: 'Error connecting to mongodb0.example.net:27017 (10.0.0.10:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
       syncSourceHost: '',
       syncSourceId: -1,
       infoMessage: '',
@@ -202,11 +192,9 @@ rs0 [direct: primary] test> rs.status()
   votingMembersCount: 3,
   writableVotingMembersCount: 3,
   optimes: {
-    lastCommittedOpTime: { ts: Timestamp({ t: 1797777983, i: 1 }), t: Long('2')
-},
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797777983, i: 1 }), t: Long('2') },
     lastCommittedWallTime: ISODate('2026-12-20T14:46:23.206Z'),
-    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797777983, i: 1 }), t: Long
-('2') },
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797777983, i: 1 }), t: Long('2') },
     appliedOpTime: { ts: Timestamp({ t: 1797777983, i: 1 }), t: Long('2') },
     durableOpTime: { ts: Timestamp({ t: 1797777983, i: 1 }), t: Long('2') },
     writtenOpTime: { ts: Timestamp({ t: 1797777983, i: 1 }), t: Long('2') },
@@ -219,12 +207,9 @@ rs0 [direct: primary] test> rs.status()
     lastElectionReason: 'stepUpRequestSkipDryRun',
     lastElectionDate: ISODate('2026-12-20T14:45:43.192Z'),
     electionTerm: Long('2'),
-    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t:
-Long('1') },
-    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t
-: Long('1') },
-    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long(
-'1') },
+    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long('1') },
+    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long('1') },
+    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797777941, i: 1 }), t: Long('1') },
     numVotesNeeded: 2,
     priorityAtElection: 1,
     electionTimeoutMillis: Long('10000'),
@@ -239,14 +224,10 @@ Long('1') },
     lastVoteDate: ISODate('2026-12-20T14:44:01.142Z'),
     electionCandidateMemberId: 0,
     voteReason: '',
-    lastWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Lo
-ng('-1') },
-    maxWrittenOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1
-') },
-    lastAppliedOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Lo
-ng('-1') },
-    maxAppliedOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1
-') },
+    lastWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    maxWrittenOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    lastAppliedOpTimeAtElection: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
+    maxAppliedOpTimeInSet: { ts: Timestamp({ t: 1797777830, i: 1 }), t: Long('-1') },
     priorityAtElection: 1
   },
   members: [

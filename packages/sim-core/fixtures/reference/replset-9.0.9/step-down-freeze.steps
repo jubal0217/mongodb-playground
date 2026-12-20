@@ -1,17 +1,18 @@
 # typed on mongodb1 as cloud-user
-> mongosh --quiet
-> rs.stepDown()
-> 
-> 
-> 
-> 
-> 
-> 
-> db.hello().primary
-> cfg = rs.conf()
-> cfg.members[0].priority = 2
-> rs.reconfig(cfg)
-> rs.stepDown()
-> rs.freeze(60)
-> rs.freeze(0)
-> exit
+# Times are seconds from the start of the session: when an input was sent, or when a command on another server started.
+@2.6 > mongosh --quiet
+@4.6 > rs.stepDown()
+@6.4 > 
+@8.0 > 
+@9.5 > 
+@11.1 > 
+@12.7 > 
+@14.2 > 
+@15.8 > db.hello().primary
+@17.4 > cfg = rs.conf()
+@18.9 > cfg.members[0].priority = 2
+@20.5 > rs.reconfig(cfg)
+@22.1 > rs.stepDown()
+@23.7 > rs.freeze(60)
+@25.2 > rs.freeze(0)
+@26.8 > exit

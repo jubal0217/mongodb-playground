@@ -1,39 +1,40 @@
 # typed on mongodb0 as cloud-user
-> mongosh --host mongodb1.example.net --port 27017
-> exit
-> mongosh
-> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> 
-> rs.conf()
-> rs.status()
-> db.hello()
-> rs.printReplicationInfo()
-> rs.printSecondaryReplicationInfo()
-> show dbs
-> db.getMongo()
-> rs.initiate()
-> rs
-> exit
-> mongosh --host mongodb1.example.net
-> db.hello()
-> show dbs
-> rs.status().members.length
-> exit
-> mongosh "mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0"
-> db.getMongo()
-> db.hello().me
-> exit
-> mongosh --quiet --eval 'rs.status().ok'
+# Times are seconds from the start of the session: when an input was sent, or when a command on another server started.
+@2.6 > mongosh --host mongodb1.example.net --port 27017
+@4.6 > exit
+@6.3 > mongosh
+@8.4 > rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+@10.2 > 
+@11.8 > 
+@13.4 > 
+@14.9 > 
+@16.5 > 
+@18.0 > 
+@19.6 > 
+@21.2 > 
+@22.7 > 
+@24.3 > 
+@25.9 > 
+@27.4 > 
+@29.0 > 
+@30.6 > 
+@32.1 > rs.conf()
+@33.7 > rs.status()
+@35.3 > db.hello()
+@36.9 > rs.printReplicationInfo()
+@38.5 > rs.printSecondaryReplicationInfo()
+@40.1 > show dbs
+@41.6 > db.getMongo()
+@43.2 > rs.initiate()
+@44.8 > rs
+@46.3 > exit
+@48.0 > mongosh --host mongodb1.example.net
+@50.1 > db.hello()
+@51.7 > show dbs
+@53.3 > rs.status().members.length
+@54.9 > exit
+@56.5 > mongosh "mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0"
+@58.7 > db.getMongo()
+@60.3 > db.hello().me
+@61.9 > exit
+@63.6 > mongosh --quiet --eval 'rs.status().ok'

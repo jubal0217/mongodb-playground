@@ -35,11 +35,9 @@ rs0 [direct: secondary] test> rs.status()
   votingMembersCount: 3,
   writableVotingMembersCount: 3,
   optimes: {
-    lastCommittedOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3')
-},
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
     lastCommittedWallTime: ISODate('2026-12-20T14:48:45.197Z'),
-    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long
-('3') },
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
     appliedOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
     durableOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
     writtenOpTime: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long('3') },
@@ -92,8 +90,7 @@ rs0 [direct: secondary] test> rs.status()
       lastHeartbeat: ISODate('2026-12-20T14:49:03.123Z'),
       lastHeartbeatRecv: ISODate('2026-12-20T14:48:30.590Z'),
       pingMs: Long('0'),
-      lastHeartbeatMessage: 'Error connecting to mongodb1.example.net:27017 (10.
-0.0.11:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
+      lastHeartbeatMessage: 'Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
       syncSourceHost: '',
       syncSourceId: -1,
       infoMessage: '',
@@ -120,8 +117,7 @@ rs0 [direct: secondary] test> rs.status()
       lastHeartbeat: ISODate('2026-12-20T14:49:03.123Z'),
       lastHeartbeatRecv: ISODate('2026-12-20T14:48:47.092Z'),
       pingMs: Long('0'),
-      lastHeartbeatMessage: 'Error connecting to mongodb2.example.net:27017 (10.
-0.0.12:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
+      lastHeartbeatMessage: 'Error connecting to mongodb2.example.net:27017 (10.0.0.12:27017) :: caused by :: onInvoke :: caused by :: Connection refused',
       syncSourceHost: '',
       syncSourceId: -1,
       infoMessage: '',
@@ -147,9 +143,7 @@ rs0 [direct: secondary] test> rs.status()
       lastHeartbeat: ISODate('2026-12-20T14:49:02.943Z'),
       lastHeartbeatRecv: ISODate('1970-01-01T00:00:00.000Z'),
       pingMs: Long('0'),
-      lastHeartbeatMessage: 'Error connecting to mongodb3.example.net:27017 :: c
-aused by :: Could not find address for mongodb3.example.net:27017: SocketExcepti
-on: onInvoke :: caused by :: Host not found (authoritative)',
+      lastHeartbeatMessage: 'Error connecting to mongodb3.example.net:27017 :: caused by :: Could not find address for mongodb3.example.net:27017: SocketException: onInvoke :: caused by :: Host not found (authoritative)',
       syncSourceHost: '',
       syncSourceId: -1,
       infoMessage: '',
