@@ -106,7 +106,7 @@ function readConfig(doc: Obj): { _id?: string; members?: Member[] } {
 }
 
 /** The checks mongod makes on a new config, in the order the recorded errors came. */
-function validate(pg: Playground, sv: Server, c: { _id?: string; members?: Member[] }): Member[] {
+function validate(c: { _id?: string; members?: Member[] }): Member[] {
   if (!c.members)
     throw invalid("BSON field 'ReplSetConfig.members' is missing but a required field");
   const ms = c.members;
@@ -135,8 +135,6 @@ function validate(pg: Playground, sv: Server, c: { _id?: string; members?: Membe
       `Either all host names in a replica set configuration must be localhost references, or none must be; found ${local} out of ${ms.length}`,
     );
   }
-  void sv;
-  void pg;
   return ms;
 }
 
@@ -154,7 +152,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
       `Rejecting initiate with a set name that differs from command line set name, initiate set name: ${given._id}, command line set name: ${name}`,
     );
   }
-  const ms = validate(pg, sv, given);
+  const ms = validate(given);
   const k = pg.servers.indexOf(sv);
   if (!ms.some((m) => serverFor(pg, sv, m.host) === k && portOf(m.host) === port)) {
     throw invalid(
@@ -236,7 +234,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
     const j = serverFor(pg, sv, m.host)!;
     const node = pg.servers[j]!;
     const r: NodeRepl = {
-      config: structuredCopy(config),
+      config: copy(config),
       state: 'STARTUP2',
       since: now,
       counter: 0,
@@ -277,7 +275,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
   return okReply(pg, set, now, head);
 }
 
-const structuredCopy = (c: ReplConfig): ReplConfig => JSON.parse(JSON.stringify(c)) as ReplConfig;
+const copy = (c: ReplConfig): ReplConfig => JSON.parse(JSON.stringify(c)) as ReplConfig;
 
 function configJson(c: ReplConfig, term: number): unknown {
   return {
@@ -728,7 +726,7 @@ export function reconfig(pg: Playground, sv: Server, doc: Obj, now: number): Obj
   const set = needPrimary(pg, sv, 'reconfig');
   const c = sv.repl!.config!;
   const given = readConfig(doc);
-  const ms = validate(pg, sv, given);
+  const ms = validate(given);
   if (given._id !== undefined && given._id !== set.name) {
     throw invalid(
       `New and old configurations differ in replica set name; old was ${set.name}, and new is ${given._id}`,
