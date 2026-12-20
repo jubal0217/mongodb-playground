@@ -1,6 +1,7 @@
 import { answerDnf } from './commands/dnf';
 import { answerPolkit } from './commands/systemctl';
 import { answerHostKey } from './commands/ssh';
+import { setFileClock } from './fs';
 import { LOGIN_USER } from './image';
 import { parse } from './shell/parse';
 import type { Ctl, Io, Line, Note, Session } from './shell/run';
@@ -47,6 +48,7 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   const tick = (step: number) => {
     if (now === undefined) playground.clock += step;
   };
+  setFileClock(() => playground.start + playground.clock);
   settle(playground, (playground.start + playground.clock) * 1000);
   const host = currentHost(playground);
   const screen = new Screen();
@@ -64,6 +66,7 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
     stdin: '',
     out: (t) => screen.write(t, 'out'),
     err: (t) => screen.write(t, 'err'),
+    tty: true,
   };
 
   if (host.mongosh && !playground.ask) {

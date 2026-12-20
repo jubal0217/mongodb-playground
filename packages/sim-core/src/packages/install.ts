@@ -37,7 +37,9 @@ export function installPackage(
   for (const f of pkg.files) {
     mkdirs(parentOf(f.path));
     const mode = parseInt(f.mode, 8);
-    if (f.type === 'dir') fs.dirs[f.path] = { owner: f.user, group: f.group, mode };
+    // rpm gives each file its time in the package, which is about the package's build time.
+    if (f.type === 'dir')
+      fs.dirs[f.path] = { owner: f.user, group: f.group, mode, mtime: pkg.buildTime };
     else {
       const node = {
         content: FILE_TEXT[f.path]?.text ?? '',
@@ -45,6 +47,7 @@ export function installPackage(
         group: f.group,
         mode,
         size: f.size,
+        mtime: pkg.buildTime,
       };
       // A config file the learner already has stays; rpm would put the package's as .rpmnew.
       if (f.flags?.includes('noreplace') && fs.files[f.path]) continue;

@@ -125,6 +125,26 @@ ${LOGIN_USER} ALL=(ALL) NOPASSWD:ALL
 /** cloud-init's version plus the RPM release, as RHEL's spec file sets it. The release is illustrative. */
 export const CLOUD_INIT_VERSION = '24.4-8.el9';
 
+/**
+ * /etc/skel from bash-5.1.8 (GPL-3.0-or-later), which useradd copies into the login user's home.
+ * Their time in the package: 15 February 2024.
+ */
+export const SKEL: Record<string, string> = {
+  '.bash_logout': '# ~/.bash_logout\n\n',
+  '.bash_profile':
+    '# .bash_profile\n\n# Get the aliases and functions\nif [ -f ~/.bashrc ]; then\n\t. ~/.bashrc\nfi\n\n# User specific environment and startup programs\n',
+  '.bashrc':
+    '# .bashrc\n\n# Source global definitions\nif [ -f /etc/bashrc ]; then\n\t. /etc/bashrc\nfi\n\n# User specific environment\nif ! [[ "$PATH" =~ "$HOME/.local/bin:$HOME/bin:" ]]\nthen\n    PATH="$HOME/.local/bin:$HOME/bin:$PATH"\nfi\nexport PATH\n\n# Uncomment the following line if you don\'t like systemctl\'s auto-paging feature:\n# export SYSTEMD_PAGER=\n\n# User specific aliases and functions\nif [ -d ~/.bashrc.d ]; then\n\tfor rc in ~/.bashrc.d/*; do\n\t\tif [ -f "$rc" ]; then\n\t\t\t. "$rc"\n\t\tfi\n\tdone\nfi\n\nunset rc\n',
+};
+export const SKEL_TIME = Date.UTC(2024, 1, 15, 16, 13, 49) / 1000;
+
+/**
+ * The public key the learner's VM was created with, which cloud-init puts in authorized_keys.
+ * Made up.
+ */
+export const LOGIN_KEY =
+  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx0b2NrLWxhYi1rZXktbm90LWEtcmVhbC1rZXktMDAwMQ you@laptop\n';
+
 /** Files every server starts with. All belong to root; FILE_MODES has the ones that aren't 644. */
 export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/os-release': OS_RELEASE,
@@ -153,6 +173,14 @@ export const KERNEL_SETTINGS: Record<string, string> = {
   '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': '511\n',
   '/proc/sys/vm/overcommit_memory': '0\n',
 };
+/** The usrmerge links at the top of the tree. */
+export const BASE_LINKS: Record<string, string> = {
+  '/bin': 'usr/bin',
+  '/lib': 'usr/lib',
+  '/lib64': 'usr/lib64',
+  '/sbin': 'usr/sbin',
+};
+
 export const FILE_MODES: Record<string, number> = {
   '/etc/sudoers.d/90-cloud-init-users': 0o440,
 };
@@ -163,6 +191,12 @@ export const FILE_MODES: Record<string, number> = {
  */
 export const umaskFor = (user: string): number => (user === 'root' ? 0o022 : 0o002);
 
+/**
+ * When the image's own files were last changed, for `ls -l`: redhat-release in the UBI 9.8 image
+ * is from 7 April 2026. Files from packages the learner installs get the package's build time.
+ */
+export const IMAGE_BUILT = Date.UTC(2026, 3, 7, 14, 2) / 1000;
+
 /** RHEL 9.8's kernel at release (RHBA-2026:18586), as uname -r and mongod print it. */
 export const KERNEL = '5.14.0-687.5.1.el9_8.x86_64';
 
@@ -172,6 +206,15 @@ export const SELINUX_CONTEXT = 'unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.
 /** Directories every server starts with, and their modes. */
 export const BASE_DIRS: [string, number][] = [
   ['/', 0o555],
+  ['/afs', 0o555],
+  ['/boot', 0o555],
+  ['/dev', 0o755],
+  ['/media', 0o755],
+  ['/mnt', 0o755],
+  ['/opt', 0o755],
+  ['/srv', 0o755],
+  ['/usr/sbin', 0o555],
+  ['/usr/lib64', 0o555],
   ['/etc', 0o755],
   ['/etc/sudoers.d', 0o750],
   ['/etc/yum.repos.d', 0o755],
@@ -183,6 +226,7 @@ export const BASE_DIRS: [string, number][] = [
   ['/etc/systemd/system', 0o755],
   ['/home', 0o755],
   ['/root', 0o550],
+  ['/var/tmp', 0o1777],
   ['/run', 0o755],
   ['/tmp', 0o1777],
   ['/usr', 0o755],

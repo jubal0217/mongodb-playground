@@ -1,4 +1,14 @@
-import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER, RHEL_REPOS } from './image';
+import {
+  BASE_DIRS,
+  BASE_LINKS,
+  baseFiles,
+  FILE_MODES,
+  LOGIN_KEY,
+  LOGIN_USER,
+  RHEL_REPOS,
+  SKEL,
+  SKEL_TIME,
+} from './image';
 import type { FwRuntime } from './firewalld/daemon';
 import { bootWithFirewalld } from './firewalld/install';
 import type { MongodRun } from './mongod/process';
@@ -19,12 +29,18 @@ export interface FileNode {
   size?: number;
   /** A symbolic link: where it points. */
   link?: string;
+  /** Last changed, in seconds since 1970. Without one, the image's build time. */
+  mtime?: number;
+  /** Its SELinux context, when it isn't the policy's default for its path (see selinux/context). */
+  context?: string;
 }
 
 export interface DirNode {
   owner: string;
   group: string;
   mode: number;
+  mtime?: number;
+  context?: string;
 }
 
 export interface Fs {
@@ -199,8 +215,24 @@ function baseFs(boot: number): Fs {
   for (const [path, content] of Object.entries(baseFiles(boot))) {
     fs.files[path] = { content, owner: 'root', group: 'root', mode: FILE_MODES[path] ?? 0o644 };
   }
+  for (const [path, link] of Object.entries(BASE_LINKS)) {
+    fs.files[path] = { content: '', owner: 'root', group: 'root', mode: 0o777, link };
+  }
   const home = `/home/${LOGIN_USER}`;
-  fs.dirs[home] = { owner: LOGIN_USER, group: LOGIN_USER, mode: 0o700 };
+  // cloud-init creates the login user and its home a few seconds into the first boot.
+  fs.dirs[home] = { owner: LOGIN_USER, group: LOGIN_USER, mode: 0o700, mtime: boot + 11 };
+  fs.files['/etc/sudoers.d/90-cloud-init-users']!.mtime = boot + 12;
+  const own = { owner: LOGIN_USER, group: LOGIN_USER };
+  for (const [name, content] of Object.entries(SKEL)) {
+    fs.files[`${home}/${name}`] = { ...own, content, mode: 0o644, mtime: SKEL_TIME };
+  }
+  fs.dirs[`${home}/.ssh`] = { ...own, mode: 0o700, mtime: boot + 12 };
+  fs.files[`${home}/.ssh/authorized_keys`] = {
+    ...own,
+    content: LOGIN_KEY,
+    mode: 0o600,
+    mtime: boot + 12,
+  };
   return fs;
 }
 

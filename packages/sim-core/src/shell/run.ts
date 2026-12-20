@@ -1,5 +1,6 @@
 import { dispatch } from '../commands';
 import { readFile, resolvePath, writeFile } from '../fs';
+import { glob, hasGlob } from '../glob';
 import type { MongoshSession } from '../mongosh/repl';
 import type { Ask, Host, Playground, ShellState } from '../playground';
 import type { AndOr, Command, Pipeline, Script, Word } from './parse';
@@ -52,7 +53,12 @@ export interface Io {
   stdin: string;
   out: Sink;
   err: Sink;
+  /** Standard output is the terminal, not a pipe or a file: ls prints columns, ps cuts lines. */
+  tty?: boolean;
 }
+
+/** The terminal's width. The lab's terminal is 80 columns, as the recordings were made. */
+export const COLUMNS = 80;
 
 /**
  * Set by `exit`, or by a command that starts a new interactive shell (`sudo -i`). Only the top
@@ -85,6 +91,8 @@ export interface Call {
   stdin: string;
   /** Who the command runs as: the shell's user, or another one under sudo. */
   user: string;
+  /** Standard output is the terminal. */
+  tty: boolean;
   ctl: Ctl;
   out: Sink;
   err: Sink;
@@ -127,9 +135,15 @@ function runPipeline(s: Session, cmds: Pipeline, io: Io, ctl: Ctl): number {
     status = 0;
     cmds.forEach((cmd, k) => {
       let buf = '';
-      const out: Sink = k === cmds.length - 1 ? io.out : (t) => (buf += t);
+      const last = k === cmds.length - 1;
+      const out: Sink = last ? io.out : (t) => (buf += t);
       status = subshell(s, () =>
-        runCommand(s, cmd, { stdin, out, err: io.err }, { exit: false, code: 0 }),
+        runCommand(
+          s,
+          cmd,
+          { stdin, out, err: io.err, tty: last && io.tty },
+          { exit: false, code: 0 },
+        ),
       );
       stdin = buf;
     });
@@ -158,6 +172,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
     [2, io.err],
   ]);
   const user = s.host.shell.user;
+  let tty = io.tty;
   for (const r of cmd.redirects) {
     const target = expandString(s, r.target, io);
     if (r.op === '<<') {
@@ -171,6 +186,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
         return 1;
       }
       fds.set(r.fd, src);
+      if (r.fd === 1) tty = src === io.out && io.tty;
       continue;
     }
     const path = resolvePath(s.host, target);
@@ -191,13 +207,17 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
       return 1;
     }
     fds.set(r.fd, (t) => void writeFile(s.host, path, t, true, user));
+    if (r.fd === 1) tty = false;
   }
 
   if (!argv.length) {
     for (const [name, value] of assigns) s.host.shell.vars[name] = value;
     return 0;
   }
-  return dispatch(makeCall(s, argv, { stdin, out: fds.get(1)!, err: fds.get(2)! }, ctl), 'shell');
+  return dispatch(
+    makeCall(s, argv, { stdin, out: fds.get(1)!, err: fds.get(2)!, tty }, ctl),
+    'shell',
+  );
 }
 
 export function makeCall(s: Session, argv: string[], io: Io, ctl: Ctl): Call {
@@ -206,6 +226,7 @@ export function makeCall(s: Session, argv: string[], io: Io, ctl: Ctl): Call {
     argv,
     stdin: io.stdin,
     user: s.host.shell.user,
+    tty: io.tty ?? false,
     ctl,
     out: io.out,
     err: io.err,
@@ -274,32 +295,53 @@ function partValue(s: Session, p: Word[number], io: Io): string {
   return p.t === 'var' ? varValue(s, p.name) : substitute(s, p.src, io);
 }
 
-/** Expands a word into fields: unquoted `$x` and `$(...)` split on whitespace, quotes keep empty strings. */
+/**
+ * Expands a word into fields: unquoted `$x` and `$(...)` split on whitespace, quotes keep empty
+ * strings. A field with an unquoted `*`, `?` or `[` becomes the paths it matches, if any.
+ */
 function expandFields(s: Session, word: Word, io: Io): string[] {
-  const fields: string[] = [];
+  const fields: [string, string | null][] = [];
   let cur = '';
+  let pat = '';
   let has = false;
+  let globbing = false;
+  const quote = (v: string) => v.replace(/[*?[\\]/g, '\\$&');
+  const push = () => {
+    fields.push([cur, globbing ? pat : null]);
+    cur = pat = '';
+    has = globbing = false;
+  };
   for (const p of word) {
     const v = partValue(s, p, io);
+    if (p.t === 'lit' && !p.q) {
+      cur += v;
+      pat += v;
+      globbing ||= /[*?[]/.test(v);
+      has ||= v !== '';
+      continue;
+    }
     if (p.t === 'lit' || p.t === 'tilde' || p.q) {
       cur += v;
+      pat += quote(v);
       has ||= p.t === 'tilde' || p.q || v !== '';
       continue;
     }
     v.split(/[ \t\n]+/).forEach((piece, k) => {
-      if (k > 0 && has) {
-        fields.push(cur);
-        cur = '';
-        has = false;
-      }
+      if (k > 0 && has) push();
       if (piece) {
         cur += piece;
+        pat += quote(piece);
         has = true;
       }
     });
   }
-  if (has) fields.push(cur);
-  return fields;
+  if (has) push();
+  const sh = s.host.shell;
+  return fields.flatMap(([text, pattern]) => {
+    if (pattern === null || !hasGlob(pattern)) return [text];
+    const found = glob(s.host, pattern, sh.cwd, sh.user);
+    return found.length ? found : [text];
+  });
 }
 
 function expandString(s: Session, word: Word, io: Io): string {

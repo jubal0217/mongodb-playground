@@ -1,4 +1,4 @@
-import { enterDir, isDir, parentOf, readFile } from '../fs';
+import { enterDir, fileNow, isDir, parentOf, readFile } from '../fs';
 import { KERNEL } from '../image';
 import { nextRandom } from '../rng';
 import type { Playground, Server } from '../playground';
@@ -330,8 +330,18 @@ function writeLog(
   }
   const text = out.join('\n') + '\n';
   const f = server.fs.files[path];
-  if (f) f.content = append ? f.content + text : text;
-  else server.fs.files[path] = { content: text, owner: 'mongod', group: 'mongod', mode: 0o600 };
+  if (f) {
+    f.content = append ? f.content + text : text;
+    f.mtime = fileNow();
+  } else {
+    server.fs.files[path] = {
+      content: text,
+      owner: 'mongod',
+      group: 'mongod',
+      mode: 0o600,
+      mtime: fileNow(),
+    };
+  }
 }
 
 function createDataFiles(
@@ -340,7 +350,7 @@ function createDataFiles(
   rec: Recording,
   vars: Record<string, string>,
 ): void {
-  const own = { owner: 'mongod', group: 'mongod' };
+  const own = { owner: 'mongod', group: 'mongod', mtime: fileNow() };
   for (const d of ['_tmp', 'diagnostic.data', 'journal']) {
     server.fs.dirs[`${dbPath}/${d}`] = { ...own, mode: 0o700 };
   }
