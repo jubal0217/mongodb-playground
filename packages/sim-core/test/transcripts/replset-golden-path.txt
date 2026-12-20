@@ -1,0 +1,36 @@
+#playground: three-servers-replset-ready
+# The replica set tutorial from "Connect mongosh" on: the connection test, rs.initiate() with the
+# docs' document, the prompt turning primary after the first election (about 11 s, two Enters
+# at 7 s each), the set as rs.conf() and rs.status() see it, and rs.initiate() a second time.
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017 --quiet
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.status()
+MongoServerError[NotYetInitialized]: no replset config has been received
+#note: The set has no config yet: run rs.initiate() on one member, once.
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1796720663, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1796720663, i: 1 })
+}
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: primary] test> rs.conf().members.length
+3
+rs0 [direct: primary] test> rs.status().members[1].stateStr
+SECONDARY
+rs0 [direct: primary] test> db.hello().primary
+mongodb0.example.net:27017
+rs0 [direct: primary] test> rs.initiate()
+MongoServerError[AlreadyInitialized]: already initialized
+#note: The set is already initiated. rs.status() shows its members; rs.add() adds one.
+rs0 [direct: primary] test> exit

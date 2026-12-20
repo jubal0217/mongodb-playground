@@ -67,7 +67,8 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   };
 
   if (host.mongosh && !playground.ask) {
-    if (input.trim() || host.mongosh.pending) tick(SECONDS_PER_COMMAND);
+    // Every Enter takes the lab clock on, a bare one too: mongosh prints an empty line for it.
+    tick(SECONDS_PER_COMMAND);
     const status = mongoshInput(s, host as Server, input);
     if (status !== null) {
       host.mongosh = undefined;

@@ -347,6 +347,34 @@ function note(ev: Ev, e: ShellError): void {
       "mongosh doesn't know that name. Commands start with db. or rs., and strings need quotes.",
       'mistake',
     );
+  } else if (e.codeName === 'NodeNotFound') {
+    // rs.initiate()'s quorum check: mongod on this server couldn't reach a member.
+    const host = /: (\S+?):\d+ failed with/.exec(e.message)?.[1] ?? 'a member';
+    if (e.message.includes('No route to host')) {
+      push(
+        `${host}'s firewall turned mongod away. The tutorial's Connectivity step opens port 27017 to the other members on every server, then reloads firewalld.`,
+      );
+    } else if (e.message.includes('Connection refused')) {
+      push(
+        `Nothing on ${host} listens on that address: mongod isn't running there, or its bindIp leaves out its hostname. Check with sudo systemctl status mongod on ${host}.`,
+      );
+    } else if (e.message.includes('not running using replication')) {
+      push(
+        `mongod on ${host} runs without replication.replSetName. Set it in /etc/mongod.conf there and restart mongod.`,
+      );
+    } else if (e.message.includes('Host not found')) {
+      push(`This server can't resolve ${host}: it isn't in /etc/hosts here.`);
+    }
+  } else if (e.codeName === 'NewReplicaSetConfigurationIncompatible') {
+    push("Every member's replication.replSetName must match the _id in rs.initiate()'s document.");
+  } else if (e.codeName === 'AlreadyInitialized') {
+    push('The set is already initiated. rs.status() shows its members; rs.add() adds one.');
+  } else if (e.codeName === 'NotWritablePrimary') {
+    push(
+      'Only the primary takes this. db.hello().primary names it: connect there with mongosh --host, or use a connection string with replicaSet=rs0.',
+    );
+  } else if (e.codeName === 'NotYetInitialized') {
+    push('The set has no config yet: run rs.initiate() on one member, once.', 'info');
   }
 }
 

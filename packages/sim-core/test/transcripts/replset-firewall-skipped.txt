@@ -1,0 +1,7 @@
+#playground: three-servers-replset-mongodb1-closed
+# The Connectivity step skipped on mongodb1: its firewall turns mongod's quorum check away.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb1.example.net:27017 failed with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: No route to host
+#note: mongodb1.example.net's firewall turned mongod away. The tutorial's Connectivity step opens port 27017 to the other members on every server, then reloads firewalld.
+test> exit
