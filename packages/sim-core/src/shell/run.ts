@@ -46,6 +46,8 @@ export interface Session {
   depth: number;
   /** Running a command string handed to `bash -c`, as ssh does for `ssh host cmd`. */
   inline?: boolean;
+  /** The pipeline running now: each stage's words as typed, and which stage this is (for ps). */
+  pipe?: { stages: string[][]; index: number };
 }
 
 export type Sink = (text: string) => void;
@@ -128,6 +130,10 @@ function runAndOr(s: Session, node: AndOr, io: Io, ctl: Ctl): number {
 
 function runPipeline(s: Session, cmds: Pipeline, io: Io, ctl: Ctl): number {
   let status: number;
+  const stages = cmds.map((cmd) =>
+    cmd.words.map((w) => w.map((p) => ('v' in p ? p.v : '')).join('')),
+  );
+  s.pipe = { stages, index: 0 };
   if (cmds.length === 1) status = runCommand(s, cmds[0]!, io, ctl);
   else {
     // Each stage runs in a subshell: `cd` or `exit` in one doesn't reach the login shell.
@@ -136,6 +142,7 @@ function runPipeline(s: Session, cmds: Pipeline, io: Io, ctl: Ctl): number {
     cmds.forEach((cmd, k) => {
       let buf = '';
       const last = k === cmds.length - 1;
+      s.pipe = { stages, index: k };
       const out: Sink = last ? io.out : (t) => (buf += t);
       status = subshell(s, () =>
         runCommand(
@@ -263,6 +270,8 @@ function varValue(s: Session, name: string): string {
       return sh.oldCwd;
     case 'HOSTNAME':
       return s.host.hostname;
+    case '$':
+      return String(sh.pid ?? 4242);
     default:
       return Object.hasOwn(sh.vars, name) ? sh.vars[name]! : '';
   }

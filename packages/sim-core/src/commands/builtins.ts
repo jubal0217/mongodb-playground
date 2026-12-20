@@ -1,4 +1,5 @@
 import { enterDir, resolvePath } from '../fs';
+import { ulimit } from './settings';
 import type { Cmd } from '../shell/run';
 import { bash } from '../shell/run';
 
@@ -237,4 +238,6 @@ export const BUILTINS = new Map<string, Cmd>([
   ['printf', printf],
   ['pwd', pwd],
   ['true', trueCmd],
+  // settings.ts imports the shell runner, which imports this file: look it up when called.
+  ['ulimit', (c) => ulimit(c)],
 ]);

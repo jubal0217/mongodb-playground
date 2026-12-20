@@ -717,6 +717,9 @@ function sortEntries(entries: Entry[], f: LsFlags): Entry[] {
  * (6 bytes plus 8 and the name's length for each, up to 336), a bigger one takes 4 KiB blocks.
  */
 function size(e: Entry): number {
+  // Kernel files: /proc's show 0 bytes, sysfs's a page.
+  if (!e.dir && e.path.startsWith('/proc/')) return 0;
+  if (!e.dir && e.path.startsWith('/sys/')) return 4096;
   if (!e.dir) {
     const f = e.node as FileNode;
     if (f.link !== undefined) return f.link.length;
@@ -737,7 +740,7 @@ function dirSize(host: Host, path: string): number {
 function blocks(host: Host, e: Entry): number {
   if (e.dir) return dirSize(host, e.path) > 336 ? dirSize(host, e.path) / 1024 : 0;
   const f = e.node as FileNode;
-  if (f.link !== undefined) return 0;
+  if (f.link !== undefined || /^\/(proc|sys)\//.test(e.path)) return 0;
   return Math.ceil(size(e) / 4096) * 4;
 }
 

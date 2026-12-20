@@ -1,6 +1,7 @@
 import type { Host, Server } from '../playground';
 import { makeShell } from '../playground';
 import { parse } from '../shell/parse';
+import { imageStatus } from './settings';
 import type { Call, Cmd, Session } from '../shell/run';
 import { runScript } from '../shell/run';
 import { bytes, relative, timespan, timestamp } from '../systemd/format';
@@ -347,6 +348,11 @@ function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number 
 }
 
 function imageUnit(c: Call, verb: string, name: string): number {
+  const shown = verb === 'status' ? imageStatus(c, name) : null;
+  if (shown !== null) {
+    c.out(shown);
+    return 0;
+  }
   if (verb === 'is-active') {
     c.out('active\n');
     return 0;

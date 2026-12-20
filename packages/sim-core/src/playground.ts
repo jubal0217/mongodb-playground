@@ -59,6 +59,10 @@ export interface ShellState {
   vars: Record<string, string>;
   /** `$?` */
   status: number;
+  /** Its process ID, given when something first asks (ps, $$). */
+  pid?: number;
+  /** Limits set with ulimit, by option letter: [soft, hard], -1 for unlimited. */
+  limits?: Record<string, [number, number]>;
   history: string[];
 }
 
@@ -214,6 +218,8 @@ function baseFs(boot: number): Fs {
   for (const [path, mode] of BASE_DIRS) fs.dirs[path] = { owner: 'root', group: 'root', mode };
   for (const [path, content] of Object.entries(baseFiles(boot))) {
     fs.files[path] = { content, owner: 'root', group: 'root', mode: FILE_MODES[path] ?? 0o644 };
+    // The kernel's own files date from boot.
+    if (/^\/(proc|sys)\//.test(path)) fs.files[path]!.mtime = boot;
   }
   for (const [path, link] of Object.entries(BASE_LINKS)) {
     fs.files[path] = { content: '', owner: 'root', group: 'root', mode: 0o777, link };
@@ -300,11 +306,13 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
   spec.servers.forEach((s, k) => {
     if (s.firewalld) bootWithFirewalld(pg, pg.servers[k]!, (pg.start - BOOT_LEAD + 6) * 1000);
   });
+  // The learner logged in just before the lab started: its PIDs are among those already used.
+  if (pg.at !== null) pg.servers[pg.at]!.shell.pid = pg.servers[pg.at]!.systemd.nextPid - 1;
   return pg;
 }
 
 /** The servers booted, and cloud-init ran, this long before the lab starts. Illustrative. */
-const BOOT_LEAD = 95;
+export const BOOT_LEAD = 95;
 
 /** What sshd starts for cloud-user: a login shell with the PATH from /etc/profile and ~/.bashrc. */
 export function loginShell(user: string, home: string): ShellState {

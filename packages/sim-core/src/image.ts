@@ -154,6 +154,7 @@ export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/group': GROUP,
   '/etc/sudoers.d/90-cloud-init-users': cloudInitSudoers(boot + 12),
   '/etc/selinux/config': SELINUX_CONFIG,
+  '/etc/sysctl.conf': SYSCTL_CONF,
   ...KERNEL_SETTINGS,
 });
 
@@ -172,9 +173,32 @@ export const KERNEL_SETTINGS: Record<string, string> = {
   '/sys/kernel/mm/transparent_hugepage/defrag': 'always defer defer+madvise [madvise] never\n',
   '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': '511\n',
   '/proc/sys/vm/overcommit_memory': '0\n',
+  // virtual-guest sets these two; the rest are the kernel's defaults for a 4 GiB VM.
+  '/proc/sys/vm/swappiness': '30\n',
+  '/proc/sys/vm/dirty_ratio': '30\n',
+  '/proc/sys/vm/dirty_background_ratio': '10\n',
+  '/proc/sys/vm/max_map_count': '65530\n',
+  '/proc/sys/vm/zone_reclaim_mode': '0\n',
+  '/proc/sys/fs/file-max': '9223372036854775807\n',
+  '/proc/sys/fs/nr_open': '1048576\n',
+  // RHEL's 50-pid-max.conf raises pid_max.
+  '/proc/sys/kernel/pid_max': '4194304\n',
+  '/proc/sys/kernel/threads-max': '29674\n',
+  '/proc/sys/kernel/numa_balancing': '0\n',
+  '/proc/sys/net/core/somaxconn': '4096\n',
+  '/proc/sys/net/ipv4/ip_local_port_range': '32768\t60999\n',
+  '/proc/sys/net/ipv4/tcp_fin_timeout': '60\n',
+  '/proc/sys/net/ipv4/tcp_keepalive_time': '7200\n',
+  '/proc/sys/net/ipv4/tcp_keepalive_intvl': '75\n',
+  '/proc/sys/net/ipv4/tcp_keepalive_probes': '9\n',
 };
+
+/** /etc/sysctl.conf from systemd-udev 252: comments only. */
+export const SYSCTL_CONF =
+  '# sysctl settings are defined through files in\n# /usr/lib/sysctl.d/, /run/sysctl.d/, and /etc/sysctl.d/.\n#\n# Vendors settings live in /usr/lib/sysctl.d/.\n# To override a whole file, create a new file with the same in\n# /etc/sysctl.d/ and put new settings there. To override\n# only specific settings, add a file with a lexically later\n# name in /etc/sysctl.d/ and put new settings there.\n#\n# For more information, see sysctl.conf(5) and sysctl.d(5).\n';
 /** The usrmerge links at the top of the tree. */
 export const BASE_LINKS: Record<string, string> = {
+  '/etc/sysctl.d/99-sysctl.conf': '../sysctl.conf',
   '/bin': 'usr/bin',
   '/lib': 'usr/lib',
   '/lib64': 'usr/lib64',
@@ -240,6 +264,12 @@ export const BASE_DIRS: [string, number][] = [
   ['/proc', 0o555],
   ['/proc/sys', 0o555],
   ['/proc/sys/vm', 0o555],
+  ['/proc/sys/fs', 0o555],
+  ['/proc/sys/kernel', 0o555],
+  ['/proc/sys/net', 0o555],
+  ['/proc/sys/net/core', 0o555],
+  ['/proc/sys/net/ipv4', 0o555],
+  ['/etc/sysctl.d', 0o755],
   ['/sys', 0o555],
   ['/sys/kernel', 0o755],
   ['/sys/kernel/mm', 0o755],

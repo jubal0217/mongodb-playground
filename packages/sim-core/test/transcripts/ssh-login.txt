@@ -12,7 +12,7 @@ Please type 'yes', 'no' or the fingerprint: yes
 #note: ssh wants the whole word yes here, not y.
 Warning: Permanently added '10.0.0.10' (ED25519) to the list of known hosts.
 [cloud-user@mongodb0 ~]$ hostname; whoami
-(hostname is on RHEL 9, but the lab doesn't act it out yet)
+mongodb0.example.net
 cloud-user
 [cloud-user@mongodb0 ~]$ exit
 logout

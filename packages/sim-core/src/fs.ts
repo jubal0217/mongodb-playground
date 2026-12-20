@@ -12,6 +12,12 @@ let clock: () => number = () => 0;
 export function setFileClock(now: () => number): void {
   clock = now;
 }
+
+/** Files under /proc whose text the kernel makes as they're read (meminfo, uptime, limits). */
+let procFiles: (host: Host, path: string) => string | undefined = () => undefined;
+export function setProcFiles(read: (host: Host, path: string) => string | undefined): void {
+  procFiles = read;
+}
 export const fileNow = (): number => clock();
 
 /** Turns `path` into an absolute, normalized path, relative to the shell's working directory. */
@@ -72,6 +78,10 @@ export function readFile(
   depth = 0,
 ): { content: string } | { error: FsError } {
   if (path === '/dev/null') return { content: '' };
+  if (path.startsWith('/proc/')) {
+    const text = procFiles(host, path);
+    if (text !== undefined) return { content: text };
+  }
   const e = walk(host, path, user);
   if (e) return { error: e };
   const d = host.fs.dirs[path];

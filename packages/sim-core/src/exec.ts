@@ -1,7 +1,9 @@
 import { answerDnf } from './commands/dnf';
 import { answerPolkit } from './commands/systemctl';
 import { answerHostKey } from './commands/ssh';
-import { setFileClock } from './fs';
+import { setFileClock, setProcFiles } from './fs';
+import { procFile } from './commands/settings';
+import { assignShellPid } from './machine';
 import { LOGIN_USER } from './image';
 import { parse } from './shell/parse';
 import type { Ctl, Io, Line, Note, Session } from './shell/run';
@@ -49,6 +51,7 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
     if (now === undefined) playground.clock += step;
   };
   setFileClock(() => playground.start + playground.clock);
+  setProcFiles((h, path) => procFile(playground, h, path));
   settle(playground, (playground.start + playground.clock) * 1000);
   const host = currentHost(playground);
   const screen = new Screen();
@@ -135,6 +138,7 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
   } else if (ctl.enter) {
     host.outer.push(host.shell);
     host.shell = ctl.enter;
+    if (playground.at !== null) assignShellPid(host as Server, host.shell, false);
   } else if (ctl.login !== undefined) {
     // sshd starts a login shell; bash reads back the history it saved at the last logout.
     const server = playground.servers[ctl.login]!;
@@ -144,6 +148,7 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
     };
     server.outer = [];
     server.lastLogin = now(playground);
+    assignShellPid(server, server.shell, true);
     playground.at = ctl.login;
   } else if (ctl.exit && host.outer.length) {
     // Back to the shell that started this one, as when `sudo -i` returns.
