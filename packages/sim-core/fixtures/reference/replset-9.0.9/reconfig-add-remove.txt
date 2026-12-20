@@ -1,0 +1,167 @@
+[cloud-user@mongodb1 ~]$ mongosh "mongodb://mongodb0.example.net,mongodb1.exampl
+e.net,mongodb2.example.net/?replicaSet=rs0" --quiet
+rs0 [primary] test> db.hello().me
+mongodb0.example.net:27017
+rs0 [primary] test> cfg = rs.conf()
+{
+  _id: 'rs0',
+  version: 1,
+  term: 3,
+  members: [
+    {
+      _id: 0,
+      host: 'mongodb0.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 1,
+      host: 'mongodb1.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 2,
+      host: 'mongodb2.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    }
+  ],
+  protocolVersion: Long('1'),
+  writeConcernMajorityJournalDefault: true,
+  settings: {
+    chainingAllowed: true,
+    heartbeatIntervalMillis: 2000,
+    heartbeatTimeoutSecs: 10,
+    electionTimeoutMillis: 10000,
+    catchUpTimeoutMillis: -1,
+    catchUpTakeoverDelayMillis: 30000,
+    getLastErrorModes: {},
+    getLastErrorDefaults: { w: 1, wtimeout: 0 },
+    replicaSetId: ObjectId('6b27e9a6ad9fe127e848fd2e')
+  }
+}
+rs0 [primary] test> cfg.members[0].priority = 2
+2
+rs0 [primary] test> rs.reconfig(cfg)
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778059, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778059, i: 1 })
+}
+rs0 [primary] test>
+
+rs0 [primary] test>
+
+rs0 [primary] test>
+
+rs0 [primary] test>
+
+rs0 [primary] test>
+
+rs0 [primary] test>
+
+rs0 [primary] test>
+
+rs0 [primary] test>
+
+rs0 [primary] test> db.hello().me
+mongodb0.example.net:27017
+rs0 [primary] test> rs.conf().members[0]
+{
+  _id: 0,
+  host: 'mongodb0.example.net:27017',
+  arbiterOnly: false,
+  buildIndexes: true,
+  hidden: false,
+  priority: 2,
+  tags: {},
+  secondaryDelaySecs: Long('0'),
+  votes: 1
+}
+rs0 [primary] test> rs.remove("mongodb2.example.net:27017")
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778076, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778076, i: 1 })
+}
+rs0 [primary] test> rs.conf().members.length
+2
+rs0 [primary] test> rs.add("mongodb2.example.net:27017")
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778080, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778080, i: 1 })
+}
+rs0 [primary] test> rs.conf().members[2]
+{
+  _id: 2,
+  host: 'mongodb2.example.net:27017',
+  arbiterOnly: false,
+  buildIndexes: true,
+  hidden: false,
+  priority: 1,
+  tags: {},
+  secondaryDelaySecs: Long('0'),
+  votes: 1
+}
+rs0 [primary] test> rs.add("mongodb2.example.net:27017")
+MongoServerError[NewReplicaSetConfigurationIncompatible]: Found two member confi
+gurations with same host field, members.2.host == members.3.host == mongodb2.exa
+mple.net:27017
+rs0 [primary] test> rs.remove("mongodb3.example.net:27017")
+MongoshInvalidInputError: [COMMON-10001] Couldn't find mongodb3.example.net:2701
+7 in [{"_id":0,"host":"mongodb0.example.net:27017","arbiterOnly":false,"buildInd
+exes":true,"hidden":false,"priority":2,"tags":{},"secondaryDelaySecs":{"high":0,
+"low":0,"unsigned":false},"votes":1},{"_id":1,"host":"mongodb1.example.net:27017
+","arbiterOnly":false,"buildIndexes":true,"hidden":false,"priority":1,"tags":{},
+"secondaryDelaySecs":{"high":0,"low":0,"unsigned":false},"votes":1},{"_id":2,"ho
+st":"mongodb2.example.net:27017","arbiterOnly":false,"buildIndexes":true,"hidden
+":false,"priority":1,"tags":{},"secondaryDelaySecs":{"high":0,"low":0,"unsigned"
+:false},"votes":1}]. Is mongodb3.example.net:27017 a member of this replset?
+rs0 [primary] test> rs.add({ host: "mongodb3.example.net:27017" })
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778086, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778086, i: 1 })
+}
+rs0 [primary] test> exit

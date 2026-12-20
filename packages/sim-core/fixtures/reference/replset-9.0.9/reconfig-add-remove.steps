@@ -1,0 +1,24 @@
+# typed on mongodb1 as cloud-user
+> mongosh "mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0" --quiet
+> db.hello().me
+> cfg = rs.conf()
+> cfg.members[0].priority = 2
+> rs.reconfig(cfg)
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> db.hello().me
+> rs.conf().members[0]
+> rs.remove("mongodb2.example.net:27017")
+> rs.conf().members.length
+> rs.add("mongodb2.example.net:27017")
+> rs.conf().members[2]
+> rs.add("mongodb2.example.net:27017")
+> rs.remove("mongodb3.example.net:27017")
+> rs.add({ host: "mongodb3.example.net:27017" })
+> exit

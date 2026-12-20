@@ -1,0 +1,29 @@
+# typed on mongodb0 as cloud-user
+> mongosh --quiet
+> db.hello().primary
+! mongodb1: systemctl stop mongod
+! mongodb2: systemctl stop mongod
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> rs.status()
+! mongodb1: systemctl start mongod
+! mongodb2: systemctl start mongod
+# sleep 3
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> db.hello().primary
+> exit

@@ -1,0 +1,10 @@
+# typed on mongodb0 as cloud-user
+> mongosh --quiet
+> rs.remove("mongodb3.example.net:27017")
+! mongodb2: firewall-cmd -q --permanent --zone=internal --remove-source=10.0.0.0/24 && firewall-cmd -q --reload && systemctl restart mongod
+# sleep 4
+> rs.status()
+! mongodb2: firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && firewall-cmd -q --reload
+# sleep 4
+> rs.status().members[2].stateStr
+> exit

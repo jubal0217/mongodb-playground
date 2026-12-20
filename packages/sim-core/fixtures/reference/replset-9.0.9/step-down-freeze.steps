@@ -1,0 +1,17 @@
+# typed on mongodb1 as cloud-user
+> mongosh --quiet
+> rs.stepDown()
+> 
+> 
+> 
+> 
+> 
+> 
+> db.hello().primary
+> cfg = rs.conf()
+> cfg.members[0].priority = 2
+> rs.reconfig(cfg)
+> rs.stepDown()
+> rs.freeze(60)
+> rs.freeze(0)
+> exit

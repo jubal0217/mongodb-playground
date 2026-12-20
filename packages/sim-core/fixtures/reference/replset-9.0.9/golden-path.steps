@@ -1,0 +1,39 @@
+# typed on mongodb0 as cloud-user
+> mongosh --host mongodb1.example.net --port 27017
+> exit
+> mongosh
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> 
+> rs.conf()
+> rs.status()
+> db.hello()
+> rs.printReplicationInfo()
+> rs.printSecondaryReplicationInfo()
+> show dbs
+> db.getMongo()
+> rs.initiate()
+> rs
+> exit
+> mongosh --host mongodb1.example.net
+> db.hello()
+> show dbs
+> rs.status().members.length
+> exit
+> mongosh "mongodb://mongodb0.example.net,mongodb1.example.net,mongodb2.example.net/?replicaSet=rs0"
+> db.getMongo()
+> db.hello().me
+> exit
+> mongosh --quiet --eval 'rs.status().ok'

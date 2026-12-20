@@ -1,0 +1,6 @@
+# typed on mongodb1 as cloud-user
+! mongodb0: (as cloud-user) mongosh --quiet --eval 'rs.stepDown()'
+# sleep 3
+> mongosh --quiet
+> rs.status()
+> exit

@@ -1,0 +1,152 @@
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+rs0 [direct: primary] test> rs.remove("mongodb3.example.net:27017")
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778239, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778239, i: 1 })
+}
+rs0 [direct: primary] test> rs.status()
+{
+  set: 'rs0',
+  date: ISODate('2026-12-20T14:51:00.573Z'),
+  myState: 1,
+  term: Long('4'),
+  syncSourceHost: '',
+  syncSourceId: -1,
+  heartbeatIntervalMillis: Long('2000'),
+  majorityVoteCount: 2,
+  writeMajorityCount: 2,
+  votingMembersCount: 3,
+  writableVotingMembersCount: 3,
+  optimes: {
+    lastCommittedOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4')
+},
+    lastCommittedWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long
+('4') },
+    appliedOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+    durableOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+    writtenOpTime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+    lastAppliedWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+    lastDurableWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+    lastWrittenWallTime: ISODate('2026-12-20T14:50:52.076Z')
+  },
+  lastStableRecoveryTimestamp: Timestamp({ t: 1797778212, i: 1 }),
+  electionCandidateMetrics: {
+    lastElectionReason: 'electionTimeout',
+    lastElectionDate: ISODate('2026-12-20T14:49:12.064Z'),
+    electionTerm: Long('4'),
+    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t:
+Long('3') },
+    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t
+: Long('3') },
+    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1797778125, i: 1 }), t: Long(
+'3') },
+    numVotesNeeded: 2,
+    priorityAtElection: 2,
+    electionTimeoutMillis: Long('10000'),
+    numCatchUpOps: Long('0'),
+    newTermStartDate: ISODate('2026-12-20T14:49:12.073Z'),
+    wMajorityWriteAvailabilityDate: ISODate('2026-12-20T14:49:12.096Z')
+  },
+  members: [
+    {
+      _id: 0,
+      name: 'mongodb0.example.net:27017',
+      health: 1,
+      state: 1,
+      stateStr: 'PRIMARY',
+      uptime: 280,
+      optime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+      optimeDate: ISODate('2026-12-20T14:50:52.000Z'),
+      optimeWritten: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+      optimeWrittenDate: ISODate('2026-12-20T14:50:52.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastDurableWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastWrittenWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1797778212, i: 1 }),
+      syncSourceHost: '',
+      syncSourceId: -1,
+      infoMessage: 'Could not find member to sync from',
+      electionTime: Timestamp({ t: 1797778152, i: 1 }),
+      electionDate: ISODate('2026-12-20T14:49:12.000Z'),
+      configVersion: 7,
+      configTerm: 4,
+      self: true,
+      lastHeartbeatMessage: ''
+    },
+    {
+      _id: 1,
+      name: 'mongodb1.example.net:27017',
+      health: 1,
+      state: 2,
+      stateStr: 'SECONDARY',
+      uptime: 114,
+      optime: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+      optimeDurable: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+      optimeWritten: { ts: Timestamp({ t: 1797778252, i: 1 }), t: Long('4') },
+      optimeDate: ISODate('2026-12-20T14:50:52.000Z'),
+      optimeDurableDate: ISODate('2026-12-20T14:50:52.000Z'),
+      optimeWrittenDate: ISODate('2026-12-20T14:50:52.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastDurableWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastWrittenWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1797778202, i: 1 }),
+      lastHeartbeat: ISODate('2026-12-20T14:50:59.258Z'),
+      lastHeartbeatRecv: ISODate('2026-12-20T14:50:59.258Z'),
+      pingMs: Long('0'),
+      lastHeartbeatMessage: '',
+      syncSourceHost: 'mongodb0.example.net:27017',
+      syncSourceId: 0,
+      infoMessage: '',
+      configVersion: 7,
+      configTerm: 4
+    },
+    {
+      _id: 2,
+      name: 'mongodb2.example.net:27017',
+      health: 0,
+      state: 8,
+      stateStr: '(not reachable/healthy)',
+      uptime: 0,
+      optime: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDurable: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeWritten: { ts: Timestamp({ t: 0, i: 0 }), t: Long('-1') },
+      optimeDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeDurableDate: ISODate('1970-01-01T00:00:00.000Z'),
+      optimeWrittenDate: ISODate('1970-01-01T00:00:00.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastDurableWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastWrittenWallTime: ISODate('2026-12-20T14:50:52.076Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1797778202, i: 1 }),
+      lastHeartbeat: ISODate('2026-12-20T14:51:00.273Z'),
+      lastHeartbeatRecv: ISODate('2026-12-20T14:51:00.346Z'),
+      pingMs: Long('0'),
+      lastHeartbeatMessage: 'Error connecting to mongodb2.example.net:27017 (10.
+0.0.12:27017) :: caused by :: onInvoke :: caused by :: No route to host',
+      syncSourceHost: '',
+      syncSourceId: -1,
+      infoMessage: '',
+      configVersion: 7,
+      configTerm: 4
+    }
+  ],
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1797778252, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1797778252, i: 1 })
+}
+rs0 [direct: primary] test> rs.status().members[2].stateStr
+SECONDARY
+rs0 [direct: primary] test> exit

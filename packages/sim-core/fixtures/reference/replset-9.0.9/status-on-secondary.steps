@@ -1,0 +1,4 @@
+# typed on mongodb2 as cloud-user
+> mongosh --quiet
+> rs.status()
+> exit

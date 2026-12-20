@@ -1,0 +1,29 @@
+# typed on mongodb0 as cloud-user
+> mongosh --quiet
+> rs.status()
+> rs.conf()
+> db.hello()
+! mongodb1: bash /s/setup.sh off rs0 host keep
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+! mongodb1: bash /s/setup.sh on rs0 local restart
+# sleep 2
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+! mongodb1: bash /s/setup.sh on rs0 host stop
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+! mongodb1: bash /s/setup.sh on rs1 host start
+# sleep 2
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+! mongodb1: bash /s/setup.sh on none host restart
+# sleep 2
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+! mongodb1: bash /s/setup.sh on rs0 host restart
+# sleep 2
+> rs.initiate( { _id : "rs1", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+> rs.initiate( { _id : "rs0", members: [ { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb3.example.net:27017" } ] })
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 0, host: "mongodb1.example.net:27017" } ] })
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb0.example.net:27017" } ] })
+> rs.initiate( { _id : "rs0" })
+> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "localhost:27017" }, { _id: 1, host: "mongodb1.example.net:27017" } ] })
+> rs.initiate( { _id : "rs0", members: [] })
+> exit
