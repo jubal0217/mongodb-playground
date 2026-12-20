@@ -15,6 +15,8 @@ When MongoDB publishes a new 9.0 release, this file has to be rebuilt from the n
 
 `firewalld.json` isn't from MongoDB. It holds files from RHEL 9's firewalld package, which the replica set lesson uses to open port 27017, copied from AlmaLinux 9's build of the same version. Each copied file comes with its sha256, and the JSON names the package and the RPM's checksum.
 
+`mongosh.json` holds the help text of mongosh 2.14.3, the MongoDB shell: what it prints for `--help`, `help` and `rs.help()`. The text comes from the mongodb-mongosh package in MongoDB's repository and matches the tagged source on GitHub.
+
 ## License
 
-These files are not under the repository's MIT license or LICENSE-content. Each keeps the license of the package or repository it came from (SSPL v1 for the server package, GPL v2 or later for the SELinux policy and firewalld), and docs/licensing.md lists them all.
+These files are not under the repository's MIT license or LICENSE-content. Each keeps the license of the package or repository it came from (SSPL v1 for the server package, GPL v2 or later for the SELinux policy and firewalld, Apache 2.0 for mongosh's text), and docs/licensing.md lists them all.

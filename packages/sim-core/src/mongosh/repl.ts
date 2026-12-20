@@ -1,0 +1,1219 @@
+import upstream from '../../../../content/upstream/mongosh.json';
+import { readFile } from '../fs';
+import type { Playground, Server } from '../playground';
+import type { LineKind, Session } from '../shell/run';
+import { now } from '../time';
+import { inspect } from './inspect';
+import type { InspectEnv } from './inspect';
+import { codeFrame, parseJs } from './parse';
+import type { Node, Stmt } from './parse';
+import {
+  accept,
+  cmdLineOpts,
+  cutError,
+  DATABASES,
+  dial,
+  hello,
+  MONGOSH_VERSION,
+  noReplication,
+  notPrimaryOrSecondary,
+  notYetInitialized,
+  objectIdHex,
+  openOutcome,
+  reconnectError,
+  replicationOn,
+  serverVersion,
+  ShellError,
+} from './server';
+import type { Target } from './server';
+import type { Api, Fn, Obj, Value } from './value';
+import {
+  arr,
+  asNumber,
+  getProp,
+  isArr,
+  isObj,
+  isUndef,
+  num,
+  obj,
+  setProp,
+  UNDEFINED,
+} from './value';
+
+/**
+ * An open mongosh session: what the learner types goes here until they leave it. Plain JSON, so
+ * it survives a save and reload of the lab.
+ */
+export interface MongoshSession {
+  /** Who runs it, for ~/.mongodb. */
+  user: string;
+  home: string;
+  /** The connection string, as `db.getMongo()` prints it. */
+  uri: string;
+  /** Where it connects; null with --nodb. */
+  target: Target | null;
+  db: string;
+  /** The mongod run (by PID) the open connection goes to, or null when it needs a new one. */
+  pid: number | null;
+  /** mongod's number for the connection commands go over. */
+  conn: number;
+  vars: Record<string, Value>;
+  /** Lines of an unfinished command, while the `|` prompt shows. */
+  pending: string[] | null;
+  history: string[];
+}
+
+export const HELP = upstream as { usage: string; shellHelp: string; rsHelp: string };
+
+const MONGOSH_WIKI = '\nFor mongosh info see: https://www.mongodb.com/docs/mongodb-shell/\n';
+const TELEMETRY =
+  '\nTo help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).\nYou can opt-out by running the disableTelemetry() command.\n';
+
+/** What `mongosh` prints once it is connected, before the first prompt. */
+export function greeting(client: Server, sess: MongoshSession, server: Server | null): string {
+  let text = '';
+  if (server) text += `Using MongoDB:\t\t${serverVersion(server)}\n`;
+  text += `Using Mongosh:\t\t${MONGOSH_VERSION}\n`;
+  text += `${MONGOSH_WIKI}\n`;
+  const config = readConfig(client, sess);
+  if (!config.disableGreetingMessage) {
+    text += `${TELEMETRY}\n`;
+    writeConfig(client, sess, {
+      ...config,
+      enableTelemetry: config.enableTelemetry ?? true,
+      disableGreetingMessage: true,
+    });
+  }
+  const warnings = server?.mongod?.warnings ?? [];
+  if (warnings.length) {
+    text += '------\n   The server generated these startup warnings when booting\n';
+    for (const w of warnings) text += `   ${w}\n`;
+    text += '------\n\n';
+  }
+  return text;
+}
+
+interface Config {
+  enableTelemetry?: boolean;
+  disableGreetingMessage?: boolean;
+}
+
+const dir = (sess: { home: string }) => `${sess.home}/.mongodb/mongosh`;
+
+/** mongosh keeps its settings and logs in ~/.mongodb/mongosh, created with mode 0700. */
+export function ensureDir(client: Server, sess: { home: string; user: string }): void {
+  for (const d of [`${sess.home}/.mongodb`, dir(sess)]) {
+    client.fs.dirs[d] ??= { owner: sess.user, group: sess.user, mode: 0o700 };
+  }
+}
+
+function readConfig(client: Server, sess: MongoshSession): Config {
+  const f = readFile(client, `${dir(sess)}/config`, 'root');
+  if ('error' in f) return {};
+  try {
+    return JSON.parse(f.content) as Config;
+  } catch {
+    return {};
+  }
+}
+
+function writeConfig(client: Server, sess: MongoshSession, config: Config): void {
+  ensureDir(client, sess);
+  client.fs.files[`${dir(sess)}/config`] = {
+    content: JSON.stringify(config),
+    owner: sess.user,
+    group: sess.user,
+    mode: 0o600,
+  };
+}
+
+/** The prompt: the database name, `>` with no connection, `|` while a command is unfinished. */
+export function mongoshPrompt(sess: MongoshSession): string {
+  if (sess.pending) return '| ';
+  return sess.target ? `${sess.db}> ` : '> ';
+}
+
+/** Evaluation in progress. */
+interface Ev {
+  s: Session;
+  pg: Playground;
+  client: Server;
+  sess: MongoshSession;
+  interactive: boolean;
+  src: string;
+  write(text: string, kind?: LineKind): void;
+  info(text: string): void;
+  exit: number | null;
+}
+
+/** JavaScript's own errors, as mongosh prints them. */
+const typeError = (message: string) => new ShellError('TypeError', message);
+const invalidInput = (message: string) =>
+  new ShellError('MongoshInvalidInputError', `[COMMON-10001] ${message}`);
+const missingArg = (where: string, at = 0) =>
+  invalidInput(`Missing required argument at position ${at} (${where})`);
+
+/** Shell commands bash users type into mongosh by mistake. */
+const SHELL_WORDS = new Set([
+  'sudo',
+  'systemctl',
+  'mongosh',
+  'mongod',
+  'cat',
+  'ls',
+  'cd',
+  'firewall-cmd',
+  'vi',
+  'nano',
+  'dnf',
+  'yum',
+  'sed',
+  'echo',
+  'tail',
+  'journalctl',
+  'ssh',
+  'grep',
+  'ping',
+]);
+
+/**
+ * One line typed at the mongosh prompt. Returns the exit status when the session ends.
+ */
+export function mongoshInput(s: Session, client: Server, input: string): number | null {
+  const sess = s.host.mongosh!;
+  const ev: Ev = {
+    s,
+    pg: s.playground,
+    client,
+    sess,
+    interactive: true,
+    src: '',
+    write: (text, kind = 'out') => s.screen.write(text, kind),
+    info: (text) => s.screen.write(text + '\n', 'info'),
+    exit: null,
+  };
+  if (input === '\x04' && !sess.pending) return 0;
+  if (!sess.pending && !input.trim()) return null;
+  const src = sess.pending ? [...sess.pending, input].join('\n') : input;
+  if (!sess.pending) sess.history.push(input);
+  sess.pending = null;
+  if (!src.includes('\n')) {
+    const direct = directCommand(ev, src.trim());
+    if (direct !== undefined) return ev.exit ?? direct;
+  }
+  const r = parseJs(src);
+  if (r.kind === 'incomplete') {
+    sess.pending = src.split('\n');
+    return null;
+  }
+  if (r.kind === 'unsupported') {
+    ev.info(
+      `(the lab reads mongosh commands without running them as JavaScript, so it skips ${r.what})`,
+    );
+    return null;
+  }
+  if (r.kind === 'error') {
+    const f = codeFrame(src, r.pos);
+    ev.write(`Uncaught:\nSyntaxError: ${r.message} (${f.line}:${f.col})\n\n${f.text}\n\n`, 'err');
+    const word = /^\s*([\w-]+)/.exec(src)?.[1];
+    if (word && SHELL_WORDS.has(word)) {
+      s.notes.push({
+        kind: 'mistake',
+        text: `${word} is a shell command, and this is mongosh. Type exit to get back to bash, then run it there.`,
+      });
+    }
+    return null;
+  }
+  ev.src = r.src;
+  const v = runStatements(ev, r.stmts);
+  if (v !== null && ev.exit === null) printResult(ev, v);
+  return ev.exit;
+}
+
+/**
+ * Runs parsed statements. Returns the value of the last one, or null after an error (printed).
+ */
+function runStatements(ev: Ev, stmts: Stmt[]): Value | null {
+  try {
+    let last: Value = UNDEFINED;
+    for (const st of stmts) {
+      last = UNDEFINED;
+      if (st.k === 'decl') {
+        for (const [name, init] of st.names) {
+          ev.sess.vars[name] = init ? evaluate(ev, init) : UNDEFINED;
+        }
+      } else last = evaluate(ev, st.e);
+      if (ev.exit !== null) return UNDEFINED;
+    }
+    return last;
+  } catch (e) {
+    if (!(e instanceof ShellError)) throw e;
+    printError(ev, e);
+    return null;
+  }
+}
+
+/** The REPL prints each result; undefined prints as an empty line. */
+function printResult(ev: Ev, v: Value): void {
+  if (v === SKIP) return;
+  if (typeof v === 'object' && v !== null && v.t === 'function') {
+    const name = v.self
+      ? `${v.self.kind === 'mongo' ? 'db.getMongo()' : v.self.kind}.${v.name}`
+      : v.name;
+    ev.info("(mongosh prints the function's own details here)");
+    ev.s.notes.push({
+      kind: 'mistake',
+      text: `${name} is a function. Add () to call it: ${name}()`,
+    });
+    return;
+  }
+  ev.write(formatResult(ev, v) + '\n');
+}
+
+/** A result the lab already answered with a dim line: nothing more to print. */
+const SKIP: Value = { t: 'undefined' };
+
+function env(ev: Ev): InspectEnv {
+  return { deep: ev.interactive, uri: ev.sess.uri };
+}
+
+/** mongosh's formatOutput: strings as they are, undefined as nothing, the rest inspected. */
+export function formatResult(ev: Ev, v: Value): string {
+  // eslint-disable-next-line no-control-regex
+  if (typeof v === 'string' && !/[\x00-\x08\x0B-\x1F\x7F-\x9F]/.test(v)) return v;
+  if (isUndef(v)) return '';
+  return inspect(v, env(ev));
+}
+
+export function formatError(e: ShellError, interactive: boolean): string {
+  let text = `${e.name}${interactive && e.codeName ? `[${e.codeName}]` : ''}: ${e.message}`;
+  if (e.cause) text += `\nCaused by: \n${formatError(e.cause, interactive)}`;
+  return text;
+}
+
+/**
+ * Node's REPL writes "Uncaught " before an error and mongosh starts its error with a carriage
+ * return, so on screen a one-line error overwrites it; a longer one leaves "Uncaught:" above.
+ */
+function printError(ev: Ev, e: ShellError): void {
+  const text = formatError(e, ev.interactive);
+  if (!ev.interactive) ev.write(text + '\n', 'err');
+  else ev.write(`${text.includes('\n') ? 'Uncaught:\n' : ''}${text}\n`, 'err');
+  note(ev, e);
+}
+
+function note(ev: Ev, e: ShellError): void {
+  const push = (text: string, kind: 'mistake' | 'info' = 'info') => ev.s.notes.push({ text, kind });
+  if (e.codeName === 'NoReplicationEnabled') {
+    push(
+      'This mongod runs without replication. The replica set tutorial sets replication.replSetName in /etc/mongod.conf, then restarts mongod.',
+    );
+  } else if (e.name === 'ReferenceError') {
+    push(
+      "mongosh doesn't know that name. Commands start with db. or rs., and strings need quotes.",
+      'mistake',
+    );
+  }
+}
+
+/** `use`, `show`, `exit` and the other words mongosh reads before JavaScript. */
+function directCommand(ev: Ev, line: string): number | null | undefined {
+  const text = line.replace(/;\s*$/, '');
+  if (text === '.exit' || text === 'exit' || text === 'quit') return 0;
+  const m = /^(use|show|it|help|cls)(?:\s+(\S+)(?:\s+(.*))?)?$/.exec(text);
+  if (!m) return undefined;
+  const [, cmd, arg] = m;
+  try {
+    switch (cmd) {
+      case 'use':
+        if (!arg) throw missingArg('Mongo.use');
+        ev.write(useDb(ev, arg) + '\n');
+        return null;
+      case 'show':
+        return show(ev, arg);
+      case 'it':
+        ev.write('no cursor\n');
+        return null;
+      case 'help':
+        if (arg) return undefined;
+        ev.write(HELP.shellHelp + '\n');
+        return null;
+      case 'cls':
+        ev.s.cleared = true;
+        return null;
+    }
+  } catch (e) {
+    if (!(e instanceof ShellError)) throw e;
+    printError(ev, e);
+    return null;
+  }
+  return undefined;
+}
+
+function useDb(ev: Ev, name: string): string {
+  if (!ev.sess.target) throw noDb();
+  if (name === ev.sess.db) return `already on db ${name}`;
+  ev.sess.db = name;
+  return `switched to db ${name}`;
+}
+
+const noDb = () =>
+  new ShellError('MongoshInvalidInputError', '[SHAPI-10004] No connected database');
+
+function show(ev: Ev, what: string | undefined): null {
+  switch (what) {
+    case 'dbs':
+    case 'databases': {
+      const server = reach(ev);
+      if (replicationOn(server)) throw notPrimaryOrSecondary();
+      const width = Math.max(...DATABASES.map(([n]) => n.length));
+      const sizes = DATABASES.map(([, b]) => `${(b / 1024).toFixed(2)} KiB`);
+      const sw = Math.max(...sizes.map((x) => x.length));
+      ev.write(
+        DATABASES.map(([n], k) => `${n.padEnd(width)}  ${sizes[k]!.padStart(sw)}`).join('\n') +
+          '\n',
+      );
+      return null;
+    }
+    case 'collections':
+    case 'tables':
+      reach(ev);
+      // A fresh server has no collections of yours, so the table is empty.
+      ev.write('\n');
+      return null;
+    case 'users':
+    case 'roles':
+    case 'profile':
+    case 'log':
+    case 'logs':
+    case 'startupWarnings':
+    case 'automationNotices':
+    case 'nonGenuineMongoDBCheck':
+      ev.info(`(the lab doesn't act out show ${what} yet)`);
+      return null;
+    default:
+      throw invalidInput(`'${what}' is not a valid argument for "show".`);
+  }
+}
+
+/** The server for a command: the open connection if it still works, else a new one. */
+function reach(ev: Ev): Server {
+  const { sess, pg, client } = ev;
+  const t = sess.target;
+  if (!t) throw noDb();
+  const server = t.server !== null ? pg.servers[t.server]! : null;
+  if (server && sess.pid !== null && server.mongod?.pid === sess.pid) {
+    if (openOutcome(pg, client, server, t) === 'ok') return server;
+    sess.pid = null;
+    const { error, wait } = cutError(t);
+    pg.clock += wait;
+    throw error;
+  }
+  sess.pid = null;
+  const d = dial(pg, client, t);
+  if (d.outcome === 'ok' && d.server?.mongod) {
+    accept(d.server);
+    sess.conn = accept(d.server);
+    sess.pid = d.server.mongod.pid;
+    return d.server;
+  }
+  const { error, wait } = reconnectError(t, d.outcome === 'ok' ? 'refused' : d.outcome);
+  pg.clock += wait;
+  throw error;
+}
+
+const nowMs = (ev: Ev) => now(ev.pg) * 1000;
+
+/** Methods of `db`; any other name is a collection. */
+const DB_METHODS = new Set([
+  'getMongo',
+  'getName',
+  'version',
+  'hello',
+  'isMaster',
+  'runCommand',
+  'adminCommand',
+  'serverCmdLineOpts',
+  'getSiblingDB',
+  'getCollection',
+  'getCollectionNames',
+  'getCollectionInfos',
+  'help',
+  'stats',
+  'serverStatus',
+  'hostInfo',
+  'serverBuildInfo',
+  'currentOp',
+  'killOp',
+  'dropDatabase',
+  'createCollection',
+  'createView',
+  'createUser',
+  'getUser',
+  'getUsers',
+  'dropUser',
+  'createRole',
+  'getRoles',
+  'auth',
+  'logout',
+  'shutdownServer',
+  'fsyncLock',
+  'fsyncUnlock',
+  'getLogComponents',
+  'setLogLevel',
+  'getProfilingStatus',
+  'setProfilingLevel',
+  'printReplicationInfo',
+  'printSecondaryReplicationInfo',
+  'getReplicationInfo',
+  'aggregate',
+  'watch',
+  'rotateCertificates',
+  'listCommands',
+  'commandHelp',
+  'getLastError',
+  'getLastErrorObj',
+  'serverBits',
+  'isVersion',
+]);
+
+const RS_METHODS = new Set([
+  'initiate',
+  'config',
+  'conf',
+  'reconfig',
+  'reconfigForPSASet',
+  'status',
+  'isMaster',
+  'hello',
+  'printSecondaryReplicationInfo',
+  'printSlaveReplicationInfo',
+  'printReplicationInfo',
+  'add',
+  'addArb',
+  'remove',
+  'freeze',
+  'stepDown',
+  'syncFrom',
+  'secondaryOk',
+  'help',
+]);
+
+const MONGO_METHODS = new Set([
+  'getURI',
+  'getDBNames',
+  'getDB',
+  'getDBs',
+  'setReadPref',
+  'getReadPrefMode',
+  'getReadPrefTagSet',
+  'getReadConcern',
+  'setReadConcern',
+  'getWriteConcern',
+  'setWriteConcern',
+  'startSession',
+  'close',
+  'watch',
+  'help',
+  'use',
+  'show',
+]);
+
+const COLLECTION_METHODS = new Set([
+  'find',
+  'findOne',
+  'insertOne',
+  'insertMany',
+  'insert',
+  'updateOne',
+  'updateMany',
+  'update',
+  'replaceOne',
+  'deleteOne',
+  'deleteMany',
+  'remove',
+  'countDocuments',
+  'count',
+  'estimatedDocumentCount',
+  'aggregate',
+  'distinct',
+  'drop',
+  'createIndex',
+  'createIndexes',
+  'getIndexes',
+  'dropIndex',
+  'dropIndexes',
+  'stats',
+  'findOneAndUpdate',
+  'findOneAndDelete',
+  'findOneAndReplace',
+  'bulkWrite',
+  'renameCollection',
+  'watch',
+  'explain',
+  'help',
+  'exists',
+  'getName',
+  'getFullName',
+  'validate',
+  'totalSize',
+  'dataSize',
+  'storageSize',
+]);
+
+const GLOBALS = new Set([
+  'print',
+  'printjson',
+  'version',
+  'sleep',
+  'exit',
+  'quit',
+  'help',
+  'cls',
+  'isInteractive',
+  'disableTelemetry',
+  'enableTelemetry',
+  'ObjectId',
+  'ISODate',
+  'Date',
+  'NumberLong',
+  'Long',
+  'NumberInt',
+  'Int32',
+  'Double',
+  'NumberDecimal',
+  'Decimal128',
+  'Timestamp',
+  'MinKey',
+  'MaxKey',
+  'UUID',
+  'BinData',
+  'load',
+  'Mongo',
+  'connect',
+  'passwordPrompt',
+  'convertShardKeyToHashed',
+]);
+
+function evaluate(ev: Ev, n: Node): Value {
+  switch (n.k) {
+    case 'num':
+      return num(n.v);
+    case 'str':
+      return n.v;
+    case 'id':
+      return lookup(ev, n.name);
+    case 'obj':
+      return obj(n.props.map(([k, v]) => [k, evaluate(ev, v)]));
+    case 'arr':
+      return arr(n.items.map((i) => (i ? evaluate(ev, i) : UNDEFINED)));
+    case 'member':
+      return member(ev, evaluate(ev, n.obj), propName(ev, n.prop), n);
+    case 'call':
+      return call(ev, n);
+    case 'new':
+      return construct(ev, n);
+    case 'unary':
+      return unary(n.op, evaluate(ev, n.arg));
+    case 'bin':
+      return binary(ev, n.op, n.l, n.r);
+    case 'cond':
+      return evaluate(ev, truthy(evaluate(ev, n.test)) ? n.yes : n.no);
+    case 'assign':
+      return assign(ev, n);
+    case 'update': {
+      const before = toNumber(evaluate(ev, n.target));
+      const after = before + (n.op === '++' ? 1 : -1);
+      assign(ev, {
+        k: 'assign',
+        op: '=',
+        target: n.target,
+        value: { k: 'num', v: after },
+        start: 0,
+      });
+      return num(n.prefix ? after : before);
+    }
+  }
+}
+
+function lookup(ev: Ev, name: string): Value {
+  if (Object.hasOwn(ev.sess.vars, name)) return ev.sess.vars[name]!;
+  switch (name) {
+    case 'true':
+      return true;
+    case 'false':
+      return false;
+    case 'null':
+      return null;
+    case 'undefined':
+      return UNDEFINED;
+    case 'NaN':
+      return num(NaN);
+    case 'Infinity':
+      return num(Infinity);
+    case 'db':
+      if (!ev.sess.target) throw noDb();
+      return { t: 'api', kind: 'db', db: ev.sess.db };
+    case 'rs':
+      if (!ev.sess.target) throw noDb();
+      return { t: 'api', kind: 'rs', db: ev.sess.db };
+    case 'console':
+      return obj([['log', { t: 'function', name: 'log' }]]);
+  }
+  if (GLOBALS.has(name)) return { t: 'function', name };
+  throw new ShellError('ReferenceError', `${name} is not defined`);
+}
+
+function propName(ev: Ev, prop: string | Node): string {
+  if (typeof prop === 'string') return prop;
+  const v = evaluate(ev, prop);
+  return typeof v === 'string' ? v : formatResult(ev, v);
+}
+
+/** The text of an expression as typed, for error messages that quote it. */
+function source(ev: Ev, n: Node): string {
+  if (n.k === 'id') return n.name;
+  if (n.k === 'member' || n.k === 'call') return ev.src.slice(n.start, n.end);
+  return 'expression';
+}
+
+function member(ev: Ev, o: Value, name: string, n: Node): Value {
+  if (o === null || isUndef(o)) {
+    if (n.k === 'member' && n.optional) return UNDEFINED;
+    throw typeError(
+      `Cannot read properties of ${o === null ? 'null' : 'undefined'} (reading '${name}')`,
+    );
+  }
+  if (typeof o === 'string') {
+    if (name === 'length') return o.length;
+    return /^\d+$/.test(name) ? (o[Number(name)] ?? UNDEFINED) : UNDEFINED;
+  }
+  if (typeof o !== 'object') return UNDEFINED;
+  switch (o.t) {
+    case 'object':
+      return getProp(o, name);
+    case 'array':
+      if (name === 'length') return o.items.length;
+      return /^\d+$/.test(name) ? (o.items[Number(name)] ?? UNDEFINED) : UNDEFINED;
+    case 'api':
+      return apiMember(o, name);
+    default:
+      return UNDEFINED;
+  }
+}
+
+function apiMember(o: Api, name: string): Value {
+  const fn = (): Fn => ({ t: 'function', self: o, name });
+  switch (o.kind) {
+    case 'db':
+      return DB_METHODS.has(name) ? fn() : { t: 'api', kind: 'collection', db: o.db, name };
+    case 'rs':
+      return RS_METHODS.has(name) ? fn() : UNDEFINED;
+    case 'mongo':
+      return MONGO_METHODS.has(name) ? fn() : UNDEFINED;
+    case 'collection':
+      return COLLECTION_METHODS.has(name)
+        ? fn()
+        : { t: 'api', kind: 'collection', db: o.db, name: `${o.name}.${name}` };
+  }
+}
+
+/** String methods a lesson might use, called on a string value. */
+function stringMethod(ev: Ev, str: string, name: string, args: Value[]): Value | undefined {
+  const arg = (k: number) =>
+    typeof args[k] === 'string' ? (args[k] as string) : toText(ev, args[k] ?? UNDEFINED);
+  switch (name) {
+    case 'repeat':
+      return str.repeat(Math.max(0, toNumber(args[0] ?? 0) || 0));
+    case 'toUpperCase':
+      return str.toUpperCase();
+    case 'toLowerCase':
+      return str.toLowerCase();
+    case 'trim':
+      return str.trim();
+    case 'includes':
+      return str.includes(arg(0));
+    case 'startsWith':
+      return str.startsWith(arg(0));
+    case 'endsWith':
+      return str.endsWith(arg(0));
+    case 'split':
+      return arr(str.split(arg(0)));
+    default:
+      return undefined;
+  }
+}
+
+function call(ev: Ev, n: Extract<Node, { k: 'call' }>): Value {
+  if (n.callee.k === 'member') {
+    const self = evaluate(ev, n.callee.obj);
+    if (typeof self === 'string') {
+      const r = stringMethod(
+        ev,
+        self,
+        propName(ev, n.callee.prop),
+        n.args.map((a) => evaluate(ev, a)),
+      );
+      if (r !== undefined) return r;
+    }
+  }
+  const callee = evaluate(ev, n.callee);
+  const args = n.args.map((a) => evaluate(ev, a));
+  if (typeof callee !== 'object' || callee === null || callee.t !== 'function') {
+    throw typeError(`${source(ev, n.callee)} is not a function`);
+  }
+  if (!callee.self) return callGlobal(ev, callee.name, args);
+  switch (callee.self.kind) {
+    case 'db':
+      return callDb(ev, callee.self, callee.name, args);
+    case 'rs':
+      return callRs(ev, callee.name, args);
+    case 'mongo':
+      return callMongo(ev, callee.name, args);
+    case 'collection':
+      ev.info(
+        `(the lab doesn't keep data yet, so it doesn't act out db.${callee.self.name}.${callee.name}())`,
+      );
+      return SKIP;
+  }
+}
+
+/** Calls the lab leaves to later lessons: one dim line instead of a made-up answer. */
+function notActedOut(ev: Ev, what: string): Value {
+  ev.info(`(the lab doesn't act out ${what} yet)`);
+  return SKIP;
+}
+
+function callGlobal(ev: Ev, name: string, args: Value[]): Value {
+  switch (name) {
+    case 'print':
+    case 'log':
+      ev.write(args.map((a) => formatResult(ev, a)).join(' ') + '\n');
+      return UNDEFINED;
+    case 'printjson':
+      ev.write(args.map((a) => printjson(ev, a)).join(' ') + '\n');
+      return UNDEFINED;
+    case 'version':
+      return MONGOSH_VERSION;
+    case 'sleep':
+      ev.pg.clock += (asNumber(args[0] ?? 0) ?? 0) / 1000;
+      return UNDEFINED;
+    case 'exit':
+    case 'quit':
+      ev.exit = asNumber(args[0] ?? 0) ?? 0;
+      return UNDEFINED;
+    case 'help':
+      return helpText(ev);
+    case 'cls':
+      ev.s.cleared = true;
+      return UNDEFINED;
+    case 'isInteractive':
+      return ev.interactive;
+    case 'disableTelemetry':
+    case 'enableTelemetry': {
+      const on = name === 'enableTelemetry';
+      writeConfig(ev.client, ev.sess, { ...readConfig(ev.client, ev.sess), enableTelemetry: on });
+      return on ? 'Telemetry is now enabled.' : 'Telemetry is now disabled.';
+    }
+    case 'load':
+    case 'Mongo':
+    case 'connect':
+    case 'passwordPrompt':
+    case 'convertShardKeyToHashed':
+      return notActedOut(ev, `${name}()`);
+    default:
+      return bsonValue(ev, name, args);
+  }
+}
+
+function helpText(ev: Ev): Value {
+  ev.write(HELP.shellHelp + '\n');
+  return SKIP;
+}
+
+function printjson(ev: Ev, v: Value): string {
+  if (typeof v === 'string') return v;
+  return inspect(v, { ...env(ev), printjson: true });
+}
+
+const HEX24 = /^[\da-fA-F]{24}$/;
+
+/** The BSON helpers: ObjectId(), ISODate(), NumberLong() and the rest. */
+function bsonValue(ev: Ev, name: string, args: Value[]): Value {
+  const a = args[0];
+  const str = typeof a === 'string' ? a : undefined;
+  switch (name) {
+    case 'ObjectId':
+      if (str !== undefined && !HEX24.test(str)) {
+        throw new ShellError(
+          'BSONError',
+          'input must be a 24 character hex string, 12 byte Uint8Array, or an integer',
+        );
+      }
+      return { t: 'ObjectId', hex: str?.toLowerCase() ?? objectIdHex(ev.pg, now(ev.pg)) };
+    case 'ISODate':
+    case 'Date': {
+      const ms = str !== undefined ? Date.parse(str) : (asNumber(a ?? UNDEFINED) ?? nowMs(ev));
+      return { t: 'Date', ms: Number.isNaN(ms) ? null : ms };
+    }
+    case 'NumberLong':
+    case 'Long': {
+      if (name === 'NumberLong' && typeof a === 'number') {
+        ev.write(
+          'Warning: NumberLong: specifying a number as argument is deprecated and may lead to loss of precision, pass a string instead\n',
+        );
+      }
+      return { t: 'Long', v: String(str ?? asNumber(a ?? 0) ?? 0) };
+    }
+    case 'NumberInt':
+    case 'Int32':
+      return { t: 'Int32', v: Math.trunc(Number(str ?? asNumber(a ?? 0) ?? 0)) };
+    case 'Double':
+      return { t: 'Double', v: Number(str ?? asNumber(a ?? 0) ?? 0) };
+    case 'NumberDecimal':
+    case 'Decimal128':
+      return { t: 'Decimal128', v: String(str ?? asNumber(a ?? 0) ?? 0) };
+    case 'Timestamp': {
+      if (isObj(a ?? null)) {
+        const o = a as Obj;
+        return {
+          t: 'Timestamp',
+          time: asNumber(getProp(o, 't')) ?? 0,
+          inc: asNumber(getProp(o, 'i')) ?? 0,
+        };
+      }
+      return { t: 'Timestamp', time: asNumber(a ?? 0) ?? 0, inc: asNumber(args[1] ?? 0) ?? 0 };
+    }
+    case 'MinKey':
+      return { t: 'MinKey' };
+    case 'MaxKey':
+      return { t: 'MaxKey' };
+    case 'UUID':
+      return {
+        t: 'UUID',
+        hex: (str ?? '00000000000040008000000000000000').replace(/-/g, '').toLowerCase(),
+      };
+    case 'BinData':
+      return {
+        t: 'Binary',
+        base64: typeof args[1] === 'string' ? args[1] : '',
+        sub: asNumber(a ?? 0) ?? 0,
+      };
+  }
+  return notActedOut(ev, `${name}()`);
+}
+
+function construct(ev: Ev, n: Extract<Node, { k: 'new' }>): Value {
+  const callee = evaluate(ev, n.callee);
+  const args = n.args.map((a) => evaluate(ev, a));
+  if (typeof callee !== 'object' || callee === null || callee.t !== 'function' || callee.self) {
+    throw typeError(`${source(ev, n.callee)} is not a constructor`);
+  }
+  return callGlobal(ev, callee.name, args);
+}
+
+function callDb(ev: Ev, self: Api, name: string, args: Value[]): Value {
+  switch (name) {
+    case 'getMongo':
+      return { t: 'api', kind: 'mongo' };
+    case 'getName':
+      return self.db!;
+    case 'getSiblingDB':
+    case 'getCollection':
+      if (typeof args[0] !== 'string') throw missingArg(`Database.${name}`);
+      return name === 'getSiblingDB'
+        ? { t: 'api', kind: 'db', db: args[0] }
+        : { t: 'api', kind: 'collection', db: self.db, name: args[0] };
+    case 'version':
+      return serverVersion(reach(ev));
+    case 'hello':
+    case 'isMaster': {
+      const server = reach(ev);
+      return hello(server, nowMs(ev), ev.sess.conn, name === 'isMaster');
+    }
+    case 'serverCmdLineOpts':
+      return cmdLineOpts(reach(ev));
+    case 'getCollectionNames':
+    case 'getCollectionInfos':
+      reach(ev);
+      return arr([], true);
+    case 'runCommand':
+    case 'adminCommand':
+      return runCommand(ev, name === 'adminCommand' ? 'admin' : self.db!, args[0]);
+    case 'printReplicationInfo':
+    case 'printSecondaryReplicationInfo':
+      return callRs(ev, name, args);
+    default:
+      return notActedOut(ev, `db.${name}()`);
+  }
+}
+
+/** db.runCommand() and db.adminCommand(): the commands a first session uses. */
+function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
+  if (cmd === undefined) throw missingArg('Database.runCommand');
+  const name = typeof cmd === 'string' ? cmd : isObj(cmd) ? cmd.keys[0] : undefined;
+  if (!name) throw typeError('Cannot convert undefined or null to object');
+  switch (name) {
+    case 'ping':
+      reach(ev);
+      return obj([['ok', 1]], true);
+    case 'hello':
+    case 'isMaster':
+    case 'ismaster':
+      return hello(reach(ev), nowMs(ev), ev.sess.conn, name !== 'hello');
+    case 'getCmdLineOpts':
+      if (db !== 'admin') return notActedOut(ev, 'getCmdLineOpts outside the admin database');
+      return cmdLineOpts(reach(ev));
+    case 'replSetGetStatus':
+      return callRs(ev, 'status', []);
+    case 'replSetGetConfig':
+      return callRs(ev, 'conf', []);
+    case 'replSetInitiate':
+      return callRs(ev, 'initiate', []);
+    default:
+      return notActedOut(ev, `the ${name} command`);
+  }
+}
+
+function callRs(ev: Ev, name: string, args: Value[]): Value {
+  if (name === 'help') {
+    ev.write(HELP.rsHelp + '\n');
+    return SKIP;
+  }
+  if (name === 'hello' || name === 'isMaster')
+    return callDb(ev, { t: 'api', kind: 'db', db: ev.sess.db }, name, args);
+  const server = reach(ev);
+  if (!replicationOn(server)) {
+    if (
+      name === 'printReplicationInfo' ||
+      name === 'printSecondaryReplicationInfo' ||
+      name === 'printSlaveReplicationInfo' ||
+      name === 'secondaryOk'
+    ) {
+      return notActedOut(ev, `rs.${name}()`);
+    }
+    throw noReplication(name === 'initiate');
+  }
+  if (name === 'status' || name === 'conf' || name === 'config') throw notYetInitialized();
+  return notActedOut(ev, `rs.${name}()`);
+}
+
+function callMongo(ev: Ev, name: string, args: Value[]): Value {
+  switch (name) {
+    case 'getURI':
+      return ev.sess.uri;
+    case 'getDBNames': {
+      const server = reach(ev);
+      if (replicationOn(server)) throw notPrimaryOrSecondary();
+      return arr(DATABASES.map(([n]) => n));
+    }
+    case 'getDB':
+      if (typeof args[0] !== 'string') throw missingArg('Mongo.getDB');
+      return { t: 'api', kind: 'db', db: args[0] };
+    case 'use':
+      if (typeof args[0] !== 'string') throw missingArg('Mongo.use');
+      return useDb(ev, args[0]);
+    default:
+      return notActedOut(ev, `db.getMongo().${name}()`);
+  }
+}
+
+function truthy(v: Value): boolean {
+  if (v === null || v === false || v === 0 || v === '') return false;
+  if (
+    typeof v === 'object' &&
+    (v.t === 'undefined' || (v.t === 'number' && (v.v === 'NaN' || v.v === '-0')))
+  )
+    return false;
+  return true;
+}
+
+function toNumber(v: Value): number {
+  const n = asNumber(v);
+  if (n !== null) return n;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  if (v === null) return 0;
+  if (typeof v === 'string') return v.trim() === '' ? 0 : Number(v);
+  return NaN;
+}
+
+function toText(ev: Ev, v: Value): string {
+  if (typeof v === 'string') return v;
+  if (isUndef(v)) return 'undefined';
+  if (isObj(v)) return '[object Object]';
+  if (isArr(v))
+    return v.items.map((i) => (i === null || isUndef(i) ? '' : toText(ev, i))).join(',');
+  return formatResult(ev, v);
+}
+
+function unary(op: string, v: Value): Value {
+  switch (op) {
+    case '!':
+      return !truthy(v);
+    case '-':
+      return num(-toNumber(v));
+    case '+':
+      return num(toNumber(v));
+    default:
+      return num(~toNumber(v));
+  }
+}
+
+function equal(a: Value, b: Value): boolean {
+  const x = asNumber(a);
+  const y = asNumber(b);
+  if (x !== null && y !== null) return x === y;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a === b;
+  if (isUndef(a) && isUndef(b)) return true;
+  return a === b;
+}
+
+function binary(ev: Ev, op: string, ln: Node, rn: Node): Value {
+  if (op === '&&' || op === '||' || op === '??') {
+    const l = evaluate(ev, ln);
+    if (op === '&&') return truthy(l) ? evaluate(ev, rn) : l;
+    if (op === '||') return truthy(l) ? l : evaluate(ev, rn);
+    return l === null || isUndef(l) ? evaluate(ev, rn) : l;
+  }
+  const l = evaluate(ev, ln);
+  const r = evaluate(ev, rn);
+  switch (op) {
+    case '+':
+      if (
+        typeof l === 'string' ||
+        typeof r === 'string' ||
+        isObj(l) ||
+        isArr(l) ||
+        isObj(r) ||
+        isArr(r)
+      ) {
+        return toText(ev, l) + toText(ev, r);
+      }
+      return num(toNumber(l) + toNumber(r));
+    case '-':
+      return num(toNumber(l) - toNumber(r));
+    case '*':
+      return num(toNumber(l) * toNumber(r));
+    case '/':
+      return num(toNumber(l) / toNumber(r));
+    case '%':
+      return num(toNumber(l) % toNumber(r));
+    case '**':
+      return num(toNumber(l) ** toNumber(r));
+    case '===':
+    case '==':
+      return equal(l, r);
+    case '!==':
+    case '!=':
+      return !equal(l, r);
+    case '<':
+      return toNumber(l) < toNumber(r);
+    case '>':
+      return toNumber(l) > toNumber(r);
+    case '<=':
+      return toNumber(l) <= toNumber(r);
+    case '>=':
+      return toNumber(l) >= toNumber(r);
+    default:
+      return num(NaN);
+  }
+}
+
+function assign(ev: Ev, n: Extract<Node, { k: 'assign' }>): Value {
+  const current = (): Value =>
+    n.target.k === 'id' ? lookup(ev, n.target.name) : evaluate(ev, n.target);
+  let value = evaluate(ev, n.value);
+  if (n.op !== '=') {
+    const op = n.op.slice(0, -1);
+    const before = current();
+    value =
+      op === '+' && (typeof before === 'string' || typeof value === 'string')
+        ? toText(ev, before) + toText(ev, value)
+        : num(arith(op, toNumber(before), toNumber(value)));
+  }
+  if (n.target.k === 'id') {
+    if (['db', 'rs', 'print', 'version'].includes(n.target.name)) {
+      throw typeError('Assignment to constant variable.');
+    }
+    ev.sess.vars[n.target.name] = value;
+    return value;
+  }
+  const t = n.target as Extract<Node, { k: 'member' }>;
+  const o = evaluate(ev, t.obj);
+  const key = propName(ev, t.prop);
+  if (o === null || isUndef(o)) {
+    throw typeError(
+      `Cannot set properties of ${o === null ? 'null' : 'undefined'} (setting '${key}')`,
+    );
+  }
+  if (isObj(o)) setProp(o, key, value);
+  else if (isArr(o) && /^\d+$/.test(key)) {
+    const i = Number(key);
+    while (o.items.length < i) o.items.push(UNDEFINED);
+    o.items[i] = value;
+  }
+  return value;
+}
+
+function arith(op: string, a: number, b: number): number {
+  switch (op) {
+    case '-':
+      return a - b;
+    case '*':
+      return a * b;
+    case '/':
+      return a / b;
+    case '%':
+      return a % b;
+    default:
+      return a + b;
+  }
+}
+
+/** --eval: each script in turn, without the interactive deep inspect; the last result prints. */
+export function evalScripts(
+  s: Session,
+  client: Server,
+  sess: MongoshSession,
+  scripts: string[],
+  out: (text: string) => void,
+  err: (text: string) => void,
+): number {
+  let failed = false;
+  const ev: Ev = {
+    s,
+    pg: s.playground,
+    client,
+    sess,
+    interactive: false,
+    src: '',
+    write: (text, kind = 'out') => {
+      if (kind === 'err') {
+        failed = true;
+        err(text);
+      } else out(text);
+    },
+    info: (text) => s.screen.write(text + '\n', 'info'),
+    exit: null,
+  };
+  for (const [k, script] of scripts.entries()) {
+    const r = parseJs(script);
+    if (r.kind === 'error') {
+      const f = codeFrame(script, r.pos);
+      err(`SyntaxError: ${r.message} (${f.line}:${f.col})\n\n${f.text}\n\n`);
+      return 1;
+    }
+    if (r.kind !== 'ok') {
+      ev.info(
+        `(the lab reads mongosh commands without running them as JavaScript, so it skips that script)`,
+      );
+      return 1;
+    }
+    ev.src = r.src;
+    const v = runStatements(ev, r.stmts);
+    if (failed || v === null) return 1;
+    if (ev.exit !== null) return ev.exit;
+    if (k === scripts.length - 1 && v !== SKIP && !isUndef(v)) out(formatResult(ev, v) + '\n');
+  }
+  return 0;
+}

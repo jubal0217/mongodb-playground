@@ -1,0 +1,20 @@
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --quiet
+test> db.version()
+9.0.9
+test> db.version()
+Uncaught:
+MongoServerSelectionError: Socket 'connect' timed out after 30003ms (connectTime
+outMS: 30000)
+Caused by:
+MongoNetworkTimeoutError: Socket 'connect' timed out after 30003ms (connectTimeo
+utMS: 30000)
+test> db.version()
+Uncaught:
+MongoServerSelectionError: Socket 'connect' timed out after 30023ms (connectTime
+outMS: 30000)
+Caused by:
+MongoNetworkTimeoutError: Socket 'connect' timed out after 30023ms (connectTimeo
+utMS: 30000)
+test> db.version()
+9.0.9
+test> exit

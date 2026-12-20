@@ -12,6 +12,7 @@ import { su, sudo } from './sudo';
 import { git } from './git';
 import { journalctl } from './journalctl';
 import { make } from './make';
+import { mongosh } from './mongosh';
 import { getenforce, semodule, sestatus, setenforce } from './selinux';
 import { systemctl } from './systemctl';
 
@@ -29,6 +30,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['id', id],
   ['journalctl', journalctl],
   ['make', make],
+  ['mongosh', mongosh],
   ['printf', printf],
   ['rpm', rpm],
   ['semodule', semodule],
@@ -52,6 +54,7 @@ const FROM_PACKAGE: Record<string, string> = {
   'firewall-cmd': '/usr/bin/firewall-cmd',
   git: '/usr/bin/git',
   make: '/usr/bin/make',
+  mongosh: '/usr/bin/mongosh',
 };
 
 /** Installed with firewalld, but not acted out: one dim line instead of a false answer. */

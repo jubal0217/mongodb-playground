@@ -1,0 +1,75 @@
+#playground: one-server
+# Mistakes at the mongosh prompt: shell commands typed into mongosh, a function without its
+# parentheses, rs.status() on a standalone, smart quotes pasted from a document, a missing comma
+# in the members list (mongosh stops at line 5), and what the lab doesn't act out yet.
+[cloud-user@mongodb0 ~]$ mongosh
+-bash: mongosh: command not found
+#note: mongosh isn't installed on this RHEL 9 image. It comes with MongoDB's packages: mongodb-org pulls in mongodb-mongosh.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> sudo systemctl status mongod
+Uncaught:
+SyntaxError: Missing semicolon. (1:4)
+
+> 1 | sudo systemctl status mongod
+    |     ^
+  2 |
+
+#note: sudo is a shell command, and this is mongosh. Type exit to get back to bash, then run it there.
+test> rs.status
+(mongosh prints the function's own details here)
+#note: rs.status is a function. Add () to call it: rs.status()
+test> db.foo.find()
+(the lab doesn't keep data yet, so it doesn't act out db.foo.find())
+test> rs.status()
+MongoServerError[NoReplicationEnabled]: not running with --replSet
+#note: This mongod runs without replication. The replica set tutorial sets replication.replSetName in /etc/mongod.conf, then restarts mongod.
+test> foo
+ReferenceError: foo is not defined
+#note: mongosh doesn't know that name. Commands start with db. or rs., and strings need quotes.
+test> rs.initiate({_id: “rs0”})
+Uncaught:
+SyntaxError: Unexpected character '“'. (1:18)
+
+> 1 | rs.initiate({_id: “rs0”})
+    |                   ^
+  2 |
+
+test> rs.initiate( {
+|    _id : "rs0",
+|    members: [
+|       { _id: 0, host: "mongodb0.example.net:27017" }
+|       { _id: 1, host: "mongodb1.example.net:27017" }
+Uncaught:
+SyntaxError: Unexpected token, expected "," (5:6)
+
+  3 |    members: [
+  4 |       { _id: 0, host: "mongodb0.example.net:27017" }
+> 5 |       { _id: 1, host: "mongodb1.example.net:27017" }
+    |       ^
+  6 |
+
+test> cfg = { _id: "rs0", members: [] }
+{ _id: 'rs0', members: [] }
+test> cfg.members.length
+0
+test> for (let i = 0; i < 3; i++) print(i)
+(the lab reads mongosh commands without running them as JavaScript, so it skips for)
+test> db.stats()
+(the lab doesn't act out db.stats() yet)
+test> show users
+(the lab doesn't act out show users yet)
+test> disableTelemetry()
+Telemetry is now disabled.
+test> exit(2)
+[cloud-user@mongodb0 ~]$ echo $?
+2
+[cloud-user@mongodb0 ~]$ mongosh --username admin
+(the lab doesn't act out mongosh --username yet)
+#note: The lab servers run without access control for now, as the replica set tutorial does.

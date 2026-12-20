@@ -1,0 +1,35 @@
+> mongosh --help
+> echo $?
+> mongosh --nodb
+> db
+> rs.status()
+> exit
+> mongosh --eval 'db.version()'
+> mongosh --quiet --eval 'db.version()'
+> mongosh --quiet --eval 'rs.status()'
+> echo $?
+> mongosh --quiet --eval 'db.hello().isWritablePrimary'
+> mongosh --quiet --eval 'db.hello()'
+> mongosh --quiet --eval 'foo'
+> echo $?
+> mongosh --hots mongodb1
+> echo $?
+> mongosh --port 27018
+> echo $?
+> mongosh --port abc
+> echo $?
+> mongosh --host
+> echo $?
+> mongosh admin --quiet
+> exit
+> mongosh mongodb://localhost:27017/test --quiet
+> db.getMongo()
+> exit
+> mongosh --host localhost --quiet
+> db.getMongo()
+> exit
+> mongosh "mongodb://localhost/?replicaSet=rs0"
+> echo $?
+> mongosh --build-info | head -5
+> mongosh --quiet --eval 'db.getMongo()'
+> mongosh --quiet --eval 'x = 1' --eval 'x + 1'

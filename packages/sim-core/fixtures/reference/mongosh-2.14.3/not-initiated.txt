@@ -1,0 +1,60 @@
+[cloud-user@mongodb2 ~]$ mongosh
+Current Mongosh Log ID: 6b1ac2f05f494726ecf7926c
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverS
+electionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from inte
+ractive and agentic sessions only, and sent to MongoDB periodically (https://www
+.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-10T15:19:09.629+00:00: Access control is not enabled for the database
+. Read and write access to data and configuration is unrestricted
+   2026-12-10T15:19:09.629+00:00: Soft rlimits for open file descriptors too low
+   2026-12-10T15:19:09.629+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:19:09.629+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:19:09.629+00:00: We suggest setting the contents of sysfsFile t
+o 0.
+------
+
+test> db.hello()
+{
+  topologyVersion: { processId: ObjectId('6b1ac2edf79b46273425885c'), counter: L
+ong('0') },
+  isWritablePrimary: false,
+  secondary: false,
+  info: 'Does not have a valid replica set config',
+  isreplicaset: true,
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-10T15:19:14.237Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 4,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1
+}
+test> rs.status()
+MongoServerError[NotYetInitialized]: no replset config has been received
+test> rs.conf()
+MongoServerError[NotYetInitialized]: no replset config has been received
+test> db.getMongo()
+mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&a
+ppName=mongosh+2.14.3
+test> show dbs
+MongoServerError[NotPrimaryOrSecondary]: node is not in primary or recovering st
+ate
+test> exit
+[cloud-user@mongodb2 ~]$ mongosh --quiet --eval 'rs.status()'
+MongoServerError: no replset config has been received

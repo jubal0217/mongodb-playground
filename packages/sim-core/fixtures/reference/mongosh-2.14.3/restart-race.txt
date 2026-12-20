@@ -1,0 +1,8 @@
+test> db.version()
+Uncaught:
+MongoServerSelectionError: interrupted at shutdown
+Caused by:
+MongoServerError[InterruptedAtShutdown]: interrupted at shutdown
+test> db.version()
+9.0.9
+test> exit

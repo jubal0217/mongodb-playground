@@ -1,0 +1,332 @@
+import { HELP, ensureDir, evalScripts, greeting } from '../mongosh/repl';
+import type { MongoshSession } from '../mongosh/repl';
+import {
+  accept,
+  dial,
+  MONGOSH_VERSION,
+  objectIdHex,
+  resolveTarget,
+  ShellError,
+  startError,
+} from '../mongosh/server';
+import type { Target } from '../mongosh/server';
+import { formatError } from '../mongosh/repl';
+import type { Server } from '../playground';
+import type { Call } from '../shell/run';
+import { now } from '../time';
+
+/**
+ * mongosh 2.14.3: its options, the connection string it builds (arg-parser's uri-generator.ts),
+ * the first connection through the lab's network, the greeting, then the interactive session or
+ * --eval. Recorded in fixtures/reference/mongosh-2.14.3.
+ */
+
+/** Options mongosh knows, from its --help text; the lab acts out only some of them. */
+const KNOWN = new Set([...HELP.usage.matchAll(/(?:^|\s)(--[\w-]+|-\w)\b/gm)].map((m) => m[1]!));
+const WITH_ARG = new Set(
+  [...HELP.usage.matchAll(/(--[\w-]+|-\w)(?:, (--[\w-]+))? \[arg\]/g)].flatMap((m) =>
+    m[2] ? [m[1]!, m[2]] : [m[1]!],
+  ),
+);
+
+interface Args {
+  help: boolean;
+  version: boolean;
+  quiet: boolean;
+  nodb: boolean;
+  shell: boolean;
+  eval: string[];
+  host?: string;
+  port?: string;
+  spec?: string;
+  /** Options the lab doesn't act out, by name. */
+  other: string[];
+  unknown?: string;
+}
+
+function parseArgs(argv: string[]): Args {
+  const a: Args = {
+    help: false,
+    version: false,
+    quiet: false,
+    nodb: false,
+    shell: false,
+    eval: [],
+    other: [],
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const word = argv[i]!;
+    if (!word.startsWith('-') || word === '-') {
+      if (a.spec === undefined) a.spec = word;
+      else a.other.push(word);
+      continue;
+    }
+    const eq = word.indexOf('=');
+    const name = eq > 0 ? word.slice(0, eq) : word;
+    let value: string | undefined = eq > 0 ? word.slice(eq + 1) : undefined;
+    if (!KNOWN.has(name)) {
+      a.unknown ??= name;
+      continue;
+    }
+    if (value === undefined && WITH_ARG.has(name)) {
+      const next = argv[i + 1];
+      if (next !== undefined && !next.startsWith('-')) {
+        value = next;
+        i++;
+      }
+    }
+    switch (name) {
+      case '-h':
+      case '--help':
+        a.help = true;
+        break;
+      case '--version':
+        a.version = true;
+        break;
+      case '--quiet':
+        a.quiet = true;
+        break;
+      case '--nodb':
+        a.nodb = true;
+        break;
+      case '--shell':
+        a.shell = true;
+        break;
+      case '--norc':
+      case '--deep-inspect':
+      case '--retryWrites':
+        break;
+      case '--eval':
+        if (value !== undefined) a.eval.push(value);
+        break;
+      case '--host':
+        a.host = value;
+        break;
+      case '--port':
+        a.port = value;
+        break;
+      default:
+        a.other.push(name);
+    }
+  }
+  return a;
+}
+
+/** The connection string, as arg-parser's generateUri() builds it. */
+function connectionString(
+  a: Args,
+): { uri: string; host: string; port: string; db: string } | ShellError {
+  let host = '127.0.0.1';
+  let port = '27017';
+  let db = '';
+  let query = '';
+  let direct = true;
+  if (a.host) {
+    if (/[^a-zA-Z0-9.:[\]_-]/.test(a.host)) {
+      const bad = /[^a-zA-Z0-9.:[\]_-]/.exec(a.host)![0];
+      return new ShellError(
+        'MongoshInvalidInputError',
+        `[COMMON-10001] The --host argument contains an invalid character: ${bad}`,
+      );
+    }
+    [host, port] = a.host.includes(':')
+      ? [a.host.split(':')[0]!, a.host.split(':')[1]!]
+      : [a.host, port];
+  }
+  if (a.port) port = a.port;
+  const spec = a.spec;
+  if (spec?.startsWith('mongodb://')) {
+    if (a.host || a.port) {
+      return new ShellError(
+        'MongoshInvalidInputError',
+        '[COMMON-10001] If a full URI is provided, you cannot also specify --host or --port',
+      );
+    }
+    const m = /^mongodb:\/\/([^/?]+)\/?([^?]*)(?:\?(.*))?$/.exec(spec);
+    if (!m)
+      return new ShellError(
+        'MongoParseError',
+        'Invalid scheme, expected connection string to start with "mongodb://" or "mongodb+srv://"',
+      );
+    const hostPort = m[1]!;
+    [host, port] = hostPort.includes(':')
+      ? [hostPort.split(':')[0]!, hostPort.split(':')[1]!]
+      : [hostPort, ''];
+    db = m[2] ?? '';
+    query = m[3] ?? '';
+    const names = query.split('&').map((q) => q.split('=')[0]);
+    direct = !['replicaSet', 'directConnection', 'loadBalanced'].some((n) => names.includes(n));
+    const uri = `mongodb://${hostPort}/${db}`;
+    const extra: string[] = query ? [query] : [];
+    if (direct) extra.push('directConnection=true');
+    return { uri: withParams(uri, extra, host), host, port: port || '27017', db };
+  } else if (spec !== undefined) {
+    const m = /^([A-Za-z0-9][A-Za-z0-9._-]+)(?::(\d+))?(?:\/(\S*))?$/.exec(spec);
+    if (!m) {
+      if (/[/\\. "$]/.test(spec)) {
+        return new ShellError('MongoshInvalidInputError', `[COMMON-10001] Invalid URI: ${spec}`);
+      }
+      db = spec;
+    } else if (!m[2] && !m[3] && !m[1]!.includes('.')) db = m[1]!;
+    else {
+      host = m[1]!;
+      if (m[2]) port = m[2];
+      db = m[3] ?? '';
+    }
+  }
+  const uri = `mongodb://${host}:${port}/${encodeURIComponent(db)}`;
+  return { uri: withParams(uri, ['directConnection=true'], host), host, port, db };
+}
+
+/** mongosh adds a 2-second server selection timeout for localhost, then its appName. */
+function withParams(uri: string, params: string[], host: string): string {
+  const all = [...params];
+  if (
+    (host === 'localhost' || host === '127.0.0.1') &&
+    !all.some((p) => p.includes('serverSelectionTimeoutMS'))
+  ) {
+    all.push('serverSelectionTimeoutMS=2000');
+  }
+  all.push(`appName=mongosh+${MONGOSH_VERSION}`);
+  return `${uri}?${all.join('&')}`;
+}
+
+export function mongosh(c: Call): number {
+  const a = parseArgs(c.argv.slice(1));
+  if (a.unknown) {
+    c.err(
+      `MongoshUnimplementedError: [COMMON-10001]   Error parsing command line: unrecognized option: ${a.unknown}\n        ${HELP.usage}`,
+    );
+    return 1;
+  }
+  if (a.help) {
+    c.out(HELP.usage);
+    return 0;
+  }
+  if (a.version) {
+    c.out(`${MONGOSH_VERSION}\n`);
+    return 0;
+  }
+  if (a.other.length) {
+    const what = a.other[0]!;
+    c.info(
+      what.startsWith('-')
+        ? `(the lab doesn't act out mongosh ${what} yet)`
+        : `(the lab doesn't run script files: mongosh ${what})`,
+    );
+    if (/^(-u|-p|--username|--password|--authentication)/.test(what)) {
+      c.note(
+        'The lab servers run without access control for now, as the replica set tutorial does.',
+        'info',
+      );
+    }
+    return 1;
+  }
+  const pg = c.s.playground;
+  const client = c.s.host as Server;
+  const user = c.user;
+  const home = user === 'root' ? '/root' : `/home/${user}`;
+  const interactive = a.eval.length === 0 || a.shell;
+  const banner = interactive && !a.quiet;
+  ensureDir(client, { home, user });
+
+  const logId = objectIdHex(pg, now(pg));
+  if (banner) c.out(`Current Mongosh Log ID:\t${logId}\n`);
+
+  const sess: MongoshSession = {
+    user,
+    home,
+    uri: '',
+    target: null,
+    db: 'test',
+    pid: null,
+    conn: 0,
+    vars: {},
+    pending: null,
+    history: [],
+  };
+  let server: Server | null = null;
+  if (!a.nodb) {
+    const cs = connectionString(a);
+    if (cs instanceof ShellError) {
+      c.err(formatError(cs, false) + '\n');
+      return 1;
+    }
+    sess.uri = cs.uri;
+    sess.db = cs.db || 'test';
+    if (banner) c.out(`Connecting to:\t\t${cs.uri}\n`);
+    if (!/^\d+$/.test(cs.port) || Number(cs.port) > 65535) {
+      c.err(`MongoRuntimeError: Unable to parse ${cs.host}:${cs.port} with URL\n`);
+      return 1;
+    }
+    const selectMs = cs.uri.includes('serverSelectionTimeoutMS=2000') ? 2000 : 30000;
+    const t = resolveTarget(pg, client, cs.host, Number(cs.port), selectMs);
+    if (t instanceof ShellError) {
+      c.err(formatError(t, false) + '\n');
+      c.note(
+        `${cs.host} isn't in this server's /etc/hosts, and the lab has no DNS for it.`,
+        'info',
+      );
+      return 1;
+    }
+    const d = dial(pg, client, t);
+    if (d.outcome !== 'ok' || !d.server?.mongod) {
+      const { error, wait } = startError(t, d.outcome === 'ok' ? 'refused' : d.outcome);
+      pg.clock += wait;
+      c.err(formatError(error, false) + '\n');
+      connectNote(c, t, d.server, d.outcome);
+      return 1;
+    }
+    if (cs.uri.includes('replicaSet=')) {
+      // A standalone, or a member of no set by that name: server selection never finds one.
+      pg.clock += selectMs / 1000;
+      c.err(`MongoServerSelectionError: Server selection timed out after ${selectMs} ms\n`);
+      return 1;
+    }
+    server = d.server;
+    accept(server);
+    sess.conn = accept(server);
+    sess.pid = server.mongod!.pid;
+    sess.target = t;
+  }
+
+  if (!interactive) {
+    return evalScripts(c.s, client, sess, a.eval, c.out, c.err);
+  }
+  if (a.eval.length) {
+    const status = evalScripts(c.s, client, sess, a.eval, c.out, c.err);
+    if (status !== 0) return status;
+  }
+  if (!a.quiet) c.out(greeting(client, sess, server));
+  c.ctl.mongosh = sess;
+  return 0;
+}
+
+function connectNote(c: Call, t: Target, server: Server | null, outcome: string): void {
+  const where = server ? server.name : t.host;
+  if (outcome === 'refused') {
+    if (!server?.mongod) {
+      c.note(
+        `Nothing is listening on ${t.ip}:${t.port}: mongod isn't running on ${where}. sudo systemctl start mongod starts it.`,
+        'info',
+      );
+    } else {
+      c.note(
+        `mongod on ${where} listens only on ${server.mongod.listen.join(', ')}. Its bindIp in /etc/mongod.conf decides that; restart mongod after changing it.`,
+        'info',
+      );
+    }
+  } else if (outcome === 'no-route' && server) {
+    c.note(
+      `${where}'s firewall rejected the connection: port ${t.port} isn't open for this server's address there. mongosh kept trying until server selection gave up after 30 seconds.`,
+      'info',
+    );
+  } else if (outcome === 'no-route') {
+    c.note(`No server in this lab has the address ${t.ip}.`, 'info');
+  } else if (outcome === 'timeout') {
+    c.note(
+      `Something on ${where} dropped the connection without an answer, so mongosh waited the full 30 seconds. A DROP rule or panic mode in firewalld does that.`,
+      'info',
+    );
+  }
+}

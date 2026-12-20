@@ -1,0 +1,192 @@
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.status
+[Function: status] AsyncFunction {
+  apiVersions: [ 0, 0 ],
+  returnsPromise: true,
+  serverVersions: [ '0.0.0', '999.999.999' ],
+  topologies: [ 'ReplSet', 'Standalone', 'Sharded', 'LoadBalanced' ],
+  returnType: { type: 'unknown', attributes: {} },
+  deprecated: false,
+  platforms: [ 'Compass', 'Browser', 'CLI' ],
+  isDirectShellCommand: false,
+  acceptsRawInput: false,
+  shellCommandCompleter: undefined,
+  newShellCommandCompleter: undefined,
+  help: [Function (anonymous)] Help
+}
+test> db.getMongo
+[Function: getMongo] {
+  returnType: 'Mongo',
+  serverVersions: [ '0.0.0', '999.999.999' ],
+  apiVersions: [ 0, Infinity ],
+  topologies: [ 'ReplSet', 'Standalone', 'Sharded', 'LoadBalanced' ],
+  returnsPromise: false,
+  deprecated: false,
+  platforms: [ 'Compass', 'Browser', 'CLI' ],
+  isDirectShellCommand: false,
+  acceptsRawInput: false,
+  shellCommandCompleter: undefined,
+  newShellCommandCompleter: undefined,
+  help: [Function (anonymous)] Help
+}
+test> rs.foo()
+TypeError: rs.foo is not a function
+test> db.getMongo().foo
+
+test> db.hello().me
+
+test> sudo systemctl status mongod
+Uncaught:
+SyntaxError: Missing semicolon. (1:4)
+
+> 1 | sudo systemctl status mongod
+    |     ^
+  2 |
+
+test> mongosh --host mongodb1.example.net
+Uncaught:
+SyntaxError: Missing semicolon. (1:10)
+
+> 1 | mongosh --host mongodb1.example.net
+    |           ^
+  2 |
+
+test> show foo
+MongoshInvalidInputError: [COMMON-10001] 'foo' is not a valid argument for "show
+".
+test> show
+MongoshInvalidInputError: [COMMON-10001] 'undefined' is not a valid argument for
+ "show".
+test> use
+MongoshInvalidInputError: [COMMON-10001] Missing required argument at position 0
+ (Mongo.use)
+test> db.getName()
+test
+test> db.adminCommand('ping')
+{ ok: 1 }
+test> db.runCommand('ping')
+{ ok: 1 }
+test> db.runCommand({ hello: 1 })
+{
+  isWritablePrimary: true,
+  topologyVersion: { processId: ObjectId('6b1ac0872af9a991eeee92bc'), counter: L
+ong('0') },
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-10T15:18:21.865Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 80,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1
+}
+test> db.adminCommand({ getCmdLineOpts: 1 })
+{
+  argv: [ '/usr/bin/mongod', '-f', '/etc/mongod.conf' ],
+  parsed: {
+    config: '/etc/mongod.conf',
+    net: { bindIp: '127.0.0.1', port: 27017 },
+    processManagement: { timeZoneInfo: '/usr/share/zoneinfo' },
+    storage: { dbPath: '/var/lib/mongo' },
+    systemLog: {
+      destination: 'file',
+      logAppend: true,
+      path: '/var/log/mongodb/mongod.log'
+    }
+  },
+  ok: 1
+}
+test> db.serverCmdLineOpts()
+{
+  argv: [ '/usr/bin/mongod', '-f', '/etc/mongod.conf' ],
+  parsed: {
+    config: '/etc/mongod.conf',
+    net: { bindIp: '127.0.0.1', port: 27017 },
+    processManagement: { timeZoneInfo: '/usr/share/zoneinfo' },
+    storage: { dbPath: '/var/lib/mongo' },
+    systemLog: {
+      destination: 'file',
+      logAppend: true,
+      path: '/var/log/mongodb/mongod.log'
+    }
+  },
+  ok: 1
+}
+test> db.isMaster()
+{
+  ismaster: true,
+  topologyVersion: { processId: ObjectId('6b1ac0872af9a991eeee92bc'), counter: L
+ong('0') },
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-10T15:18:26.597Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 80,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1,
+  isWritablePrimary: true
+}
+test> rs.isMaster()
+{
+  ismaster: true,
+  topologyVersion: { processId: ObjectId('6b1ac0872af9a991eeee92bc'), counter: L
+ong('0') },
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-10T15:18:28.172Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 80,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1,
+  isWritablePrimary: true
+}
+test> print('hi')
+hi
+
+test> printjson({ a: 1 })
+{
+  a: 1
+}
+
+test> print({ a: 1 }, 'two', 3)
+{ a: 1 } two 3
+
+test> sleep(100)
+
+test> db.getSiblingDB('admin')
+admin
+test> db.getSiblingDB('admin').getName()
+admin
+test> db.getMongo().getDBNames()
+[ 'admin', 'config', 'local' ]
+test> rs.status().ok
+MongoServerError[NoReplicationEnabled]: not running with --replSet
+test> var y = 5
+
+test> y
+5
+test> let z = 6
+
+test> const w = 7
+
+test> w = 8
+8
+test> undefinedThing.x
+ReferenceError: undefinedThing is not defined
+test> rs.initiate({ _id: 'rs0', members: [ { _id: 0, host: 'mongodb0.example.net
+:27017' } ] }
+|
+| )
+MongoServerError[NoReplicationEnabled]: This node was not started with replicati
+on enabled.
+test> exit()
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> quit

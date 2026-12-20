@@ -1,0 +1,8 @@
+# continues reconnect-reject, on the same session
+! mongodb1: systemctl restart mongod
+! mongodb1: firewall-cmd -q --direct --add-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+# sleep 2
+> db.version()
+! mongodb1: firewall-cmd -q --direct --remove-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP
+> db.version()
+> exit

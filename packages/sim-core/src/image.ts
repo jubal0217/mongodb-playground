@@ -233,6 +233,7 @@ export const NOT_INSTALLED: Record<string, string> = {
   iostat: '',
   sar: '',
   mongo: 'The legacy mongo shell was removed in MongoDB 6.0. Use mongosh.',
+  mongosh: "It comes with MongoDB's packages: mongodb-org pulls in mongodb-mongosh.",
 };
 
 /**

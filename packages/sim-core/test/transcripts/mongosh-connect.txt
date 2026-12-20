@@ -1,0 +1,73 @@
+#playground: one-server
+# mongosh before and after MongoDB's packages, then with mongod stopped and started: the
+# recorded greeting with the telemetry notice on the first run only, and the startup warnings
+# mongod logged for this server's THP settings. --eval prints just the result.
+[cloud-user@mongodb0 ~]$ mongosh
+-bash: mongosh: command not found
+#note: mongosh isn't installed on this RHEL 9 image. It comes with MongoDB's packages: mongodb-org pulls in mongodb-mongosh.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
+[cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID:	6b17c73fe8eb2af2f26165a8
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+#note: Nothing is listening on 127.0.0.1:27017: mongod isn't running on mongodb0. sudo systemctl start mongod starts it.
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID:	6b17c75451afe7c704e05dd6
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:01:01.072+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:01:01.072+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:01:01.072+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> db.getMongo()
+mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+test> db.version()
+9.0.9
+test> show dbs
+admin    8.00 KiB
+config  12.00 KiB
+local    8.00 KiB
+test> use admin
+switched to db admin
+admin> db.adminCommand({ ping: 1 })
+{ ok: 1 }
+admin> exit
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID:	6b17c785cd9202a7875acd1e
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:01:01.072+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:01:01.072+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:01:01.072+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> quit()
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'db.hello().isWritablePrimary'
+true
+[cloud-user@mongodb0 ~]$ mongosh --version
+2.14.3

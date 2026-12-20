@@ -1,0 +1,290 @@
+[cloud-user@mongodb0 ~]$ mongosh --version
+2.14.3
+[cloud-user@mongodb0 ~]$ echo $?
+0
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID: 6b1abf1c1ee8a8d1ba6c6186
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverS
+electionTimeoutMS=2000&appName=mongosh+2.14.3
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID: 6b1abf23a3b6e81e13f6192f
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverS
+electionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from inte
+ractive and agentic sessions only, and sent to MongoDB periodically (https://www
+.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-10T15:02:56.298+00:00: Access control is not enabled for the database
+. Read and write access to data and configuration is unrestricted
+   2026-12-10T15:02:56.298+00:00: Soft rlimits for open file descriptors too low
+   2026-12-10T15:02:56.298+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:02:56.298+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:02:56.298+00:00: We suggest setting the contents of sysfsFile t
+o 0.
+------
+
+test> db.getMongo()
+mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&a
+ppName=mongosh+2.14.3
+test> db.version()
+9.0.9
+test> db
+test
+test> show dbs
+admin    8.00 KiB
+config  12.00 KiB
+local    8.00 KiB
+test> use admin
+switched to db admin
+admin> db
+admin
+admin> use test
+switched to db test
+test> db.hello()
+{
+  isWritablePrimary: true,
+  topologyVersion: { processId: ObjectId('6b1abf20ae1f0da3ff99b9d3'), counter: L
+ong('0') },
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-10T15:03:12.641Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 2,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1
+}
+test> db.adminCommand({ ping: 1 })
+{ ok: 1 }
+test> db.runCommand({ping:1})
+{ ok: 1 }
+test> rs.status()
+MongoServerError[NoReplicationEnabled]: not running with --replSet
+test> rs.conf()
+MongoServerError[NoReplicationEnabled]: not running with --replSet
+test> rs.initiate()
+MongoServerError[NoReplicationEnabled]: This node was not started with replicati
+on enabled.
+test> rs.hello()
+{
+  isWritablePrimary: true,
+  topologyVersion: { processId: ObjectId('6b1abf20ae1f0da3ff99b9d3'), counter: L
+ong('0') },
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-10T15:03:22.141Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 2,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1
+}
+test> help
+
+  Shell Help:
+
+    log                                        'log.info(<msg>)': Write a custom
+ info/warn/error/fatal/debug message to the log file
+                                               'log.getPath()': Gets a path to t
+he current log file
+
+    use                                        Set current database
+    show                                       'show databases'/'show dbs': Prin
+t a list of all available databases
+                                               'show collections'/'show tables':
+ Print a list of all collections for current database
+                                               'show profile': Prints system.pro
+file information
+                                               'show users': Print a list of all
+ users for current database
+                                               'show roles': Print a list of all
+ roles for current database
+                                               'show log <name>': Display log fo
+r current connection, if name is not set uses 'global'
+                                               'show logs': Print all logger nam
+es.
+    exit                                       Quit the MongoDB shell with exit/
+exit()/.exit
+    quit                                       Quit the MongoDB shell with quit/
+quit()
+    Mongo                                      Create a new connection and retur
+n the Mongo object. Usage: new Mongo(URI, options [optional])
+    connect                                    Create a new connection and retur
+n the Database object. Usage: connect(URI, username [optional], password [option
+al])
+    it                                         result of the last line evaluated
+; use to further iterate
+    version                                    Shell version
+    load                                       Loads and runs a JavaScript file
+into the current shell environment
+    enableTelemetry                            Enables collection of anonymous u
+sage data to improve the mongosh CLI
+    disableTelemetry                           Disables collection of anonymous
+usage data to improve the mongosh CLI
+    passwordPrompt                             Prompts the user for a password
+    sleep                                      Sleep for the specified number of
+ milliseconds
+    print                                      Prints the contents of an object
+to the output
+    printjson                                  Alias for print()
+    convertShardKeyToHashed                    Returns the hashed value for the
+input using the same hashing function as a hashed index.
+    cls                                        Clears the screen like console.cl
+ear()
+    isInteractive                              Returns whether the shell will en
+ter or has entered interactive mode
+
+  For more information on usage: https://mongodb.com/docs/manual/reference/metho
+d
+test> rs.help()
+
+  Replica Set Class:
+
+    initiate                                   Initiates the replica set.
+    config                                     Returns a document that contains
+the current replica set configuration.
+    conf                                       Calls replSetConfig
+    reconfig                                   Reconfigures an existing replica
+set, overwriting the existing replica set configuration.
+    reconfigForPSASet                          Reconfigures an existing replica
+set, overwriting the existing replica set configuration, if the reconfiguration
+is a transition from a Primary-Arbiter to a Primary-Secondary-Arbiter set.
+    status                                     Calls replSetGetStatus
+    isMaster                                   Calls isMaster
+    hello                                      Calls hello
+    printSecondaryReplicationInfo              Calls db.printSecondaryReplicatio
+nInfo
+    printSlaveReplicationInfo                  DEPRECATED. Use rs.printSecondary
+ReplicationInfo
+    printReplicationInfo                       Calls db.printReplicationInfo
+    add                                        Adds replica set member to replic
+a set.
+    addArb                                     Calls rs.add with arbiterOnly=tru
+e
+    remove                                     Removes a replica set member.
+    freeze                                     Prevents the current member from
+seeking election as primary for a period of time. Uses the replSetFreeze command
+    stepDown                                   Causes the current primary to bec
+ome a secondary which forces an election. If no stepDownSecs is provided, uses 6
+0 seconds. Uses the replSetStepDown command
+    syncFrom                                   Sets the member that this replica
+ set member will sync from, overriding the default sync target selection logic.
+    secondaryOk                                This method is deprecated. Use db
+.getMongo().setReadPref() instead
+
+  For more information on usage: https://mongodb.com/docs/manual/reference/metho
+d/js-replication/
+test> foo
+ReferenceError: foo is not defined
+test> db.foo()
+TypeError: db.foo is not a function
+test> db.getMongo(
+| )
+mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&a
+ppName=mongosh+2.14.3
+test> rs.initiate( {
+|    _id : "rs0",
+|    members: [
+|       { _id: 0, host: "mongodb0.example.net:27017" }
+|    ]
+| })
+MongoServerError[NoReplicationEnabled]: This node was not started with replicati
+on enabled.
+test> x = 1
+1
+test> x
+1
+test> cfg = { _id: "rs0", members: [] }
+{ _id: 'rs0', members: [] }
+test> cfg.members
+[]
+test> cfg._id = 'rs1'
+rs1
+test> cfg
+{ _id: 'rs1', members: [] }
+test> db.getMongo())
+Uncaught:
+SyntaxError: Missing semicolon. (1:13)
+
+> 1 | db.getMongo())
+    |              ^
+  2 |
+
+test> version()
+2.14.3
+test> show collections
+
+test> exit
+[cloud-user@mongodb0 ~]$ echo $?
+0
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID: 6b1abf602d44b3cb814456d5
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverS
+electionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-10T15:02:56.298+00:00: Access control is not enabled for the database
+. Read and write access to data and configuration is unrestricted
+   2026-12-10T15:02:56.298+00:00: Soft rlimits for open file descriptors too low
+   2026-12-10T15:02:56.298+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:02:56.298+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:02:56.298+00:00: We suggest setting the contents of sysfsFile t
+o 0.
+------
+
+test> quit()
+[cloud-user@mongodb0 ~]$ echo $?
+0
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> .exit
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID: 6b1abf69ef6d074879b1e239
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverS
+electionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-10T15:02:56.298+00:00: Access control is not enabled for the database
+. Read and write access to data and configuration is unrestricted
+   2026-12-10T15:02:56.298+00:00: Soft rlimits for open file descriptors too low
+   2026-12-10T15:02:56.298+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:02:56.298+00:00: For customers running the current memory alloc
+ator, we suggest changing the contents of the following sysfsFile
+   2026-12-10T15:02:56.298+00:00: We suggest setting the contents of sysfsFile t
+o 0.
+------
+
+test>
+[cloud-user@mongodb0 ~]$ echo $?
+0
