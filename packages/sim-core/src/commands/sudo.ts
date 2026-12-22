@@ -57,10 +57,13 @@ const SUDO_LONG: LongOpts = {
   role: ['r', 1], stdin: ['S', 0], shell: ['s', 0], type: ['t', 1], 'command-timeout': ['T', 1],
   'other-user': ['U', 1], user: ['u', 1], version: ['V', 0], validate: ['v', 0],
 };
-/** No password is ever asked, so these change nothing the lab shows. */
+/** Accepted and ignored: no password is ever asked, and the lab doesn't model -E, -H or -P. */
 const NO_OPS = new Set(['A', 'B', 'E', 'H', 'k', 'n', 'P', 'p', 'S']);
 
-/** PATH in the new shell, from sudo's secure_path, /etc/profile's pathmunge and ~/.bashrc. */
+/**
+ * PATH in the new shell, from sudo's secure_path or su's login PATH, /etc/profile's pathmunge
+ * and ~/.bashrc.
+ */
 function shellPath(u: User, login: boolean, su: boolean): string {
   const root = u.uid === 0;
   let path = '/sbin:/bin:/usr/sbin:/usr/bin';
@@ -148,7 +151,7 @@ export function sudo(c: Call, run: (c: Call, from: 'shell' | 'sudo') => number):
   }
 }
 
-/** util-linux su. As root it switches user at once; as anyone else it asks for a password. */
+/** util-linux's su. */
 export const su: Cmd = (c) => {
   const p = getopt(
     'su',
@@ -180,7 +183,8 @@ export const su: Cmd = (c) => {
     return 1;
   }
   if (c.user !== 'root') {
-    // pam_unix asks for the target's password. A cloud image locks root's, so it always fails.
+    // pam_unix asks for the target's password. No account on a cloud image has one (root's is
+    // locked), so it always fails.
     c.ctl.ask = { ask: { kind: 'password', user: name }, prompt: 'Password: ' };
     return 1;
   }

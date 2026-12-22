@@ -32,9 +32,6 @@ function leaseLeft(c: Call): number {
   return 86400 - (t % 86400);
 }
 
-// ---------------------------------------------------------------------------------------------
-// ip
-
 export const ip: Cmd = (c) => {
   const args = c.argv.slice(1);
   let family: 4 | 6 | null = null;
@@ -172,9 +169,6 @@ export const ip: Cmd = (c) => {
   return 0;
 };
 
-// ---------------------------------------------------------------------------------------------
-// ss
-
 interface Sock {
   proto: 'tcp' | 'udp';
   state: string;
@@ -187,7 +181,6 @@ interface Sock {
   proc: string;
 }
 
-/** The sockets on a server: sshd, chronyd, mongod where bindIp says, the learner's session. */
 function sockets(c: Call): Sock[] {
   const sv = server(c);
   const pg = c.s.playground;
@@ -378,9 +371,6 @@ export const ss: Cmd = (c) => {
   return 0;
 };
 
-// ---------------------------------------------------------------------------------------------
-// getent
-
 export const getent: Cmd = (c) => {
   const args = c.argv.slice(1).filter((a) => !a.startsWith('-'));
   const db = args[0];
@@ -452,9 +442,6 @@ function resolve(sv: Server, name: string): { ip: string; names: string[] }[] {
   return [];
 }
 
-// ---------------------------------------------------------------------------------------------
-// ping
-
 /** A round trip in ms: a little slower for the first (ARP), loopback fastest. Illustrative. */
 function rtt(sv: Server, seq: number, local: boolean, t: number): number {
   const jitter = parseInt(hexId(`${sv.name}:${t}:${seq}`, 4), 16) / 65536;
@@ -462,7 +449,7 @@ function rtt(sv: Server, seq: number, local: boolean, t: number): number {
   return (seq === 1 ? 0.55 : 0.22) + jitter * 0.25;
 }
 
-/** iputils' time format: three significant digits. */
+/** iputils' time format: three significant digits from 1 ms up, three decimals below. */
 const ms = (v: number) =>
   v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3);
 

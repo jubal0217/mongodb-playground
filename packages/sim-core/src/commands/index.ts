@@ -119,7 +119,6 @@ const FROM_PACKAGE_ONLY: Record<string, string> = {
   nft: '/usr/sbin/nft',
 };
 
-/** Finds and runs `argv[0]`: a builtin, then a program, then the real error for a missing one. */
 export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
   const name = c.argv[0]!;
   const builtin = from === 'shell' ? BUILTINS.get(name) : undefined;

@@ -12,7 +12,7 @@ export interface Line {
   kind: LineKind;
 }
 
-/** A note shown beside the terminal, outside it: what went wrong and what the docs do. */
+/** A note shown outside the terminal: a mistake the learner made, or a tip (`info`). */
 export interface Note {
   text: string;
   kind: 'mistake' | 'info';
@@ -42,11 +42,11 @@ export interface Session {
   screen: Screen;
   notes: Note[];
   cleared: boolean;
-  /** How deep in `$(...)` we are. */
+  /** How deep in `$(...)`, `ssh host cmd` and ExecStart= scripts; `$(...)` stops at MAX_DEPTH. */
   depth: number;
   /** Running a command string handed to `bash -c`, as ssh does for `ssh host cmd`. */
   inline?: boolean;
-  /** The pipeline running now: each stage's words as typed, and which stage this is (for ps). */
+  /** For ps, pgrep and top: each stage's words (literal parts only) and which stage runs now. */
   pipe?: { stages: string[][]; index: number };
 }
 
@@ -62,8 +62,9 @@ export interface Io {
 export { COLUMNS } from '../term';
 
 /**
- * Set by `exit`, or by a command that starts a new interactive shell (`sudo -i`). Only the top
- * level acts on them; in a pipe stage or `$(...)` they just stop the rest.
+ * What a command asks of the top level: to exit, or to hand the terminal to a new shell, ssh,
+ * mongosh or a question. A pipe stage or `$(...)` gets a fresh one, so `exit` there ends only that
+ * stage or substitution.
  */
 export interface Ctl {
   exit: boolean;
@@ -73,11 +74,13 @@ export interface Ctl {
   login?: number;
   /** A question to put to the learner (ssh's host key check, a password). */
   ask?: { ask: Ask; prompt: string };
-  /** mongosh started: the learner types into it next. */
   mongosh?: MongoshSession;
 }
 
-/** Something that ends the line typed: the rest waits, as when a real program takes the terminal. */
+/**
+ * Something that ends the line typed: the commands after it on the line don't run. In bash that is
+ * so for `exit` only; after a new shell, ssh, mongosh or a question ends, bash runs them.
+ */
 const halted = (ctl: Ctl): boolean =>
   ctl.exit ||
   ctl.enter !== undefined ||
@@ -85,14 +88,12 @@ const halted = (ctl: Ctl): boolean =>
   ctl.ask !== undefined ||
   ctl.mongosh !== undefined;
 
-/** What a command gets to work with. */
 export interface Call {
   s: Session;
   argv: string[];
   stdin: string;
   /** Who the command runs as: the shell's user, or another one under sudo. */
   user: string;
-  /** Standard output is the terminal. */
   tty: boolean;
   ctl: Ctl;
   out: Sink;
@@ -105,7 +106,10 @@ export type Cmd = (c: Call) => number;
 
 const MAX_DEPTH = 8;
 
-/** The shell's `$0`, which starts its error messages: `-bash` for a login shell, else `bash`. */
+/**
+ * What starts the shell's error messages: `$0` (`-bash` for a login shell, else `bash`), or
+ * `bash: line 1` for a `bash -c` string.
+ */
 export const bash = (s: Session): string => (s.inline ? 'bash: line 1' : argv0(s));
 const argv0 = (s: Session): string => (s.host.shell.login && !s.inline ? '-bash' : 'bash');
 
@@ -135,7 +139,7 @@ function runPipeline(s: Session, cmds: Pipeline, io: Io, ctl: Ctl): number {
   s.pipe = { stages, index: 0 };
   if (cmds.length === 1) status = runCommand(s, cmds[0]!, io, ctl);
   else {
-    // Each stage runs in a subshell: `cd` or `exit` in one doesn't reach the login shell.
+    // Each stage runs in a subshell: `cd` or `exit` in one doesn't reach the outer shell.
     let stdin = io.stdin;
     status = 0;
     cmds.forEach((cmd, k) => {
@@ -241,7 +245,6 @@ export function makeCall(s: Session, argv: string[], io: Io, ctl: Ctl): Call {
   };
 }
 
-/** The classic trap: `sudo echo x > /etc/file` runs echo as root, but the redirect is the shell's. */
 function redirectNote(s: Session, argv: string[], target: string, append: boolean): void {
   const user = s.host.shell.user;
   const fix = `pipe into sudo tee instead: ... | sudo tee ${append ? '-a ' : ''}${target}`;
@@ -305,7 +308,7 @@ function partValue(s: Session, p: Word[number], io: Io): string {
 
 /**
  * Expands a word into fields: unquoted `$x` and `$(...)` split on whitespace, quotes keep empty
- * strings. A field with an unquoted `*`, `?` or `[` becomes the paths it matches, if any.
+ * strings. A field with `*`, `?` or `[` typed outside quotes becomes the paths it matches, if any.
  */
 function expandFields(s: Session, word: Word, io: Io): string[] {
   const fields: [string, string | null][] = [];

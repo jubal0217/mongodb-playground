@@ -16,14 +16,16 @@ const lines = (text: string): string[] => {
   return l;
 };
 
-/** Reads `name` ('-' is standard input) as `c.user`, or returns the error. */
 function input(c: Call, name: string): { text: string } | { error: string } {
   if (name === '-') return { text: c.stdin };
   const r = readFile(c.s.host, resolvePath(c.s.host, name), c.user);
   return 'error' in r ? { error: r.error } : { text: r.content };
 }
 
-/** coreutils' line counts: `-n 5`, `-n -5` (all but the last 5), `-n +5` (from line 5). */
+/**
+ * A `-n` or `-c` count: `5`, `-5` or `+5`. head reads `-5` as all but the last 5, and tail
+ * reads `+5` as starting from the 5th.
+ */
 function count(c: Call, prog: string, v: string, what: 'lines' | 'bytes'): number | null {
   if (!/^[+-]?\d+$/.test(v)) {
     c.err(`${prog}: invalid number of ${what}: ${quote(v)}\n`);
@@ -37,9 +39,6 @@ const legacyCount = (argv: string[]) =>
   argv.map((a, k) =>
     k > 0 && /^-\d+$/.test(a) && !/^-[nc]$/.test(argv[k - 1]!) ? `-n${a.slice(1)}` : a,
   );
-
-// ---------------------------------------------------------------------------------------------
-// head, tail
 
 export const head: Cmd = (c) => headTail({ ...c, argv: legacyCount(c.argv) }, 'head');
 export const tail: Cmd = (c) => headTail({ ...c, argv: legacyCount(c.argv) }, 'tail');
@@ -110,9 +109,6 @@ function headTail(c: Call, prog: 'head' | 'tail'): number {
   return status;
 }
 
-// ---------------------------------------------------------------------------------------------
-// wc
-
 export const wc: Cmd = (c) => {
   const o = opts(c, 'wc', 'clwmL', {
     bytes: ['c', 0],
@@ -166,9 +162,6 @@ export const wc: Cmd = (c) => {
   }
   return status;
 };
-
-// ---------------------------------------------------------------------------------------------
-// sort
 
 export const sort: Cmd = (c) => {
   const o = opts(c, 'sort', 'bfnrRuVt:k:o:hs', {
@@ -241,9 +234,6 @@ export const sort: Cmd = (c) => {
   c.out(text);
   return 0;
 };
-
-// ---------------------------------------------------------------------------------------------
-// grep
 
 export const grep: Cmd = (c) => {
   const o = opts(
@@ -411,16 +401,13 @@ function walkFiles(c: Call, arg: string, implicit = false): string[] {
     .flatMap((n) => walkFiles(c, `${base}${n}`));
 }
 
-// ---------------------------------------------------------------------------------------------
-// sed
-
 type Addr = { n: number } | { last: true } | { re: RegExp } | { plus: number };
 interface SedCmd {
   a1?: Addr;
   a2?: Addr;
   not: boolean;
   op: string;
-  /** s: pattern, replacement, flags; y: from, to; a/i/c: text; q: exit status. */
+  /** s: pattern, replacement, flags; y: from, to; a/i/c: text; q: exit status (in `end`). */
   re?: RegExp;
   repl?: string;
   global?: boolean;
@@ -430,7 +417,7 @@ interface SedCmd {
   from?: string;
   to?: string;
   block?: SedCmd[];
-  /** For ranges: whether the range is open, per command. */
+  /** For ranges, per command: whether the range is open, and where an `addr,+N` one ends. */
   active?: boolean;
   end?: number;
 }

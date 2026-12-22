@@ -24,8 +24,9 @@ import { localeTime, timedelta } from '../time';
 
 /**
  * dnf 4.14 as on RHEL 9.8; yum is the same program. Sources: dnf 4.14.0, libdnf 0.69.0 and
- * librepo 1.19.0, checked against the copies in the UBI 9.8 image. Download speeds and times are
- * illustrative; sizes, versions and messages are real.
+ * librepo 1.19.0, checked against the copies in the UBI 9.8 image. Download speeds and times, and
+ * the size of RHEL's own metadata, are illustrative; MongoDB's sizes, versions and messages are
+ * real.
  */
 
 type DnfAsk = Extract<Ask, { kind: 'dnf' }>;
@@ -40,7 +41,7 @@ const SUPERUSER =
 /** dnf's default metadata_expire is 48 hours; subscription-manager sets 24 for Red Hat's repos. */
 const EXPIRE = { rhel: 86400, other: 172800 };
 const KEY_URL = 'https://pgp.mongodb.com/server-9.asc';
-/** The address CloudFront answered from when the research was done. Illustrative. */
+/** An address CloudFront answered from. Illustrative. */
 const MONGODB_IP = '18.161.97.21';
 
 const server = (c: Call): Server => c.s.host as Server;
@@ -117,10 +118,7 @@ function repolist(c: Call, o: Opts): number {
   return 0;
 }
 
-/**
- * Loads each enabled repository's metadata, downloading what's missing or expired, as dnf does
- * before any command that needs packages. Returns the repositories, or null after an error.
- */
+/** The enabled repositories, their metadata downloaded if missing or expired; null on an error. */
 function metadata(c: Call, o: Opts): Repo[] | null {
   const srv = server(c);
   const pg = c.s.playground;
@@ -172,7 +170,7 @@ function metadata(c: Call, o: Opts): Repo[] | null {
   return repos;
 }
 
-/** What a package spec matches: name, glob, or name with version or version-release. */
+/** A spec matches as a glob on the name, name-version, name-version-release or name.x86_64. */
 function matches(spec: string, p: { name: string; version: string; release: string }): boolean {
   const glob = (s: string) =>
     new RegExp(
@@ -269,7 +267,7 @@ function install(c: Call, specs: string[], o: Opts): number {
   return download(c, ask, true);
 }
 
-/** Every package the requested ones need, requested first. */
+/** The requested packages and every package they need. */
 function closure(names: string[]): string[] {
   const out: string[] = [];
   const visit = (n: string) => {
@@ -281,7 +279,6 @@ function closure(names: string[]): string[] {
   return out;
 }
 
-/** The install table, the summary and the sizes. */
 function table(plan: string[], wanted: string[]): string {
   const pkgs = plan.map((n) => findPackage(n)!);
   const rows = (names: string[]): Row[] =>
@@ -299,7 +296,7 @@ function table(plan: string[], wanted: string[]): string {
   );
 }
 
-/** The answer to "Is this ok [y/N]:", for the transaction or for the key. */
+/** The answer to "Is this ok [y/N]:", for an install, a removal or the key. */
 export function answerDnf(c: Call, ask: DnfAsk, input: string): number {
   const yes = /^(y|yes)$/i.test(input.trim());
   if (ask.step === 'remove') {
@@ -325,7 +322,7 @@ function mongoRepo(c: Call): Repo | undefined {
   return readRepos(c.s.host).find((r) => r.enabled && r.kind === 'mongodb-el9');
 }
 
-/** Downloads the packages, then checks their signatures against the repository's key. */
+/** With `yes`, the repository's key is imported without asking. */
 function download(c: Call, ask: DnfAsk, yes: boolean): number {
   const pkgs = ask.packages.map((n) => findPackage(n)!);
   const pg = c.s.playground;
@@ -443,7 +440,7 @@ function installOrder(names: string[]): Package[] {
 }
 
 /**
- * Only the RHEL 10 repository is configured: its server and mongos need a newer glibc than
+ * MongoDB's RHEL 10 repository is enabled: its server and mongos need a newer glibc than
  * RHEL 9 has, so libsolv can't install them. The message's format is libdnf's; which lines it
  * picks and their order are illustrative.
  */

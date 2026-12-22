@@ -226,7 +226,6 @@ const history: Cmd = (c) => {
 export const trueCmd: Cmd = () => 0;
 export const falseCmd: Cmd = () => 1;
 
-/** Bash builtins: found before any program, and not visible to sudo. */
 export const BUILTINS = new Map<string, Cmd>([
   ['cd', cd],
   ['echo', echo],

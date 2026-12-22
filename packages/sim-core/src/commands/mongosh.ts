@@ -17,11 +17,7 @@ import type { Server } from '../playground';
 import type { Call } from '../shell/run';
 import { now } from '../time';
 
-/**
- * mongosh 2.14.3: its options, the connection string it builds (arg-parser's uri-generator.ts),
- * the first connection through the lab's network, the greeting, then the interactive session or
- * --eval. Recorded in fixtures/reference/mongosh-2.14.3.
- */
+/** mongosh 2.14.3, recorded in fixtures/reference/mongosh-2.14.3. */
 
 /** Options mongosh knows, from its --help text; the lab acts out only some of them. */
 const KNOWN = new Set([...HELP.usage.matchAll(/(?:^|\s)(--[\w-]+|-\w)\b/gm)].map((m) => m[1]!));
@@ -41,7 +37,7 @@ interface Args {
   host?: string;
   port?: string;
   spec?: string;
-  /** Options the lab doesn't act out, by name. */
+  /** Options the lab doesn't act out, by name, and script file arguments. */
   other: string[];
   unknown?: string;
 }
