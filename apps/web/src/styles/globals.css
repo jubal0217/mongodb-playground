@@ -397,7 +397,7 @@ a.prov {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 719px) {
   .page-2,
   .site-footer .wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -411,7 +411,7 @@ a.prov {
   }
 }
 /* A laptop window at 200% zoom or more: a sticky header would cover too much of the page. */
-@media (max-width: 720px), (max-height: 480px) {
+@media (max-width: 719px), (max-height: 480px) {
   .rail {
     position: static;
   }

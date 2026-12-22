@@ -55,10 +55,7 @@ export default function AboutPage() {
             </span>
           </li>
         </ul>
-        <p>
-          The shape and the border style differ for each icon, so you do not need to tell the
-          colours apart.
-        </p>
+        <p>Each icon is a different shape, so you do not need to tell the colours apart.</p>
       </section>
 
       <section>
