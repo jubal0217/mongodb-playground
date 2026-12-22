@@ -193,3 +193,53 @@ describe('hints: questions come first', () => {
     expect(nextHint(install, early, DOCMAP)!.step).not.toBe('verify-installation');
   });
 });
+
+describe('hints for mistakes: commands from the doc map', () => {
+  it('a wrong /etc/hosts line, and bindIp without localhost', () => {
+    let pg = begin(replicaSet);
+    for (const k of [0, 1, 2])
+      pg = run(pg, k, `sudo hostnamectl set-hostname mongodb${k}.example.net`);
+    pg = run(
+      pg,
+      0,
+      "printf '10.0.0.99 mongodb1.example.net\\n' | sudo tee -a /etc/hosts > /dev/null",
+    );
+    const h = nextHint(replicaSet, pg, DOCMAP)!;
+    expect(h).toMatchObject({ step: 'name-resolution', server: 0 });
+    expect(h.type[0]).toBe("sudo sed -i '/ mongodb1\\.example\\.net/d' /etc/hosts");
+    for (const line of h.type) pg = run(pg, 0, line);
+    expect(nextHint(replicaSet, pg, DOCMAP)).toMatchObject({ step: 'name-resolution', server: 1 });
+  });
+
+  it('bindIp without localhost gets the doc map’s reset, for this member', () => {
+    let pg = begin(replicaSet);
+    const fw = [
+      'sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24',
+      'sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp',
+      'sudo firewall-cmd -q --reload',
+    ];
+    for (const k of [0, 1, 2]) {
+      pg = run(
+        pg,
+        k,
+        `sudo hostnamectl set-hostname mongodb${k}.example.net`,
+        "printf '10.0.0.10 mongodb0.example.net\\n10.0.0.11 mongodb1.example.net\\n10.0.0.12 mongodb2.example.net\\n' | sudo tee -a /etc/hosts > /dev/null",
+        ...fw,
+        `sudo sed -i 's/^#replication:/replication:\\n   replSetName: "rs0"/' /etc/mongod.conf`,
+      );
+    }
+    pg = run(
+      pg,
+      0,
+      "sudo sed -i 's/bindIp: 127.0.0.1/bindIp: mongodb0.example.net/' /etc/mongod.conf",
+    );
+    const h = nextHint(replicaSet, pg, DOCMAP)!;
+    expect(h).toMatchObject({
+      step: 'bind-ip',
+      server: 0,
+      type: [
+        "sudo sed -i 's/bindIp: [^ ]*/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf",
+      ],
+    });
+  });
+});

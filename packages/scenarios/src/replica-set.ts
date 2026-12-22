@@ -45,12 +45,12 @@ function start(docmap: Docmap, at: { start: number; seed?: number } = { start: 0
 
 /** Each member resolves every member's name to its address (the first line for a name wins). */
 function resolves(pg: Playground, k: number): Verdict {
-  for (const [j, name] of NAMES.entries()) {
-    const found = queries.hostsEntry(server(pg, k), name)[0];
-    if (found === undefined) return no(`missing:${name}`);
-    if (found !== IPS[j]) return no(`wrong:${name}`);
-  }
-  return ok;
+  const first = NAMES.map((name) => queries.hostsEntry(server(pg, k), name)[0]);
+  // A line with the wrong address goes first: lines added after it would never be read.
+  const wrong = first.findIndex((ip, j) => ip !== undefined && ip !== IPS[j]);
+  if (wrong >= 0) return no(`wrong:${NAMES[wrong]}`);
+  const missing = first.indexOf(undefined);
+  return missing >= 0 ? no(`missing:${NAMES[missing]}`) : ok;
 }
 
 /** mongod.conf names the set rs0. */
@@ -117,7 +117,7 @@ export const replicaSet = defineScenario({
     {
       id: 'name-resolution',
       title: "Resolve the members' names",
-      docs: ['rs-connectivity', 'rs-name-resolution'],
+      docs: ['rs-connectivity', 'rs-name-resolution', 'rs-fix-hosts-line'],
       servers: 'all',
       check: resolves,
       hint: (c) => {
@@ -125,8 +125,11 @@ export const replicaSet = defineScenario({
         if (c.why.startsWith('wrong:')) {
           return {
             text: `/etc/hosts already has a line for ${name} with another address, and the first line for a name wins. Remove that line, then add the members' lines:`,
+            // The doc map's line removes mongodb1's entry; the same for the name at fault.
             type: [
-              `sudo sed -i '/ ${name.replaceAll('.', '\\.')}/d' /etc/hosts`,
+              ...c
+                .cmd('rs-fix-hosts-line')
+                .map((l) => l.replace('mongodb1\\.example\\.net', name.replaceAll('.', '\\.'))),
               ...c.cmd('rs-name-resolution'),
             ],
           };
@@ -179,7 +182,7 @@ export const replicaSet = defineScenario({
     {
       id: 'bind-ip',
       title: 'Listen on the hostname too',
-      docs: ['rs-set-bindip', 'rs-hostnames'],
+      docs: ['rs-set-bindip', 'rs-hostnames', 'rs-reset-bindip'],
       servers: 'all',
       check: bindIpInFile,
       hint: (c) => {
@@ -191,9 +194,7 @@ export const replicaSet = defineScenario({
               c.why === 'no-localhost'
                 ? 'bindIp has no localhost, so mongosh on this server could no longer connect. Set it to localhost and the hostname:'
                 : "bindIp names a host this server can't resolve, so mongod won't start. Set it to localhost and the hostname:",
-            type: [
-              `sudo sed -i 's/bindIp: [^ ]*/bindIp: localhost,${NAMES[c.server]}/' /etc/mongod.conf`,
-            ],
+            type: forMember(c.cmd('rs-reset-bindip'), c.server),
           };
         }
         return {

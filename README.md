@@ -25,16 +25,17 @@ pnpm dev
 
 Other scripts, all run from the repository root:
 
-| Script                   | What it does                                           |
-| ------------------------ | ------------------------------------------------------ |
-| `pnpm dev`               | Starts the development server                          |
-| `pnpm build`             | Builds the static site                                 |
-| `pnpm lint`              | Runs ESLint                                            |
-| `pnpm format`            | Checks formatting with Prettier                        |
-| `pnpm typecheck`         | Runs the TypeScript compiler without emitting files    |
-| `pnpm test`              | Runs the unit tests                                    |
-| `pnpm docs-check`        | Checks that every doc map link and anchor still exists |
-| `pnpm check-attribution` | Checks commit messages and PR text for AI attribution  |
+| Script                   | What it does                                                    |
+| ------------------------ | --------------------------------------------------------------- |
+| `pnpm dev`               | Starts the development server                                   |
+| `pnpm build`             | Builds the static site                                          |
+| `pnpm lint`              | Runs ESLint                                                     |
+| `pnpm format`            | Checks formatting with Prettier                                 |
+| `pnpm typecheck`         | Runs the TypeScript compiler without emitting files             |
+| `pnpm test`              | Runs the unit tests                                             |
+| `pnpm test:coverage`     | Runs them and fails if sim-core's line coverage drops below 90% |
+| `pnpm docs-check`        | Checks that every doc map link and anchor still exists          |
+| `pnpm check-attribution` | Checks commit messages and PR text for AI attribution           |
 
 ## Repository layout
 

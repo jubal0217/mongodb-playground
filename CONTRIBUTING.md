@@ -91,15 +91,16 @@ pnpm dev
 
 Run these from the repository root before you push:
 
-| Script                   | What it does                                    |
-| ------------------------ | ----------------------------------------------- |
-| `pnpm lint`              | ESLint                                          |
-| `pnpm format`            | Prettier check                                  |
-| `pnpm typecheck`         | TypeScript                                      |
-| `pnpm test`              | Unit tests                                      |
-| `pnpm build`             | Static export                                   |
-| `pnpm docs-check`        | Doc map links and anchors, checked in a browser |
-| `pnpm check-attribution` | Commit messages and PR text for AI attribution  |
+| Script                   | What it does                                                       |
+| ------------------------ | ------------------------------------------------------------------ |
+| `pnpm lint`              | ESLint                                                             |
+| `pnpm format`            | Prettier check                                                     |
+| `pnpm typecheck`         | TypeScript                                                         |
+| `pnpm test`              | Unit tests                                                         |
+| `pnpm test:coverage`     | Unit tests, failing under 90% of sim-core's lines, as CI runs them |
+| `pnpm build`             | Static export                                                      |
+| `pnpm docs-check`        | Doc map links and anchors, checked in a browser                    |
+| `pnpm check-attribution` | Commit messages and PR text for AI attribution                     |
 
 `pnpm docs-check` needs Chromium. Install it once with `pnpm --filter @playground/docs-check exec playwright install --with-deps chromium`.
 
