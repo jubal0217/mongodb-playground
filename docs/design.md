@@ -246,7 +246,7 @@ The terminal is dark in both themes. `term-bg` (#15130f, dark #0b0a07) carries `
 
 **The Green Means MongoDB Rule.** MongoDB green appears on the docs icon, the running light, the PRIMARY label and the Next step button, and nowhere else. Done states use Leaf Green, and links use Signal Blue.
 
-**The Words First Rule.** Colour never carries a state alone. A server card says "running", a step says "Done", a provenance icon has its own shape and border style.
+**The Words First Rule.** Colour never carries a state alone. A server card says "running", a step says "Done", a provenance icon has its own shape.
 
 **The Dark Twin Rule.** A colour that changes in dark mode has a `-dark` twin here and in both dark blocks of `tokens.css`, which must stay identical.
 
