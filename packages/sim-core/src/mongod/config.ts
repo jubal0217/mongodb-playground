@@ -16,7 +16,7 @@ type Node =
 interface Ln {
   /** 1-based line number. */
   no: number;
-  /** Leading spaces. */
+  /** Leading spaces, plus any tabs after them, one column each. */
   indent: number;
   /** A tab follows the leading spaces: YAML can't indent with it. */
   tab: boolean;
@@ -183,7 +183,6 @@ export type ConfigResult =
 const TRY = "try '/usr/bin/mongod --help' for more information";
 const fail = (msg: string): ConfigResult => ({ ok: false, stderr: [msg, TRY], exit: 2 });
 
-/** Parses and checks a config file's text. */
 export function readConfig(text: string): ConfigResult {
   const tree = parseYaml(text);
   if (tree instanceof YamlError) return fail(`Error parsing YAML config file: ${tree.toString()}`);

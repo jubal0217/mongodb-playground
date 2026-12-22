@@ -9,7 +9,7 @@ import type { Api, Arr, Bson, Obj, Value } from './value';
  * In an interactive session, documents that come back from the server are printed with
  * "deep inspect": each one is inspected on its own, as if it started at the left margin, with no
  * depth limit, and then indented into place. That is why `db.hello()` keeps
- * `topologyVersion: { processId: ..., counter: ... }` on one 89-column line.
+ * `topologyVersion: { processId: ..., counter: ... }` on one 91-column line.
  */
 export interface InspectEnv {
   /** Print server documents the interactive way. */
@@ -33,7 +33,7 @@ interface Ctx {
 
 const BREAK_LENGTH = 80;
 const COMPACT = 3;
-/** Strings shorter than this are never split at their line breaks. */
+/** Strings no longer than this are never split at their line breaks. */
 const MIN_LINE_WIDTH = 16;
 
 function newCtx(env: InspectEnv, deep: boolean): Ctx {
@@ -103,7 +103,10 @@ function formatString(ctx: Ctx, value: string): string {
 
 const isoDate = (ms: number): string => new Date(ms).toISOString();
 
-/** mongosh's printable forms of the BSON types (shell-bson's printable-bson.ts). */
+/**
+ * mongosh's printable forms of the BSON types (shell-bson's printable-bson.ts; Date's comes from
+ * cli-repl's format-output.ts).
+ */
 function formatBson(v: Bson): string {
   switch (v.t) {
     case 'ObjectId':
@@ -214,8 +217,9 @@ function reduceToSingleString(
   if (ctx.compact !== false) {
     if (v.t === 'array' && entries > 6) output = groupArrayElements(ctx, output, v);
   }
-  // `currentDepth` is the depth of the object entered last, so this lines up an object on one
-  // line only when nothing below it is `compact` or more levels deeper, and it fits.
+  // `currentDepth` is the depth of the object entered last, which can be shallower than one
+  // entered before it, as in Node. An object goes on one line only when that last one is fewer
+  // than `compact` levels below it and the line fits.
   if (
     ctx.compact !== false &&
     ctx.currentDepth - recurseTimes < ctx.compact &&

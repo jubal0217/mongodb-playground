@@ -89,7 +89,6 @@ const MONGOSH_WIKI = '\nFor mongosh info see: https://www.mongodb.com/docs/mongo
 const TELEMETRY =
   '\nTo help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).\nYou can opt-out by running the disableTelemetry() command.\n';
 
-/** What `mongosh` prints once it is connected, before the first prompt. */
 export function greeting(client: Server, sess: MongoshSession, server: Server | null): string {
   let text = '';
   if (server) text += `Using MongoDB:\t\t${serverVersion(server)}\n`;
@@ -181,7 +180,6 @@ export function mongoshPrompt(pg: Playground, sess: MongoshSession): string {
   return `${sess.db}> `;
 }
 
-/** Evaluation in progress. */
 interface Ev {
   s: Session;
   pg: Playground;
@@ -194,7 +192,6 @@ interface Ev {
   exit: number | null;
 }
 
-/** JavaScript's own errors, as mongosh prints them. */
 const typeError = (message: string) => new ShellError('TypeError', message);
 const invalidInput = (message: string) =>
   new ShellError('MongoshInvalidInputError', `[COMMON-10001] ${message}`);
@@ -334,7 +331,10 @@ function env(ev: Ev): InspectEnv {
   return { deep: ev.interactive, uri: ev.sess.uri };
 }
 
-/** mongosh's formatOutput: strings as they are, undefined as nothing, the rest inspected. */
+/**
+ * mongosh's formatOutput: a string as it is unless it has a control character other than tab or
+ * newline, undefined as nothing, the rest inspected.
+ */
 export function formatResult(ev: Ev, v: Value): string {
   // eslint-disable-next-line no-control-regex
   if (typeof v === 'string' && !/[\x00-\x08\x0B-\x1F\x7F-\x9F]/.test(v)) return v;
@@ -481,7 +481,7 @@ function show(ev: Ev, what: string | undefined): null {
   }
 }
 
-/** The server for a command: the open connection if it still works, else a new one. */
+/** The server for a command, over the open connection or a new one. Throws when neither works. */
 function reach(ev: Ev): Server {
   const { sess, pg, client } = ev;
   const t = sess.target;
@@ -941,7 +941,6 @@ function printjson(ev: Ev, v: Value): string {
 
 const HEX24 = /^[\da-fA-F]{24}$/;
 
-/** The BSON helpers: ObjectId(), ISODate(), NumberLong() and the rest. */
 function bsonValue(ev: Ev, name: string, args: Value[]): Value {
   const a = args[0];
   const str = typeof a === 'string' ? a : undefined;
@@ -1113,7 +1112,6 @@ function serverStatus(ev: Ev, cmd: Value): Value {
   return doc;
 }
 
-/** hello from a member of an initiated set, or from a standalone or a node waiting for rs.initiate(). */
 function helloOf(ev: Ev, server: Server, legacy: boolean): Value {
   if (server.repl?.config && running(server, server.repl.config._id)) {
     return memberHello(ev.pg, server, nowMs(ev), ev.sess.conn, processId(server.mongod!), legacy);

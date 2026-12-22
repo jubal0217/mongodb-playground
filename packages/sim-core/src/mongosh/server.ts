@@ -24,7 +24,6 @@ export class ShellError {
   ) {}
 }
 
-/** Where a session's connection goes. */
 export interface Target {
   /** The host as the connection string has it, and the address it resolved to. */
   host: string;
@@ -32,7 +31,7 @@ export interface Target {
   port: number;
   /** The server with that address, or null when no lab server has it. */
   server: number | null;
-  /** 127.0.0.1 or localhost: the connection stays on the machine. */
+  /** localhost or a 127.x.x.x address: the connection stays on the machine. */
   loopback: boolean;
   /** serverSelectionTimeoutMS: mongosh sets 2000 for localhost; the driver's default is 30000. */
   selectMs: number;
@@ -85,7 +84,7 @@ const ERRNO: Record<Exclude<Outcome, 'ok' | 'timeout'>, string> = {
   'net-unreach': 'ENETUNREACH',
 };
 
-/** What a new connection meets: nothing in the way, or the error and how long it took (s). */
+/** What a new connection meets, and the lab server at the target's address. */
 export function dial(
   pg: Playground,
   client: Server,
@@ -157,7 +156,7 @@ export function reconnectError(t: Target, outcome: Outcome): { error: ShellError
   };
 }
 
-/** An open connection that a direct DROP rule or panic mode cut, after 44 s, as recorded. */
+/** An open connection cut by a direct DROP rule (44 s, as recorded) or by panic mode. */
 export function cutError(t: Target): { error: ShellError; wait: number } {
   return {
     error: new ShellError(
@@ -173,7 +172,6 @@ export function cutError(t: Target): { error: ShellError; wait: number } {
   };
 }
 
-/** Whether an open connection still works. */
 export const openOutcome = (pg: Playground, client: Server, server: Server, t: Target): Outcome =>
   t.loopback ? 'ok' : stillOpen(pg, client, server, t.port);
 
