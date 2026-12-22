@@ -31,7 +31,7 @@ export interface ReplConfig {
 
 export type MemberState = 'STARTUP2' | 'RECOVERING' | 'SECONDARY' | 'PRIMARY' | 'REMOVED';
 
-/** One server's replication state, kept with its data as local.system.replset is. */
+/** One server's replication config and state. It outlasts a mongod restart. */
 export interface NodeRepl {
   config: ReplConfig | null;
   state: MemberState;
@@ -53,7 +53,6 @@ export interface NodeRepl {
   won?: { term: number; at: number; reason: string; prior?: number; lastOp: number };
 }
 
-/** The set as a whole, by name. */
 export interface SetRuntime {
   name: string;
   term: number;
@@ -83,7 +82,7 @@ export const replSetName = (sv: Server): string | undefined =>
 
 export const setsOf = (pg: Playground): Record<string, SetRuntime> => (pg.replsets ??= {});
 
-/** The member a host string names, if a lab server answers to it. */
+/** The index of the lab server a host string names, or null if none answers to it. */
 export function serverFor(pg: Playground, from: Server, host: string): number | null {
   const name = host.replace(/:\d+$/, '');
   if (name === 'localhost' || /^127\./.test(name)) return pg.servers.indexOf(from);
@@ -148,7 +147,7 @@ const OFFSET_MS = 900;
 
 const iso = (ms: number) => new Date(ms).toISOString().replace('Z', '+00:00');
 
-/** A REPL or ELECTION line in the server's mongod.log, in mongod 9.0's own format. */
+/** Adds a line to the server's mongod.log, when mongod logs to a file. */
 export function replLog(
   sv: Server,
   ms: number,
@@ -210,7 +209,6 @@ export function members(pg: Playground, set: SetRuntime): number[] {
   return pg.servers.flatMap((sv, k) => (running(sv, set.name) ? [k] : []));
 }
 
-/** `k` wins an election at `at`. */
 export function elect(
   pg: Playground,
   set: SetRuntime,
@@ -273,7 +271,6 @@ export function elect(
   set.lastInc = set.term === 1 ? 17 : 1;
 }
 
-/** The primary steps down: it is a secondary from `at` on. */
 export function stepDown(pg: Playground, set: SetRuntime, at: number): void {
   if (set.primary === null) return;
   const sv = pg.servers[set.primary]!;
@@ -381,7 +378,7 @@ export function settle(pg: Playground, now: number): void {
   }
 }
 
-/** mongod stops on a member: a primary hands over first, then 15 s of quiesce. */
+/** mongod stops on a member: a primary hands over first. Returns the quiesce in ms, or 0. */
 export function onStop(pg: Playground, sv: Server, at: number): number {
   const name = replSetName(sv);
   const r = sv.repl;
@@ -407,7 +404,7 @@ export function onStop(pg: Playground, sv: Server, at: number): number {
   return QUIESCE_MS;
 }
 
-/** mongod starts on a server that has a config: it comes back as a secondary. */
+/** mongod starts on a server that has a config: a secondary again, or REMOVED if not listed. */
 export function onStart(pg: Playground, sv: Server, at: number): void {
   const r = sv.repl;
   if (!r?.config || replSetName(sv) !== r.config._id) return;

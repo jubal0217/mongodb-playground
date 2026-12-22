@@ -25,8 +25,9 @@ import {
 } from './set';
 
 /**
- * The replica set commands behind mongosh's rs helpers, with the documents and errors
- * mongod 9.0.9 gave on the recorded runs (fixtures/reference/replset-9.0.9).
+ * The replica set commands behind mongosh's rs helpers. Most documents and errors are the ones
+ * mongod 9.0.9 gave on the recorded runs (fixtures/reference/replset-9.0.9); an error that isn't
+ * in those files wasn't recorded.
  */
 
 const err = (codeName: string, message: string) =>
@@ -105,7 +106,7 @@ function readConfig(doc: Obj): { _id?: string; members?: Member[] } {
   return out;
 }
 
-/** The checks mongod makes on a new config, in the order the recorded errors came. */
+/** The checks mongod makes on a new config. Each error is recorded; their order isn't. */
 function validate(c: { _id?: string; members?: Member[] }): Member[] {
   if (!c.members)
     throw invalid("BSON field 'ReplSetConfig.members' is missing but a required field");
@@ -138,7 +139,6 @@ function validate(c: { _id?: string; members?: Member[] }): Member[] {
   return ms;
 }
 
-/** rs.initiate(): mongod's checks, the quorum check over the network, then the new set. */
 export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: number): Obj {
   const name = replSetName(sv)!;
   if (sv.repl?.config) throw err('AlreadyInitialized', 'already initialized');
@@ -226,7 +226,6 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
     settled: now,
   };
   setsOf(pg)[name] = set;
-  // The node that ran rs.initiate() finds no one to sync from: the others are still starting.
   replLog(sv, now + 2, 'REPL', 21357, 'ReplCoord-0', 'replSetInitiate config object parses ok', {
     numMembers: ms.length,
   });
@@ -248,6 +247,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
     r.counter++;
     transition(node, at, 'STARTUP', 'STARTUP2');
     if (j === k) {
+      // The node that ran rs.initiate() finds no one to sync from: the others are still starting.
       r.noSyncSource = true;
       replLog(
         node,
@@ -388,7 +388,6 @@ function heartbeatError(pg: Playground, k: number, j: number | null, host: strin
 
 const secs = (ms: number) => Math.max(0, Math.floor(ms / 1000));
 
-/** rs.status() on member `sv`. */
 export function status(pg: Playground, sv: Server, now: number): Obj {
   const set = setOf(pg, sv)!;
   const c = sv.repl!.config!;
@@ -594,7 +593,6 @@ export function status(pg: Playground, sv: Server, now: number): Obj {
   return okReply(pg, set, now, [...head, ['members', arr(docs)]]);
 }
 
-/** hello on a member of an initiated set. */
 export function memberHello(
   pg: Playground,
   sv: Server,
@@ -665,7 +663,6 @@ export function memberHello(
   return fromServer(doc) as Obj;
 }
 
-/** Commands that only a primary takes. */
 function needPrimary(pg: Playground, sv: Server, what: 'reconfig' | 'stepDown'): SetRuntime {
   const set = setOf(pg, sv)!;
   if (set.primary !== pg.servers.indexOf(sv)) {
@@ -805,7 +802,10 @@ export function remove(pg: Playground, sv: Server, host: string, now: number): O
   return okReply(pg, set, now);
 }
 
-/** rs.stepDown(): a secondary takes over at once; this node waits 60 s before standing again. */
+/**
+ * rs.stepDown(secs): an electable secondary takes over at once, if there is one; this node
+ * doesn't stand again for `secsArg` seconds (rs.stepDown()'s default is 60).
+ */
 export function stepDownCmd(pg: Playground, sv: Server, now: number, secsArg: number): Obj {
   const set = needPrimary(pg, sv, 'stepDown');
   const k = pg.servers.indexOf(sv);
@@ -824,7 +824,6 @@ export function stepDownCmd(pg: Playground, sv: Server, now: number, secsArg: nu
   return reply;
 }
 
-/** rs.freeze(secs). */
 export function freeze(pg: Playground, sv: Server, seconds: number, now: number): Obj {
   const set = setOf(pg, sv)!;
   if (set.primary === pg.servers.indexOf(sv)) {
@@ -849,8 +848,8 @@ function jsDate(ms: number): string {
 }
 
 /**
- * The oplog is 5% of the free disk space, at least 990 MB (the production notes' rule). The lab's
- * 20 GB disk gives the minimum.
+ * The oplog is 5% of the free disk space, at least 990 MB (the rule on MongoDB's Replica Set
+ * Oplog page). The lab's 20 GB disk gives the minimum.
  */
 const OPLOG_MB = '990 MB';
 
@@ -871,7 +870,7 @@ export function replicationInfo(pg: Playground, sv: Server, now: number): string
   return rows.map(([k, v]) => `${k}\n'${v}'`).join('\n---\n');
 }
 
-/** rs.printSecondaryReplicationInfo(): each secondary and how far behind it is. */
+/** rs.printSecondaryReplicationInfo(): each secondary this member sees, always 0 s behind. */
 export function secondaryInfo(pg: Playground, sv: Server, now: number): string {
   const set = setOf(pg, sv)!;
   const c = sv.repl!.config!;

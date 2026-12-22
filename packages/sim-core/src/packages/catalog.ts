@@ -58,7 +58,7 @@ interface Upstream {
 
 const data = upstream as unknown as Upstream;
 
-/** MongoDB's 9.0 repository for RHEL 9, newest release of each package. */
+/** mongodb-org and the packages it needs, newest of each in MongoDB's 9.0 repo for RHEL 9. */
 export const PACKAGES: readonly Package[] = data.packages;
 export const REPO = data.repo;
 export const EL10 = data.el10;
@@ -73,5 +73,5 @@ export const findPackage = (name: string): Package | undefined =>
 export const evr = (p: Pick<Package, 'epoch' | 'version' | 'release'>): string =>
   `${p.epoch ? `${p.epoch}:` : ''}${p.version}-${p.release}`;
 
-/** name-version-release.arch */
+/** name-[epoch:]version-release.arch */
 export const nevra = (p: Package): string => `${p.name}-${evr(p)}.${p.arch}`;
