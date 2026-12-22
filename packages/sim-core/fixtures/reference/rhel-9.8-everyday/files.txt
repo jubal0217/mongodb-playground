@@ -1,0 +1,278 @@
+$ ls
+[0]
+$ ls -a
+.   .bash_history  .bash_profile  .ssh
+..  .bash_logout   .bashrc	  .sudo_as_admin_successful
+[0]
+$ ls -la
+total 32
+drwx------ 1 cloud-user cloud-user 4096 Dec 20 15:36 .
+drwxr-xr-x 1 root       root       4096 Dec  9 15:45 ..
+-rw------- 1 cloud-user cloud-user 3025 Dec 20 14:51 .bash_history
+-rw-r--r-- 1 cloud-user cloud-user   18 Feb 15  2024 .bash_logout
+-rw-r--r-- 1 cloud-user cloud-user  141 Feb 15  2024 .bash_profile
+-rw-r--r-- 1 cloud-user cloud-user  492 Feb 15  2024 .bashrc
+drwx------ 2 cloud-user cloud-user 4096 Dec 10 09:21 .ssh
+-rw-rw-rw- 1 root       root          0 Dec 10 15:02 .sudo_as_admin_successful
+[0]
+$ touch notes.txt
+[0]
+$ ls -l
+total 0
+-rw-rw-rw- 1 cloud-user cloud-user 0 Dec 20 15:36 notes.txt
+[0]
+$ mkdir lab
+[0]
+$ mkdir lab
+mkdir: cannot create directory ‘lab’: File exists
+[1]
+$ mkdir lab/x/y
+mkdir: cannot create directory ‘lab/x/y’: No such file or directory
+[1]
+$ mkdir -p lab/x/y
+[0]
+$ mkdir /etc/lab
+mkdir: cannot create directory ‘/etc/lab’: Permission denied
+[1]
+$ touch /etc/lab.conf
+touch: cannot touch '/etc/lab.conf': Permission denied
+[1]
+$ ls -l lab
+total 4
+drwxrwxrwx 3 cloud-user cloud-user 4096 Dec 20 15:36 x
+[0]
+$ ls -ld lab
+drwxrwxrwx 3 cloud-user cloud-user 4096 Dec 20 15:36 lab
+[0]
+$ cp notes.txt lab/
+[0]
+$ cp lab copy
+cp: -r not specified; omitting directory 'lab'
+[1]
+$ cp -r lab copy
+[0]
+$ ls -l copy
+total 4
+-rw-rw-rw- 1 cloud-user cloud-user    0 Dec 20 15:36 notes.txt
+drwxrwxrwx 3 cloud-user cloud-user 4096 Dec 20 15:36 x
+[0]
+$ cp nosuch x
+cp: cannot stat 'nosuch': No such file or directory
+[1]
+$ cp notes.txt /etc/
+cp: cannot create regular file '/etc/notes.txt': Permission denied
+[1]
+$ cp
+cp: missing file operand
+Try 'cp --help' for more information.
+[1]
+$ cp notes.txt
+cp: missing destination file operand after 'notes.txt'
+Try 'cp --help' for more information.
+[1]
+$ mv notes.txt n2.txt
+[0]
+$ mv nosuch x
+mv: cannot stat 'nosuch': No such file or directory
+[1]
+$ mv n2.txt /etc/
+mv: cannot move 'n2.txt' to '/etc/n2.txt': Permission denied
+[1]
+$ mv
+mv: missing file operand
+Try 'mv --help' for more information.
+[1]
+$ rm nosuch
+rm: cannot remove 'nosuch': No such file or directory
+[1]
+$ rm lab
+rm: cannot remove 'lab': Is a directory
+[1]
+$ rm -r lab
+[0]
+$ rm -rf copy
+[0]
+$ rm -f nosuch
+[0]
+$ rm
+rm: missing operand
+Try 'rm --help' for more information.
+[1]
+$ mkdir
+mkdir: missing operand
+Try 'mkdir --help' for more information.
+[1]
+$ touch
+touch: missing file operand
+Try 'touch --help' for more information.
+[1]
+$ ls nosuch
+ls: cannot access 'nosuch': No such file or directory
+[2]
+$ ls -l /etc/mongod.conf
+-rw-r--r-- 1 root root 658 Dec 20 15:31 /etc/mongod.conf
+[0]
+$ ls -lZ /etc/mongod.conf
+-rw-r--r-- 1 root root ? 658 Dec 20 15:31 /etc/mongod.conf
+[0]
+$ ls -Z /etc/mongod.conf
+? /etc/mongod.conf
+[0]
+$ ls -Z
+? n2.txt
+[0]
+$ ls -laZ
+total 32
+drwx------ 1 cloud-user cloud-user ? 4096 Dec 20 15:36 .
+drwxr-xr-x 1 root       root       ? 4096 Dec  9 15:45 ..
+-rw------- 1 cloud-user cloud-user ? 3025 Dec 20 14:51 .bash_history
+-rw-r--r-- 1 cloud-user cloud-user ?   18 Feb 15  2024 .bash_logout
+-rw-r--r-- 1 cloud-user cloud-user ?  141 Feb 15  2024 .bash_profile
+-rw-r--r-- 1 cloud-user cloud-user ?  492 Feb 15  2024 .bashrc
+-rw-rw-rw- 1 cloud-user cloud-user ?    0 Dec 20 15:36 n2.txt
+drwx------ 2 cloud-user cloud-user ? 4096 Dec 10 09:21 .ssh
+-rw-rw-rw- 1 root       root       ?    0 Dec 10 15:02 .sudo_as_admin_successful
+[0]
+$ ls -l /var/log/mongodb
+total 44
+-rw------- 1 mongod mongod 43396 Dec 20 15:36 mongod.log
+[0]
+$ ls -lh /var/log/mongodb
+total 44K
+-rw------- 1 mongod mongod 43K Dec 20 15:36 mongod.log
+[0]
+$ ls -l /var/lib/mongo
+total 236
+-rw------- 1 mongod mongod 20480 Dec 20 15:35 collection-3b1e2eef-07b2-45e0-91f1-adc0c899d0cb.wt
+-rw------- 1 mongod mongod  4096 Dec 20 15:34 collection-4da78e04-92ec-4a29-a27a-6a4a70d7fcbf.wt
+-rw------- 1 mongod mongod 20480 Dec 20 15:35 collection-ed75a593-34d4-41bb-9a6c-74b7edfaacff.wt
+drwx------ 2 mongod mongod  4096 Dec 20 15:36 diagnostic.data
+-rw------- 1 mongod mongod 20480 Dec 20 15:35 index-537bfeb7-fb8b-4291-9826-efab0294ecf5.wt
+-rw------- 1 mongod mongod  4096 Dec 20 15:34 index-98ae3f80-fb43-4d26-b012-a355f17330f1.wt
+-rw------- 1 mongod mongod  4096 Dec 20 15:34 index-cd8f6ca3-55a3-4171-9075-581b18d7779c.wt
+-rw------- 1 mongod mongod 20480 Dec 20 15:35 index-df8936c5-5710-416c-a710-76a558186abd.wt
+drwx------ 2 mongod mongod  4096 Dec 20 15:34 journal
+-rw------- 1 mongod mongod 20480 Dec 20 15:35 _mdb_catalog.wt
+-rw------- 1 mongod mongod     4 Dec 20 15:34 mongod.lock
+-rw------- 1 mongod mongod 20480 Dec 20 15:36 sizeStorer.wt
+-rw------- 1 mongod mongod   114 Dec 20 15:34 storage.bson
+drwx------ 3 mongod mongod  4096 Dec 20 15:34 _tmp
+-rw------- 1 mongod mongod    50 Dec 20 15:34 WiredTiger
+-rw------- 1 mongod mongod  4096 Dec 20 15:34 WiredTigerHS.wt
+-rw------- 1 mongod mongod    21 Dec 20 15:34 WiredTiger.lock
+-rw------- 1 mongod mongod  1602 Dec 20 15:36 WiredTiger.turtle
+-rw------- 1 mongod mongod 69632 Dec 20 15:36 WiredTiger.wt
+[0]
+$ ls -ld /var/lib/mongo /var/log/mongodb /tmp /etc/mongod.conf
+-rw-r--r-- 1 root   root    658 Dec 20 15:31 /etc/mongod.conf
+drwxrwxrwt 1 root   root   4096 Dec 20 15:36 /tmp
+drwxr-xr-x 1 mongod mongod 4096 Dec 20 15:36 /var/lib/mongo
+drwxr-xr-x 1 mongod mongod 4096 Dec 20 15:34 /var/log/mongodb
+[0]
+$ ls -l /etc/yum.repos.d
+total 12
+-rw-rw-rw- 1 root root  177 Dec  9 15:43 mongodb-org-9.0.repo
+-rw-rw-rw- 1 root root  358 Dec  9 15:43 redhat.repo
+-rw-r--r-- 1 root root 2474 Nov  9 00:56 ubi.repo
+[0]
+$ ls /etc/yum.repos.d
+mongodb-org-9.0.repo  redhat.repo  ubi.repo
+[0]
+$ ls -y
+ls: invalid option -- 'y'
+Try 'ls --help' for more information.
+[2]
+$ ls --bogus
+ls: unrecognized option '--bogus'
+Try 'ls --help' for more information.
+[2]
+$ ls -l /usr/bin/mongod /usr/bin/mongosh
+-rwxr-xr-x 1 root root 321284424 Nov 17 04:52 /usr/bin/mongod
+-rwxr-xr-x 1 root root 194042368 Nov 19 11:14 /usr/bin/mongosh
+[0]
+$ ls -lh /usr/bin/mongod
+-rwxr-xr-x 1 root root 307M Nov 17 04:52 /usr/bin/mongod
+[0]
+$ ls -A
+.bash_history  .bash_profile  n2.txt  .sudo_as_admin_successful
+.bash_logout   .bashrc	      .ssh
+[0]
+$ ls -1 /etc/yum.repos.d
+mongodb-org-9.0.repo
+redhat.repo
+ubi.repo
+[0]
+$ ls -lt /etc/yum.repos.d
+total 12
+-rw-rw-rw- 1 root root  177 Dec  9 15:43 mongodb-org-9.0.repo
+-rw-rw-rw- 1 root root  358 Dec  9 15:43 redhat.repo
+-rw-r--r-- 1 root root 2474 Nov  9 00:56 ubi.repo
+[0]
+$ ls -ltr /etc/yum.repos.d
+total 12
+-rw-r--r-- 1 root root 2474 Nov  9 00:56 ubi.repo
+-rw-rw-rw- 1 root root  358 Dec  9 15:43 redhat.repo
+-rw-rw-rw- 1 root root  177 Dec  9 15:43 mongodb-org-9.0.repo
+[0]
+$ ls -lS /etc/yum.repos.d
+total 12
+-rw-r--r-- 1 root root 2474 Nov  9 00:56 ubi.repo
+-rw-rw-rw- 1 root root  358 Dec  9 15:43 redhat.repo
+-rw-rw-rw- 1 root root  177 Dec  9 15:43 mongodb-org-9.0.repo
+[0]
+$ ls -l /etc/hosts /etc/passwd /etc/group /etc/os-release /etc/redhat-release
+-rw-r--r-- 1 root root  515 Dec 20 15:32 /etc/group
+-rw-r--r-- 1 root root  153 Dec 20 15:31 /etc/hosts
+lrwxrwxrwx 1 root root   21 Apr  7  2026 /etc/os-release -> ../usr/lib/os-release
+-rw-r--r-- 1 root root 1013 Dec 20 15:32 /etc/passwd
+-rw-r--r-- 1 root root   44 Apr  7  2026 /etc/redhat-release
+[0]
+$ ls -la /etc/sudoers.d
+ls: cannot open directory '/etc/sudoers.d': Permission denied
+[2]
+$ ls -l /etc/sudoers.d
+ls: cannot open directory '/etc/sudoers.d': Permission denied
+[2]
+$ ls /root
+ls: cannot open directory '/root': Permission denied
+[2]
+$ ls -l /etc/selinux/config /sys/kernel/mm/transparent_hugepage/enabled /proc/sys/vm/swappiness
+ls: cannot access '/etc/selinux/config': No such file or directory
+-rw-r--r-- 1 root root    0 Dec 20 15:34 /proc/sys/vm/swappiness
+-rw-r--r-- 1 root root 4096 Dec 20 15:34 /sys/kernel/mm/transparent_hugepage/enabled
+[2]
+$ ls -d /etc
+/etc
+[0]
+$ ls -a lab 2>&1
+ls: cannot access 'lab': No such file or directory
+[2]
+$ ls /
+afs  boot  dev	home  lib64  mnt  proc	run  sbin  sys	usr
+bin  data  etc	lib   media  opt  root	s    srv   tmp	var
+[0]
+$ ls -l /
+total 72
+dr-xr-xr-x   2 root root 4096 Jun 25  2024 afs
+lrwxrwxrwx   1 root root    7 Jun 25  2024 bin -> usr/bin
+dr-xr-xr-x   2 root root 4096 Jun 25  2024 boot
+drwxrwxrwx   4 root root 4096 Dec  9 15:56 data
+drwxr-xr-x   8 root root 2360 Dec 20 15:31 dev
+drwxr-xr-x   1 root root 4096 Dec 20 15:33 etc
+drwxr-xr-x   1 root root 4096 Dec  9 15:45 home
+lrwxrwxrwx   1 root root    7 Jun 25  2024 lib -> usr/lib
+lrwxrwxrwx   1 root root    9 Jun 25  2024 lib64 -> usr/lib64
+drwxr-xr-x   2 root root 4096 Jun 25  2024 media
+drwxr-xr-x   2 root root 4096 Jun 25  2024 mnt
+drwxr-xr-x   2 root root 4096 Jun 25  2024 opt
+dr-xr-xr-x 141 root root    0 Dec 20 15:31 proc
+dr-xr-x---   1 root root 4096 Dec 10 15:05 root
+drwxr-xr-x  23 root root  540 Dec 20 15:34 run
+drwxr-xr-x   2 root root 4096 Dec 20 14:41 s
+lrwxrwxrwx   1 root root    8 Jun 25  2024 sbin -> usr/sbin
+drwxr-xr-x   2 root root 4096 Jun 25  2024 srv
+dr-xr-xr-x  12 root root    0 Dec 20 15:31 sys
+drwxrwxrwt   1 root root 4096 Dec 20 15:36 tmp
+drwxr-xr-x   1 root root 4096 Nov  9 01:07 usr
+drwxr-xr-x   1 root root 4096 Dec  9 15:43 var
+[0]

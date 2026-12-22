@@ -1,0 +1,364 @@
+$ lsblk
+NAME  MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS
+zram0 253:0    0     0B  0 disk 
+vda   254:0    0   256G  0 disk /etc/resolv.conf
+                                /etc/hosts
+                                /etc/hostname
+vdb   254:16   0   9.9M  1 disk 
+vdc   254:32   0 340.8M  1 disk 
+vdd   254:48   0    53M  1 disk 
+vde   254:64   0   868K  1 disk 
+vdf   254:80   0   8.9M  1 disk 
+vdg   254:96   0   9.9M  1 disk 
+vdh   254:112  0   9.9M  1 disk 
+[0]
+$ lsblk -f
+NAME  FSTYPE FSVER LABEL UUID FSAVAIL FSUSE% MOUNTPOINTS
+zram0                                        
+vda                             47.6G     8% /etc/resolv.conf
+                                             /etc/hosts
+                                             /etc/hostname
+vdb                                          
+vdc                                          
+vdd                                          
+vde                                          
+vdf                                          
+vdg                                          
+vdh                                          
+[0]
+$ lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+NAME    SIZE TYPE MOUNTPOINTS
+zram0     0B disk 
+vda     256G disk /etc/resolv.conf
+                  /etc/hosts
+                  /etc/hostname
+vdb     9.9M disk 
+vdc   340.8M disk 
+vdd      53M disk 
+vde     868K disk 
+vdf     8.9M disk 
+vdg     9.9M disk 
+vdh     9.9M disk 
+[0]
+$ df
+Filesystem     1K-blocks     Used Available Use% Mounted on
+overlay        264212084 22214920  49865668  31% /
+tmpfs              65536        0     65536   0% /dev
+tmpfs               4096        0      4096   0% /sys/fs/cgroup
+shm                65536        0     65536   0% /dev/shm
+/dev/vda       264212084 22214920  49865668  31% /etc/hosts
+tmpfs            3294628     8276   3286352   1% /run
+tmpfs            1647312        0   1647312   0% /run/user/0
+[0]
+$ df -h
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         252G   22G   48G  31% /
+tmpfs            64M     0   64M   0% /dev
+tmpfs           4.0M     0  4.0M   0% /sys/fs/cgroup
+shm              64M     0   64M   0% /dev/shm
+/dev/vda        252G   22G   48G  31% /etc/hosts
+tmpfs           3.2G  8.1M  3.2G   1% /run
+tmpfs           1.6G     0  1.6G   0% /run/user/0
+[0]
+$ df -hT
+Filesystem     Type     Size  Used Avail Use% Mounted on
+overlay        overlay  252G   22G   48G  31% /
+tmpfs          tmpfs     64M     0   64M   0% /dev
+tmpfs          tmpfs    4.0M     0  4.0M   0% /sys/fs/cgroup
+shm            tmpfs     64M     0   64M   0% /dev/shm
+/dev/vda       ext4     252G   22G   48G  31% /etc/hosts
+tmpfs          tmpfs    3.2G  8.1M  3.2G   1% /run
+tmpfs          tmpfs    1.6G     0  1.6G   0% /run/user/0
+[0]
+$ df -h /var/lib/mongo
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         252G   22G   48G  31% /
+[0]
+$ df -h /nosuch
+df: /nosuch: No such file or directory
+[1]
+$ df -i
+Filesystem       Inodes  IUsed    IFree IUse% Mounted on
+overlay        16777216 393676 16383540    3% /
+tmpfs           2059140    141  2058999    1% /dev
+tmpfs              1024     17     1007    2% /sys/fs/cgroup
+shm             2059140      1  2059139    1% /dev/shm
+/dev/vda       16777216 393676 16383540    3% /etc/hosts
+tmpfs            819200    151   819049    1% /run
+tmpfs            411828     15   411813    1% /run/user/0
+[0]
+$ df -T
+Filesystem     Type    1K-blocks     Used Available Use% Mounted on
+overlay        overlay 264212084 22214920  49865668  31% /
+tmpfs          tmpfs       65536        0     65536   0% /dev
+tmpfs          tmpfs        4096        0      4096   0% /sys/fs/cgroup
+shm            tmpfs       65536        0     65536   0% /dev/shm
+/dev/vda       ext4    264212084 22214920  49865668  31% /etc/hosts
+tmpfs          tmpfs     3294628     8276   3286352   1% /run
+tmpfs          tmpfs     1647312        0   1647312   0% /run/user/0
+[0]
+$ free
+               total        used        free      shared  buff/cache   available
+Mem:        16473124      753092    15384888       41732      604704    15720032
+Swap:              0           0           0
+[0]
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       735Mi        14Gi        40Mi       590Mi        14Gi
+Swap:             0B          0B          0B
+[0]
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:           16087         735       15024          40         590       15351
+Swap:              0           0           0
+[0]
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:              15           0          14           0           0          14
+Swap:              0           0           0
+[0]
+$ free -w
+               total        used        free      shared     buffers       cache   available
+Mem:        16473124      753092    15384888       41732       11212      593492    15720032
+Swap:              0           0           0
+[0]
+$ nproc
+4
+[0]
+$ nproc --all
+4
+[0]
+$ lscpu
+Architecture:                x86_64
+  CPU op-mode(s):            32-bit, 64-bit
+  Address sizes:             52 bits physical, 57 bits virtual
+  Byte Order:                Little Endian
+CPU(s):                      4
+  On-line CPU(s) list:       0-3
+Vendor ID:                   GenuineIntel
+  Model name:                Intel(R) Xeon(R) Processor @ 2.10GHz
+    CPU family:              6
+    Model:                   207
+    Thread(s) per core:      1
+    Core(s) per socket:      4
+    Socket(s):               1
+    Stepping:                2
+    BogoMIPS:                4200.00
+    Flags:                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pg
+                             e mca cmov pat pse36 clflush mmx fxsr sse sse2 ss h
+                             t syscall nx pdpe1gb rdtscp lm constant_tsc rep_goo
+                             d nopl xtopology nonstop_tsc cpuid tsc_known_freq p
+                             ni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2ap
+                             ic movbe popcnt tsc_deadline_timer aes xsave avx f1
+                             6c rdrand hypervisor lahf_lm abm 3dnowprefetch cpui
+                             d_fault ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase
+                              tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rt
+                             m avx512f avx512dq rdseed adx smap avx512ifma clflu
+                             shopt clwb avx512cd sha_ni avx512bw avx512vl xsaveo
+                             pt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoi
+                             nvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpc
+                             lmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq 
+                             rdpid cldemote movdiri movdir64b fsrm md_clear seri
+                             alize tsxldtrk amx_bf16 avx512_fp16 amx_tile amx_in
+                             t8 arch_capabilities
+Virtualization features:     
+  Hypervisor vendor:         KVM
+  Virtualization type:       full
+Caches (sum of all):         
+  L1d:                       192 KiB (4 instances)
+  L1i:                       128 KiB (4 instances)
+  L2:                        8 MiB (4 instances)
+  L3:                        260 MiB (1 instance)
+NUMA:                        
+  NUMA node(s):              1
+  NUMA node0 CPU(s):         0-3
+Vulnerabilities:             
+  Gather data sampling:      Not affected
+  Ghostwrite:                Not affected
+  Indirect target selection: Not affected
+  Itlb multihit:             Not affected
+  L1tf:                      Not affected
+  Mds:                       Not affected
+  Meltdown:                  Not affected
+  Mmio stale data:           Not affected
+  Old microcode:             Not affected
+  Reg file data sampling:    Not affected
+  Retbleed:                  Not affected
+  Spec rstack overflow:      Not affected
+  Spec store bypass:         Mitigation; Speculative Store Bypass disabled via p
+                             rctl
+  Spectre v1:                Mitigation; usercopy/swapgs barriers and __user poi
+                             nter sanitization
+  Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditi
+                             onal; PBRSB-eIBRS SW sequence; BHI Vulnerable
+  Srbds:                     Not affected
+  Tsa:                       Not affected
+  Tsx async abort:           Not affected
+  Vmscape:                   Not affected
+[0]
+$ cat /proc/meminfo
+MemTotal:       16473124 kB
+MemFree:        15384260 kB
+MemAvailable:   15719632 kB
+Buffers:           11212 kB
+Cached:           551256 kB
+SwapCached:            0 kB
+Active:           100672 kB
+Inactive:         819008 kB
+Active(anon):        308 kB
+Inactive(anon):   398600 kB
+Active(file):     100364 kB
+Inactive(file):   420408 kB
+Unevictable:       19340 kB
+Mlocked:           15136 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:               300 kB
+Writeback:             0 kB
+AnonPages:        376428 kB
+Mapped:           406064 kB
+Shmem:             41732 kB
+KReclaimable:      42388 kB
+Slab:              80036 kB
+SReclaimable:      42388 kB
+SUnreclaim:        37648 kB
+KernelStack:        5808 kB
+PageTables:         8908 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     8236560 kB
+Committed_AS:    2691508 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:       20540 kB
+VmallocChunk:          0 kB
+Percpu:             1488 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+Balloon:               0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:       34816 kB
+DirectMap2M:     2062336 kB
+DirectMap1G:    16777216 kB
+[0]
+$ cat /proc/cpuinfo
+processor	: 0
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 207
+model name	: Intel(R) Xeon(R) Processor @ 2.10GHz
+stepping	: 2
+microcode	: 0x1
+cpu MHz		: 2100.000
+cache size	: 266240 KB
+physical id	: 0
+siblings	: 4
+core id		: 0
+cpu cores	: 4
+apicid		: 0
+initial apicid	: 0
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm md_clear serialize tsxldtrk amx_bf16 avx512_fp16 amx_tile amx_int8 arch_capabilities
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb bhi ibpb_no_ret spectre_v2_user
+bogomips	: 4200.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 52 bits physical, 57 bits virtual
+power management:
+
+processor	: 1
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 207
+model name	: Intel(R) Xeon(R) Processor @ 2.10GHz
+stepping	: 2
+microcode	: 0x1
+cpu MHz		: 2100.000
+cache size	: 266240 KB
+physical id	: 0
+siblings	: 4
+core id		: 1
+cpu cores	: 4
+apicid		: 1
+initial apicid	: 1
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm md_clear serialize tsxldtrk amx_bf16 avx512_fp16 amx_tile amx_int8 arch_capabilities
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb bhi ibpb_no_ret spectre_v2_user
+bogomips	: 4200.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 52 bits physical, 57 bits virtual
+power management:
+
+processor	: 2
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 207
+model name	: Intel(R) Xeon(R) Processor @ 2.10GHz
+stepping	: 2
+microcode	: 0x1
+cpu MHz		: 2100.000
+cache size	: 266240 KB
+physical id	: 0
+siblings	: 4
+core id		: 2
+cpu cores	: 4
+apicid		: 2
+initial apicid	: 2
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm md_clear serialize tsxldtrk amx_bf16 avx512_fp16 amx_tile amx_int8 arch_capabilities
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb bhi ibpb_no_ret spectre_v2_user
+bogomips	: 4200.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 52 bits physical, 57 bits virtual
+power management:
+
+processor	: 3
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 207
+model name	: Intel(R) Xeon(R) Processor @ 2.10GHz
+stepping	: 2
+microcode	: 0x1
+cpu MHz		: 2100.000
+cache size	: 266240 KB
+physical id	: 0
+siblings	: 4
+core id		: 3
+cpu cores	: 4
+apicid		: 3
+initial apicid	: 3
+fpu		: yes
+fpu_exception	: yes
+cpuid level	: 32
+wp		: yes
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm md_clear serialize tsxldtrk amx_bf16 avx512_fp16 amx_tile amx_int8 arch_capabilities
+bugs		: spectre_v1 spectre_v2 spec_store_bypass swapgs eibrs_pbrsb bhi ibpb_no_ret spectre_v2_user
+bogomips	: 4200.00
+clflush size	: 64
+cache_alignment	: 64
+address sizes	: 52 bits physical, 57 bits virtual
+power management:
+
+[0]

@@ -1,0 +1,205 @@
+$ ip a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0@if7: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether 4e:15:1c:17:6b:0d brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet 10.0.0.10/24 brd 10.0.0.255 scope global noprefixroute eth0
+       valid_lft forever preferred_lft forever
+[0]
+$ ip addr show eth0
+2: eth0@if7: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether 4e:15:1c:17:6b:0d brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet 10.0.0.10/24 brd 10.0.0.255 scope global noprefixroute eth0
+       valid_lft forever preferred_lft forever
+[0]
+$ ip -4 a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0@if7: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default  link-netnsid 0
+    inet 10.0.0.10/24 brd 10.0.0.255 scope global noprefixroute eth0
+       valid_lft forever preferred_lft forever
+[0]
+$ ip -br a
+lo               UNKNOWN        127.0.0.1/8 
+eth0@if7         UP             10.0.0.10/24 
+[0]
+$ ip -br l
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+eth0@if7         UP             4e:15:1c:17:6b:0d <BROADCAST,MULTICAST,UP,LOWER_UP> 
+[0]
+$ ip link
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+2: eth0@if7: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default 
+    link/ether 4e:15:1c:17:6b:0d brd ff:ff:ff:ff:ff:ff link-netnsid 0
+[0]
+$ ip route
+default via 10.0.0.1 dev eth0 proto static metric 100 
+10.0.0.0/24 dev eth0 proto kernel scope link src 10.0.0.10 metric 100 
+[0]
+$ ip r
+default via 10.0.0.1 dev eth0 proto static metric 100 
+10.0.0.0/24 dev eth0 proto kernel scope link src 10.0.0.10 metric 100 
+[0]
+$ ip -4 route show
+default via 10.0.0.1 dev eth0 proto static metric 100 
+10.0.0.0/24 dev eth0 proto kernel scope link src 10.0.0.10 metric 100 
+[0]
+$ ip a show eth9
+Device "eth9" does not exist.
+[1]
+$ ip bogus
+Object "bogus" is unknown, try "ip help".
+[1]
+$ ip
+Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }
+       ip [ -force ] -batch filename
+where  OBJECT := { address | addrlabel | fou | help | ila | ioam | l2tp | link |
+                   macsec | maddress | monitor | mptcp | mroute | mrule |
+                   neighbor | neighbour | netconf | netns | nexthop | ntable |
+                   ntbl | route | rule | sr | stats | tap | tcpmetrics |
+                   token | tunnel | tuntap | vrf | xfrm }
+       OPTIONS := { -V[ersion] | -s[tatistics] | -d[etails] | -r[esolve] |
+                    -h[uman-readable] | -iec | -j[son] | -p[retty] |
+                    -f[amily] { inet | inet6 | mpls | bridge | link } |
+                    -4 | -6 | -M | -B | -0 |
+                    -l[oops] { maximum-addr-flush-attempts } | -echo | -br[ief] |
+                    -o[neline] | -t[imestamp] | -ts[hort] | -b[atch] [filename] |
+                    -rc[vbuf] [size] | -n[etns] name | -N[umeric] | -a[ll] |
+                    -c[olor]}
+[255]
+$ ss -tlnp
+State   Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process  
+LISTEN  0        4096           127.0.0.1:27017          0.0.0.0:*              
+LISTEN  0        128              0.0.0.0:22             0.0.0.0:*              
+LISTEN  0        4096          127.0.0.11:40435          0.0.0.0:*              
+[0]
+$ sudo ss -tlnp
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port    Process                                                                         
+LISTEN    0         4096             127.0.0.1:27017            0.0.0.0:*        users:(("mongod",pid=288,fd=9))                                                
+LISTEN    0         128                0.0.0.0:22               0.0.0.0:*        users:(("sshd",pid=93,fd=7))                                                   
+LISTEN    0         4096            127.0.0.11:40435            0.0.0.0:*                                                                                       
+[0]
+$ ss -tln
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port    
+LISTEN    0         4096             127.0.0.1:27017            0.0.0.0:*       
+LISTEN    0         128                0.0.0.0:22               0.0.0.0:*       
+LISTEN    0         4096            127.0.0.11:40435            0.0.0.0:*       
+[0]
+$ ss -lntp
+State   Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process  
+LISTEN  0        4096           127.0.0.1:27017          0.0.0.0:*              
+LISTEN  0        128              0.0.0.0:22             0.0.0.0:*              
+LISTEN  0        4096          127.0.0.11:40435          0.0.0.0:*              
+[0]
+$ ss -tnp
+State   Recv-Q   Send-Q     Local Address:Port     Peer Address:Port  Process   
+[0]
+$ ss -tan
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port    
+LISTEN    0         4096             127.0.0.1:27017            0.0.0.0:*       
+LISTEN    0         128                0.0.0.0:22               0.0.0.0:*       
+LISTEN    0         4096            127.0.0.11:40435            0.0.0.0:*       
+[0]
+$ ss -s
+Total: 99
+TCP:   21 (estab 0, closed 18, orphaned 0, timewait 0)
+
+Transport Total     IP        IPv6
+RAW	  0         0         0        
+UDP	  2         2         0        
+TCP	  3         3         0        
+INET	  5         5         0        
+FRAG	  0         0         0        
+
+[0]
+$ ss -ulnp
+State   Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process  
+UNCONN  0        0              127.0.0.1:323            0.0.0.0:*              
+UNCONN  0        0             127.0.0.11:51759          0.0.0.0:*              
+[0]
+$ getent hosts mongodb1.example.net
+10.0.0.11       mongodb1.example.net
+[0]
+$ getent hosts mongodb1
+10.0.0.11       mongodb1.example.net
+[0]
+$ getent hosts localhost
+127.0.0.1       localhost
+[0]
+$ getent hosts nosuch
+[2]
+$ getent hosts 10.0.0.11
+10.0.0.11       mongodb1.example.net
+[0]
+$ getent passwd cloud-user
+cloud-user:x:1000:1000:Cloud User:/home/cloud-user:/bin/bash
+[0]
+$ getent group wheel
+wheel:x:10:
+[0]
+$ getent ahosts mongodb1.example.net
+10.0.0.11       STREAM mongodb1.example.net
+10.0.0.11       DGRAM  
+10.0.0.11       RAW    
+[0]
+$ getent bogus x
+Unknown database: bogus
+Try `getent --help' or `getent --usage' for more information.
+[1]
+$ getent
+getent: wrong number of arguments
+Try `getent --help' or `getent --usage' for more information.
+[1]
+$ ping -c 3 mongodb1.example.net
+PING mongodb1.example.net (10.0.0.11) 56(84) bytes of data.
+64 bytes from mongodb1.example.net (10.0.0.11): icmp_seq=1 ttl=64 time=1.64 ms
+64 bytes from mongodb1.example.net (10.0.0.11): icmp_seq=2 ttl=64 time=0.094 ms
+64 bytes from mongodb1.example.net (10.0.0.11): icmp_seq=3 ttl=64 time=0.088 ms
+
+--- mongodb1.example.net ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2032ms
+rtt min/avg/max/mdev = 0.088/0.606/1.637/0.728 ms
+[0]
+$ ping -c 2 10.0.0.12
+PING 10.0.0.12 (10.0.0.12) 56(84) bytes of data.
+64 bytes from 10.0.0.12: icmp_seq=1 ttl=64 time=0.935 ms
+64 bytes from 10.0.0.12: icmp_seq=2 ttl=64 time=0.077 ms
+
+--- 10.0.0.12 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+rtt min/avg/max/mdev = 0.077/0.506/0.935/0.429 ms
+[0]
+$ ping -c 1 nosuch.example.net
+ping: nosuch.example.net: Name or service not known
+[2]
+$ ping -c 2 -W 1 10.0.0.99
+PING 10.0.0.99 (10.0.0.99) 56(84) bytes of data.
+
+--- 10.0.0.99 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1018ms
+
+[1]
+$ ping -c 2 127.0.0.1
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.581 ms
+64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.051 ms
+
+--- 127.0.0.1 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1012ms
+rtt min/avg/max/mdev = 0.051/0.316/0.581/0.265 ms
+[0]
+$ ping -c 1 localhost
+PING localhost (127.0.0.1) 56(84) bytes of data.
+64 bytes from localhost (127.0.0.1): icmp_seq=1 ttl=64 time=0.029 ms
+
+--- localhost ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.029/0.029/0.029/0.000 ms
+[0]
+$ ping
+ping: usage error: Destination address required
+[1]

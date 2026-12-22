@@ -1,6 +1,10 @@
 import { answerDnf } from './commands/dnf';
+import { answerRm } from './commands/fileops';
 import { answerPolkit } from './commands/systemctl';
 import { answerHostKey } from './commands/ssh';
+import { setFileClock, setProcFiles } from './fs';
+import { procFile } from './commands/settings';
+import { assignShellPid } from './machine';
 import { LOGIN_USER } from './image';
 import { parse } from './shell/parse';
 import type { Ctl, Io, Line, Note, Session } from './shell/run';
@@ -47,6 +51,8 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   const tick = (step: number) => {
     if (now === undefined) playground.clock += step;
   };
+  setFileClock(() => playground.start + playground.clock);
+  setProcFiles((h, path) => procFile(playground, h, path));
   settle(playground, (playground.start + playground.clock) * 1000);
   const host = currentHost(playground);
   const screen = new Screen();
@@ -64,6 +70,7 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
     stdin: '',
     out: (t) => screen.write(t, 'out'),
     err: (t) => screen.write(t, 'err'),
+    tty: true,
   };
 
   if (host.mongosh && !playground.ask) {
@@ -112,6 +119,7 @@ function answer(c: ReturnType<typeof makeCall>, ask: Ask, input: string): number
   if (ask.kind === 'hostkey') return answerHostKey(c, ask, input);
   if (ask.kind === 'dnf') return answerDnf(c, ask, input);
   if (ask.kind === 'polkit') return answerPolkit(c, ask.verb, ask.unit);
+  if (ask.kind === 'rm') return answerRm(c, ask, input);
   // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
   // PAM waits about 2 seconds after a failure, then su about 1.
   c.s.playground.clock += 1;
@@ -132,6 +140,7 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
   } else if (ctl.enter) {
     host.outer.push(host.shell);
     host.shell = ctl.enter;
+    if (playground.at !== null) assignShellPid(host as Server, host.shell, false);
   } else if (ctl.login !== undefined) {
     // sshd starts a login shell; bash reads back the history it saved at the last logout.
     const server = playground.servers[ctl.login]!;
@@ -141,6 +150,7 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
     };
     server.outer = [];
     server.lastLogin = now(playground);
+    assignShellPid(server, server.shell, true);
     playground.at = ctl.login;
   } else if (ctl.exit && host.outer.length) {
     // Back to the shell that started this one, as when `sudo -i` returns.

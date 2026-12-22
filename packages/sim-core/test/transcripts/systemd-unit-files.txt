@@ -72,8 +72,6 @@ Failed to stop mongo.service: Unit mongo.service not loaded.
 Failed to restart mongo.service: Unit mongo.service not found.
 [cloud-user@mongodb0 ~]$ systemctl is-enabled mongo
 Failed to get unit file state for mongo.service: No such file or directory
-[cloud-user@mongodb0 ~]$ systemctl status sshd
-(sshd.service runs on the RHEL 9 image, but the lab doesn't act it out yet)
 [cloud-user@mongodb0 ~]$ systemctl is-active sshd
 active
 [cloud-user@mongodb0 ~]$ systemctl status firewalld

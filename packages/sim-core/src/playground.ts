@@ -1,4 +1,14 @@
-import { BASE_DIRS, baseFiles, FILE_MODES, LOGIN_USER, RHEL_REPOS } from './image';
+import {
+  BASE_DIRS,
+  BASE_LINKS,
+  baseFiles,
+  FILE_MODES,
+  LOGIN_KEY,
+  LOGIN_USER,
+  RHEL_REPOS,
+  SKEL,
+  SKEL_TIME,
+} from './image';
 import type { FwRuntime } from './firewalld/daemon';
 import { bootWithFirewalld } from './firewalld/install';
 import type { MongodRun } from './mongod/process';
@@ -19,12 +29,18 @@ export interface FileNode {
   size?: number;
   /** A symbolic link: where it points. */
   link?: string;
+  /** Last changed, in seconds since 1970. Without one, the image's build time. */
+  mtime?: number;
+  /** Its SELinux context, when it isn't the policy's default for its path (see selinux/context). */
+  context?: string;
 }
 
 export interface DirNode {
   owner: string;
   group: string;
   mode: number;
+  mtime?: number;
+  context?: string;
 }
 
 export interface Fs {
@@ -43,6 +59,10 @@ export interface ShellState {
   vars: Record<string, string>;
   /** `$?` */
   status: number;
+  /** Its process ID, given when something first asks (ps, $$). */
+  pid?: number;
+  /** Limits set with ulimit, by option letter: [soft, hard], -1 for unlimited. */
+  limits?: Record<string, [number, number]>;
   history: string[];
 }
 
@@ -113,6 +133,15 @@ export type Ask =
       command: string | null;
     }
   | { kind: 'password'; user: string }
+  /** rm asking before it removes a file the user can't write; the first operand is the one asked about. */
+  | {
+      kind: 'rm';
+      operands: string[];
+      recursive: boolean;
+      verbose: boolean;
+      dir: boolean;
+      status: number;
+    }
   /** polkit's text agent asking for root's password, for systemctl run without sudo. */
   | { kind: 'polkit'; verb: string; unit: string }
   | {
@@ -198,9 +227,27 @@ function baseFs(boot: number): Fs {
   for (const [path, mode] of BASE_DIRS) fs.dirs[path] = { owner: 'root', group: 'root', mode };
   for (const [path, content] of Object.entries(baseFiles(boot))) {
     fs.files[path] = { content, owner: 'root', group: 'root', mode: FILE_MODES[path] ?? 0o644 };
+    // The kernel's own files date from boot.
+    if (/^\/(proc|sys)\//.test(path)) fs.files[path]!.mtime = boot;
+  }
+  for (const [path, link] of Object.entries(BASE_LINKS)) {
+    fs.files[path] = { content: '', owner: 'root', group: 'root', mode: 0o777, link };
   }
   const home = `/home/${LOGIN_USER}`;
-  fs.dirs[home] = { owner: LOGIN_USER, group: LOGIN_USER, mode: 0o700 };
+  // cloud-init creates the login user and its home a few seconds into the first boot.
+  fs.dirs[home] = { owner: LOGIN_USER, group: LOGIN_USER, mode: 0o700, mtime: boot + 11 };
+  fs.files['/etc/sudoers.d/90-cloud-init-users']!.mtime = boot + 12;
+  const own = { owner: LOGIN_USER, group: LOGIN_USER };
+  for (const [name, content] of Object.entries(SKEL)) {
+    fs.files[`${home}/${name}`] = { ...own, content, mode: 0o644, mtime: SKEL_TIME };
+  }
+  fs.dirs[`${home}/.ssh`] = { ...own, mode: 0o700, mtime: boot + 12 };
+  fs.files[`${home}/.ssh/authorized_keys`] = {
+    ...own,
+    content: LOGIN_KEY,
+    mode: 0o600,
+    mtime: boot + 12,
+  };
   return fs;
 }
 
@@ -268,11 +315,13 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
   spec.servers.forEach((s, k) => {
     if (s.firewalld) bootWithFirewalld(pg, pg.servers[k]!, (pg.start - BOOT_LEAD + 6) * 1000);
   });
+  // The learner logged in just before the lab started: its PIDs are among those already used.
+  if (pg.at !== null) pg.servers[pg.at]!.shell.pid = pg.servers[pg.at]!.systemd.nextPid - 1;
   return pg;
 }
 
 /** The servers booted, and cloud-init ran, this long before the lab starts. Illustrative. */
-const BOOT_LEAD = 95;
+export const BOOT_LEAD = 95;
 
 /** What sshd starts for cloud-user: a login shell with the PATH from /etc/profile and ~/.bashrc. */
 export function loginShell(user: string, home: string): ShellState {

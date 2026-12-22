@@ -1,0 +1,22 @@
+ 15:39:58 up 10 min,  1 user,  load average: 0.03, 0.04, 0.01
+USER     TTY        LOGIN@   IDLE   JCPU   PCPU WHAT
+cloud-us pts/2     15:39    2.00s  0.00s  0.00s w
+---
+cloud-user pts/2        2026-12-20 15:39 (10.0.0.11)
+ 15:39:58 up 10 min,  1 user,  load average: 0.03, 0.04, 0.01
+cloud-us pts/2     15:39    2.00s  0.00s  0.00s w -h
+---
+    PID TTY          TIME CMD
+    957 pts/2    00:00:00 bash
+    974 pts/2    00:00:00 ps
+---
+cloud-u+     949     947  0 15:39 ?        00:00:00 (sd-pam)
+cloud-u+     956     943  0 15:39 ?        00:00:00 sshd-session: cloud-user@pts/2
+cloud-u+     957     956  0 15:39 pts/2    00:00:00 bash -c stty cols 80; sleep 2; w; echo ---; who; uptime; w -h; echo ---; ps; echo ---; ps -ef | tail -5; ps aux | tail -4
+cloud-u+     975     957  0 15:39 pts/2    00:00:00 ps -ef
+cloud-u+     976     957  0 15:39 pts/2    00:00:00 /usr/bin/coreutils --coreutils-prog-shebang=tail /usr/bin/tail -5
+cloud-u+     956  0.0  0.0  18052  7684 ?        S    15:39   0:00 sshd-session: cloud-user@pts/2
+cloud-u+     957  0.0  0.0   4604  3416 pts/2    Ss+  15:39   0:00 bash -c stty cols 80; sleep 2; w; echo ---; who; uptime; w -h; echo ---; ps; echo ---; ps -ef | tail -5; ps aux | tail -4
+cloud-u+     977  0.0  0.0   7452  3412 pts/2    R+   15:39   0:00 ps aux
+cloud-u+     978  0.0  0.0   5352  2736 pts/2    S+   15:39   0:00 /usr/bin/coreutils --coreutils-prog-shebang=tail /usr/bin/tail -4
+Connection to 10.0.0.10 closed.

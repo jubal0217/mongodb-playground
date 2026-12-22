@@ -240,5 +240,39 @@
       "step-down-freeze.steps",
       "step-down-freeze.txt"
     ]
+  },
+  "rhel-9.8-everyday": {
+    "what": "Everyday commands (files, text, system, disks, network, processes, services, settings) typed as cloud-user in the containers of replset-9.0.9. Each .txt file lists '$ command', what it printed (stdout and stderr together), then its exit status in brackets. login.txt is w, who, uptime and ps run over ssh from mongodb1.",
+    "image": "registry.access.redhat.com/ubi9/ubi-init:9.8",
+    "packages": [
+      "coreutils-single-8.32-41.el9_8.1",
+      "grep-3.6-5.el9",
+      "sed-4.8-10.el9",
+      "bash-5.1.8-9.el9",
+      "procps-ng-3.3.17-15.el9",
+      "hostname-3.23-6.el9",
+      "iproute-6.17.0-2.el9",
+      "iputils-20210202-15.el9_7",
+      "glibc-langpack-en-2.34-284.el9_8.4",
+      "util-linux-2.37.4-28.el9_9.1 (AlmaLinux 9.9 build)",
+      "systemd-252-79.el9_9.1 (AlmaLinux 9.9 build)",
+      "openssh-server-9.9p1-17.el9_9 (AlmaLinux 9.9 build)",
+      "chrony-4.8-1.el9 (AlmaLinux 9 build)",
+      "NetworkManager-1.54.4-3.el9",
+      "mongodb-org-server-9.0.9-1.el9"
+    ],
+    "terminal": "80 columns (stty), LANG=en_US.UTF-8",
+    "retrieved": "2026-12-20",
+    "notes": "A container isn't the lab's KVM VM: SELinux is off (ls -Z shows ?), the file systems are overlay and ext4, the disks, CPUs and memory are the host's, docker exec runs with umask 000, and there are no kernel threads or login sessions. Those outputs are used for their layout only; the lab's own values follow Red Hat's KVM guest image at 2 vCPUs, 4 GiB and 20 GB, and are illustrative. Left out of the files: the host's kernel version (replaced with HOST-KERNEL), its kernel build line, the container's resolver settings, and container IDs (replaced with CONTAINER).",
+    "files": [
+      "disk.txt",
+      "files.txt",
+      "login.txt",
+      "network.txt",
+      "processes.txt",
+      "services.txt",
+      "system.txt",
+      "text.txt"
+    ]
   }
 }

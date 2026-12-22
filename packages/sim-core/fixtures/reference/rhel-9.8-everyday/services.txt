@@ -1,0 +1,334 @@
+$ systemctl status sshd
+● sshd.service - OpenSSH server daemon
+     Loaded: loaded (/usr/lib/systemd/system/sshd.service; enabled; preset: enabled)
+     Active: active (running) since Sun 2026-12-20 15:31:41 UTC; 7min ago
+       Docs: man:sshd(8)
+             man:sshd_config(5)
+   Main PID: 93 (sshd)
+     CGroup: /docker/CONTAINER/system.slice/sshd.service
+             └─93 "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups"
+
+Dec 20 15:31:41 mongodb0.example.net systemd[1]: Starting OpenSSH server dae…...
+Dec 20 15:31:41 mongodb0.example.net sshd[93]: Server listening on 0.0.0.0 p…22.
+Dec 20 15:31:41 mongodb0.example.net systemd[1]: Started OpenSSH server daemon.
+Hint: Some lines were ellipsized, use -l to show in full.
+[0]
+$ systemctl status chronyd
+● chronyd.service - NTP client/server
+     Loaded: loaded (/usr/lib/systemd/system/chronyd.service; enabled; preset: enabled)
+     Active: active (running) since Sun 2026-12-20 15:32:26 UTC; 7min ago
+       Docs: man:chronyd(8)
+             man:chrony.conf(5)
+    Process: 264 ExecStart=/usr/sbin/chronyd $OPTIONS (code=exited, status=0/SUCCESS)
+   Main PID: 266 (chronyd)
+     CGroup: /docker/CONTAINER/system.slice/chronyd.service
+             └─266 /usr/sbin/chronyd -F 2
+
+Dec 20 15:32:26 mongodb0.example.net systemd[1]: Starting NTP client/server...
+Dec 20 15:32:26 mongodb0.example.net chronyd[266]: chronyd version 4.8 start…UG)
+Dec 20 15:32:26 mongodb0.example.net chronyd[266]: Loaded 0 symmetric keys
+Dec 20 15:32:26 mongodb0.example.net chronyd[266]: Could not open command so…323
+Dec 20 15:32:26 mongodb0.example.net chronyd[266]: Using right/UTC timezone …ata
+Dec 20 15:32:26 mongodb0.example.net chronyd[266]: Loaded seccomp filter (le… 2)
+Dec 20 15:32:26 mongodb0.example.net systemd[1]: Started NTP client/server.
+Dec 20 15:34:49 mongodb0.example.net chronyd[266]: Can't synchronise: no sel…es)
+Hint: Some lines were ellipsized, use -l to show in full.
+[0]
+$ systemctl status NetworkManager
+● NetworkManager.service - Network Manager
+     Loaded: loaded (/usr/lib/systemd/system/NetworkManager.service; enabled; preset: enabled)
+     Active: active (running) since Sun 2026-12-20 15:31:41 UTC; 7min ago
+       Docs: man:NetworkManager(8)
+   Main PID: 75 (NetworkManager)
+     CGroup: /docker/CONTAINER/system.slice/NetworkManager.service
+             └─75 /usr/sbin/NetworkManager --no-daemon
+
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…')
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…')
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…NS
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…')
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…')
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…')
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…TE
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…d.
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…AL
+Dec 20 15:31:51 mongodb0.example.net NetworkManager[75]: <info>  [1797780711.…te
+Hint: Some lines were ellipsized, use -l to show in full.
+[0]
+$ systemctl status sshd.service --no-pager
+● sshd.service - OpenSSH server daemon
+     Loaded: loaded (/usr/lib/systemd/system/sshd.service; enabled; preset: enabled)
+     Active: active (running) since Sun 2026-12-20 15:31:41 UTC; 7min ago
+       Docs: man:sshd(8)
+             man:sshd_config(5)
+   Main PID: 93 (sshd)
+     CGroup: /docker/CONTAINER/system.slice/sshd.service
+             └─93 "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups"
+
+Dec 20 15:31:41 mongodb0.example.net systemd[1]: Starting OpenSSH server dae…...
+Dec 20 15:31:41 mongodb0.example.net sshd[93]: Server listening on 0.0.0.0 p…22.
+Dec 20 15:31:41 mongodb0.example.net systemd[1]: Started OpenSSH server daemon.
+Hint: Some lines were ellipsized, use -l to show in full.
+[0]
+$ systemctl is-active sshd chronyd NetworkManager
+active
+active
+active
+[0]
+$ systemctl is-enabled sshd chronyd NetworkManager
+enabled
+enabled
+enabled
+[0]
+$ sysctl vm.swappiness
+vm.swappiness = 60
+[0]
+$ sysctl vm.max_map_count
+vm.max_map_count = 65530
+[0]
+$ sysctl -n vm.swappiness
+60
+[0]
+$ sysctl vm.swappiness vm.dirty_ratio
+vm.swappiness = 60
+vm.dirty_ratio = 20
+[0]
+$ sysctl kernel.hostname
+kernel.hostname = mongodb0.example.net
+[0]
+$ sysctl net.ipv4.tcp_keepalive_time
+net.ipv4.tcp_keepalive_time = 7200
+[0]
+$ sysctl fs.file-max
+fs.file-max = 9223372036854775807
+[0]
+$ sysctl nosuch.key
+sysctl: cannot stat /proc/sys/nosuch/key: No such file or directory
+[1]
+$ sysctl -w vm.swappiness=1
+sysctl: permission denied on key "vm.swappiness"
+[1]
+$ sudo sysctl -w vm.swappiness=1
+vm.swappiness = 1
+[0]
+$ sudo sysctl vm.swappiness=bad
+sysctl: setting key "vm.swappiness": Invalid argument
+[0]
+$ sysctl -a | grep -c .
+sysctl: permission denied on key 'fs.pipe-keep'
+sysctl: permission denied on key 'kernel.cad_pid'
+sysctl: permission denied on key 'kernel.usermodehelper.bset'
+sysctl: permission denied on key 'kernel.usermodehelper.inheritable'
+sysctl: permission denied on key 'net.ipv4.tcp_fastopen_key'
+sysctl: permission denied on key 'vm.mmap_rnd_bits'
+sysctl: permission denied on key 'vm.mmap_rnd_compat_bits'
+sysctl: permission denied on key 'vm.stat_refresh'
+637
+[0]
+$ sudo sysctl -a 2>/dev/null | grep vm.swap
+vm.swappiness = 1
+[0]
+$ sysctl
+
+Usage:
+ sysctl [options] [variable[=value] ...]
+
+Options:
+  -a, --all            display all variables
+  -A                   alias of -a
+  -X                   alias of -a
+      --deprecated     include deprecated parameters to listing
+      --dry-run        Print the key and values but do not write
+  -b, --binary         print value without new line
+  -e, --ignore         ignore unknown variables errors
+  -N, --names          print variable names without values
+  -n, --values         print only values of the given variable(s)
+  -p, --load[=<file>]  read values from file
+  -f                   alias of -p
+      --system         read values from all system directories
+  -r, --pattern <expression>
+                       select setting that match expression
+  -q, --quiet          do not echo variable set
+  -w, --write          enable writing a value to variable
+  -o                   does nothing
+  -x                   does nothing
+  -d                   alias of -h
+
+ -h, --help     display this help and exit
+ -V, --version  output version information and exit
+
+For more details see sysctl(8).
+[1]
+$ sysctl -p
+[0]
+$ sudo sysctl -p
+[0]
+$ sudo sysctl --system | head -20
+* Applying /usr/lib/sysctl.d/10-default-yama-scope.conf ...
+* Applying /usr/lib/sysctl.d/50-coredump.conf ...
+* Applying /usr/lib/sysctl.d/50-default.conf ...
+* Applying /usr/lib/sysctl.d/50-pid-max.conf ...
+* Applying /usr/lib/sysctl.d/50-redhat.conf ...
+* Applying /etc/sysctl.d/99-sysctl.conf ...
+* Applying /etc/sysctl.conf ...
+kernel.core_pattern = |/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h %d %F
+kernel.core_pipe_limit = 16
+fs.suid_dumpable = 2
+kernel.core_uses_pid = 1
+net.ipv4.conf.default.rp_filter = 2
+net.ipv4.conf.eth0.rp_filter = 2
+net.ipv4.conf.lo.rp_filter = 2
+net.ipv4.conf.default.accept_source_route = 0
+net.ipv4.conf.eth0.accept_source_route = 0
+net.ipv4.conf.lo.accept_source_route = 0
+net.ipv4.conf.default.promote_secondaries = 1
+net.ipv4.conf.eth0.promote_secondaries = 1
+net.ipv4.conf.lo.promote_secondaries = 1
+[0]
+$ ulimit
+unlimited
+[0]
+$ ulimit -a
+real-time non-blocking time  (microseconds, -R) unlimited
+core file size              (blocks, -c) 0
+data seg size               (kbytes, -d) unlimited
+scheduling priority                 (-e) 0
+file size                   (blocks, -f) unlimited
+pending signals                     (-i) 64258
+max locked memory           (kbytes, -l) 8192
+max memory size             (kbytes, -m) unlimited
+open files                          (-n) 20000
+pipe size                (512 bytes, -p) 8
+POSIX message queues         (bytes, -q) 819200
+real-time priority                  (-r) 0
+stack size                  (kbytes, -s) 8192
+cpu time                   (seconds, -t) unlimited
+max user processes                  (-u) 64258
+virtual memory              (kbytes, -v) unlimited
+file locks                          (-x) unlimited
+[0]
+$ ulimit -n
+20000
+[0]
+$ ulimit -u
+64258
+[0]
+$ ulimit -Hn
+20000
+[0]
+$ ulimit -Sn
+20000
+[0]
+$ ulimit -n 64000
+bash: ulimit: open files: cannot modify limit: Operation not permitted
+[1]
+$ ulimit -n 1000
+[0]
+$ ulimit -n
+1000
+[0]
+$ ulimit -x
+unlimited
+[0]
+$ cat /proc/sys/vm/swappiness
+1
+[0]
+$ cat /proc/sys/fs/file-max
+9223372036854775807
+[0]
+$ cat /sys/kernel/mm/transparent_hugepage/enabled
+always [madvise] never
+[0]
+$ cat /sys/kernel/mm/transparent_hugepage/defrag
+always defer defer+madvise [madvise] never
+[0]
+$ cat /proc/self/limits
+Limit                     Soft Limit           Hard Limit           Units     
+Max cpu time              unlimited            unlimited            seconds   
+Max file size             unlimited            unlimited            bytes     
+Max data size             unlimited            unlimited            bytes     
+Max stack size            8388608              unlimited            bytes     
+Max core file size        0                    unlimited            bytes     
+Max resident set          unlimited            unlimited            bytes     
+Max processes             64258                64258                processes 
+Max open files            1000                 1000                 files     
+Max locked memory         8388608              8388608              bytes     
+Max address space         unlimited            unlimited            bytes     
+Max file locks            unlimited            unlimited            locks     
+Max pending signals       64258                64258                signals   
+Max msgqueue size         819200               819200               bytes     
+Max nice priority         0                    0                    
+Max realtime priority     0                    0                    
+Max realtime timeout      unlimited            unlimited            us        
+[0]
+$ cat /proc/$(pgrep mongod)/limits
+Limit                     Soft Limit           Hard Limit           Units     
+Max cpu time              unlimited            unlimited            seconds   
+Max file size             unlimited            unlimited            bytes     
+Max data size             unlimited            unlimited            bytes     
+Max stack size            8388608              unlimited            bytes     
+Max core file size        unlimited            unlimited            bytes     
+Max resident set          unlimited            unlimited            bytes     
+Max processes             64000                64000                processes 
+Max open files            20000                20000                files     
+Max locked memory         8388608              8388608              bytes     
+Max address space         unlimited            unlimited            bytes     
+Max file locks            unlimited            unlimited            locks     
+Max pending signals       64258                64258                signals   
+Max msgqueue size         819200               819200               bytes     
+Max nice priority         0                    0                    
+Max realtime priority     0                    0                    
+Max realtime timeout      unlimited            unlimited            us        
+[0]
+$ sudo cat /proc/$(pgrep mongod)/limits
+Limit                     Soft Limit           Hard Limit           Units     
+Max cpu time              unlimited            unlimited            seconds   
+Max file size             unlimited            unlimited            bytes     
+Max data size             unlimited            unlimited            bytes     
+Max stack size            8388608              unlimited            bytes     
+Max core file size        unlimited            unlimited            bytes     
+Max resident set          unlimited            unlimited            bytes     
+Max processes             64000                64000                processes 
+Max open files            20000                20000                files     
+Max locked memory         8388608              8388608              bytes     
+Max address space         unlimited            unlimited            bytes     
+Max file locks            unlimited            unlimited            locks     
+Max pending signals       64258                64258                signals   
+Max msgqueue size         819200               819200               bytes     
+Max nice priority         0                    0                    
+Max realtime priority     0                    0                    
+Max realtime timeout      unlimited            unlimited            us        
+[0]
+$ ls /proc/sys/vm
+admin_reserve_kbytes	     nr_hugepages
+compaction_proactiveness     nr_hugepages_mempolicy
+compact_memory		     nr_overcommit_hugepages
+compact_unevictable_allowed  numa_stat
+defrag_mode		     numa_zonelist_order
+dirty_background_bytes	     oom_dump_tasks
+dirty_background_ratio	     oom_kill_allocating_task
+dirty_bytes		     oom_kill_now
+dirty_expire_centisecs	     overcommit_kbytes
+dirty_ratio		     overcommit_memory
+dirtytime_expire_seconds     overcommit_ratio
+dirty_writeback_centisecs    page-cluster
+drop_caches		     page_lock_unfairness
+extfrag_threshold	     panic_on_oom
+first_touch_accounting	     percpu_pagelist_high_fraction
+hugetlb_optimize_vmemmap     read_ahead_most_kb
+hugetlb_shm_group	     shrink_inodes_with_pagecache
+laptop_mode		     stat_interval
+legacy_va_layout	     stat_refresh
+lowmem_reserve_ratio	     swappiness
+max_map_count		     unprivileged_userfaultfd
+memfd_noexec		     user_reserve_kbytes
+min_free_kbytes		     vfs_cache_pressure
+min_slab_ratio		     vfs_cache_pressure_denom
+min_unmapped_ratio	     watermark_boost_factor
+mmap_min_addr		     watermark_scale_factor
+mmap_rnd_bits		     zone_reclaim_mode
+mmap_rnd_compat_bits
+[0]
+$ echo 1 > /proc/sys/vm/swappiness
+bash: /proc/sys/vm/swappiness: Permission denied
+[1]

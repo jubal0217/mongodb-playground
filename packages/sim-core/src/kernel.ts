@@ -15,6 +15,14 @@ const CHOICES: Record<string, string[]> = {
 const RANGES: Record<string, [number, number]> = {
   '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': [0, 511],
   '/proc/sys/vm/overcommit_memory': [0, 2],
+  '/proc/sys/vm/swappiness': [0, 200],
+  '/proc/sys/vm/dirty_ratio': [0, 100],
+  '/proc/sys/vm/dirty_background_ratio': [0, 100],
+  '/proc/sys/vm/zone_reclaim_mode': [0, 15],
+  '/proc/sys/kernel/numa_balancing': [0, 1],
+  '/proc/sys/net/ipv4/tcp_keepalive_time': [1, 32767],
+  '/proc/sys/net/ipv4/tcp_keepalive_intvl': [1, 32767],
+  '/proc/sys/net/ipv4/tcp_keepalive_probes': [1, 127],
 };
 
 /** The file's new text after writing `content`, 'Invalid argument', or null if not a setting. */
@@ -29,6 +37,12 @@ export function writeSetting(path: string, content: string): string | 'Invalid a
   if (range) {
     if (!/^\d+$/.test(value) || +value < range[0] || +value > range[1]) return 'Invalid argument';
     return `${+value}\n`;
+  }
+  // Any other number under /proc/sys: the kernel parses integers and refuses anything else.
+  if (path.startsWith('/proc/sys/')) {
+    const nums = value.split(/\s+/);
+    if (!nums.every((n) => /^-?\d+$/.test(n))) return 'Invalid argument';
+    return nums.join('\t') + '\n';
   }
   return null;
 }

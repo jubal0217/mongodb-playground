@@ -6,6 +6,24 @@ import { dnf } from './dnf';
 import { firewallCmd } from './firewall-cmd';
 import { rpm } from './rpm';
 import { cat, clear, tee } from './files';
+import { cp, ls, mkdir, mv, rm, touch } from './fileops';
+import { grep, head, sed, sort, tail, wc } from './text';
+import { getent, ip, ping, ss } from './netinfo';
+import { pgrep, ps, top } from './procs';
+import { sysctl } from './settings';
+import {
+  date,
+  df,
+  free,
+  hostname,
+  hostnamectl,
+  lsblk,
+  nproc,
+  uname,
+  uptime,
+  w,
+  who,
+} from './sysinfo';
 import { groupsCmd, id, whoami } from './ids';
 import { ssh } from './ssh';
 import { su, sudo } from './sudo';
@@ -20,31 +38,62 @@ import { systemctl } from './systemctl';
 const PROGRAMS = new Map<string, Cmd>([
   ['cat', cat],
   ['clear', clear],
+  ['cp', cp],
   ['dnf', (c) => dnf(c)],
   ['echo', echo],
   ['false', falseCmd],
   ['firewall-cmd', firewallCmd],
   ['getenforce', getenforce],
   ['git', git],
+  ['grep', grep],
   ['groups', groupsCmd],
+  ['head', head],
   ['id', id],
   ['journalctl', journalctl],
+  ['ls', ls],
   ['make', make],
+  ['mkdir', mkdir],
   ['mongosh', mongosh],
+  ['mv', mv],
   ['printf', printf],
+  ['rm', rm],
   ['rpm', rpm],
+  ['sed', sed],
   ['semodule', semodule],
   ['sestatus', sestatus],
   ['setenforce', setenforce],
+  ['sort', sort],
   ['pwd', pwd],
   // Looked up when called: ssh.ts imports the shell runner, which imports this file.
   ['ssh', (c) => ssh(c)],
   ['su', su],
+  ['sysctl', (c) => sysctl(c)],
   ['sudo', (c) => sudo(c, dispatch)],
   // systemctl runs ExecStart= scripts through the shell runner, which imports this file.
   ['systemctl', (c) => systemctl(c)],
+  ['tail', tail],
   ['tee', tee],
+  ['top', top],
+  ['touch', touch],
   ['true', trueCmd],
+  ['wc', wc],
+  ['date', date],
+  ['getent', getent],
+  ['ip', ip],
+  ['pgrep', pgrep],
+  ['ping', ping],
+  ['ps', ps],
+  ['ss', ss],
+  ['df', df],
+  ['free', free],
+  ['hostname', hostname],
+  ['hostnamectl', hostnamectl],
+  ['lsblk', lsblk],
+  ['nproc', nproc],
+  ['uname', uname],
+  ['uptime', uptime],
+  ['w', w],
+  ['who', who],
   ['whoami', whoami],
   ['yum', (c) => dnf(c)],
 ]);

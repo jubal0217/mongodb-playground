@@ -4,15 +4,28 @@ import type { Cmd } from '../shell/run';
 export const cat: Cmd = (c) => {
   const files = c.argv.slice(1);
   const opts = files.filter((f) => f.startsWith('-') && f !== '-');
-  if (opts.length) {
+  const number = opts.length > 0 && opts.every((o) => o === '-n' || o === '--number');
+  if (opts.length && !number) {
     c.info(`(cat ${opts.join(' ')} isn't simulated yet)`);
     return 1;
   }
-  if (!files.length) files.push('-');
+  const names = files.filter((f) => !opts.includes(f));
+  if (!names.length) names.push('-');
   let status = 0;
-  for (const f of files) {
+  let line = 0;
+  // cat -n numbers lines across all the files, right-aligned in 6 columns and a tab.
+  const out = (text: string) =>
+    c.out(
+      number
+        ? text.replace(
+            /^(?=.)|(?<=\n)(?=.)|^(?=\n)|(?<=\n)(?=\n)/gs,
+            () => `${String(++line).padStart(6)}\t`,
+          )
+        : text,
+    );
+  for (const f of names) {
     if (f === '-') {
-      c.out(c.stdin);
+      out(c.stdin);
       continue;
     }
     const r = readFile(c.s.host, resolvePath(c.s.host, f), c.user);
@@ -22,7 +35,7 @@ export const cat: Cmd = (c) => {
         c.note(`${c.user} can't read ${f}. Read it as root: sudo cat ${f}`, 'info');
       }
       status = 1;
-    } else c.out(r.content);
+    } else out(r.content);
   }
   return status;
 };

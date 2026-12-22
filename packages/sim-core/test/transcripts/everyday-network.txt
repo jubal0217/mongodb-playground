@@ -1,0 +1,74 @@
+#playground: three-servers-replset-ready
+# Addresses, routes, listening sockets, name lookups and ping between the servers.
+# ss -p shows other users' processes only to root.
+[cloud-user@mongodb0 ~]$ ip a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 52:54:00:5c:a2:51 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.0.10/24 brd 10.0.0.255 scope global dynamic noprefixroute eth0
+       valid_lft 86075sec preferred_lft 86075sec
+    inet6 fe80::5054:ff:fe5c:a251/64 scope link noprefixroute
+       valid_lft forever preferred_lft forever
+[cloud-user@mongodb0 ~]$ ip -br a
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0             UP             10.0.0.10/24 fe80::5054:ff:fe5c:a251/64
+[cloud-user@mongodb0 ~]$ ip route
+default via 10.0.0.1 dev eth0 proto dhcp src 10.0.0.10 metric 100
+10.0.0.0/24 dev eth0 proto kernel scope link src 10.0.0.10 metric 100
+[cloud-user@mongodb0 ~]$ ss -tln
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port
+LISTEN    0         128                0.0.0.0:22               0.0.0.0:*
+LISTEN    0         4096             127.0.0.1:27017            0.0.0.0:*
+LISTEN    0         4096             10.0.0.10:27017            0.0.0.0:*
+LISTEN    0         128                   [::]:22                  [::]:*
+[cloud-user@mongodb0 ~]$ ss -tlnp
+State   Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process
+LISTEN  0        128              0.0.0.0:22             0.0.0.0:*
+LISTEN  0        4096           127.0.0.1:27017          0.0.0.0:*
+LISTEN  0        4096           10.0.0.10:27017          0.0.0.0:*
+LISTEN  0        128                 [::]:22                [::]:*
+[cloud-user@mongodb0 ~]$ sudo ss -tlnp
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port    Process
+LISTEN    0         128                0.0.0.0:22               0.0.0.0:*        users:(("sshd",pid=893,fd=3))
+LISTEN    0         4096             127.0.0.1:27017            0.0.0.0:*        users:(("mongod",pid=1819,fd=9))
+LISTEN    0         4096             10.0.0.10:27017            0.0.0.0:*        users:(("mongod",pid=1819,fd=10))
+LISTEN    0         128                   [::]:22                  [::]:*        users:(("sshd",pid=893,fd=4))
+[cloud-user@mongodb0 ~]$ getent hosts mongodb1.example.net
+10.0.0.11       mongodb1.example.net
+[cloud-user@mongodb0 ~]$ getent hosts localhost
+::1             localhost localhost.localdomain localhost6 localhost6.localdomain6
+[cloud-user@mongodb0 ~]$ getent hosts mongodb9.example.net
+[cloud-user@mongodb0 ~]$ ping -c 2 mongodb1.example.net
+PING mongodb1.example.net (10.0.0.11) 56(84) bytes of data.
+64 bytes from mongodb1.example.net (10.0.0.11): icmp_seq=1 ttl=64 time=0.629 ms
+64 bytes from mongodb1.example.net (10.0.0.11): icmp_seq=2 ttl=64 time=0.266 ms
+
+--- mongodb1.example.net ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+rtt min/avg/max/mdev = 0.266/0.448/0.629/0.181 ms
+[cloud-user@mongodb0 ~]$ ping -c 1 localhost
+PING localhost(localhost (::1)) 56 data bytes
+64 bytes from localhost (::1): icmp_seq=1 ttl=64 time=0.047 ms
+
+--- localhost ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.047/0.047/0.047/0.000 ms
+[cloud-user@mongodb0 ~]$ ping -c 1 mongodb9.example.net
+ping: mongodb9.example.net: Name or service not known
+[cloud-user@mongodb0 ~]$ ping mongodb2.example.net
+PING mongodb2.example.net (10.0.0.12) 56(84) bytes of data.
+64 bytes from mongodb2.example.net (10.0.0.12): icmp_seq=1 ttl=64 time=0.622 ms
+64 bytes from mongodb2.example.net (10.0.0.12): icmp_seq=2 ttl=64 time=0.259 ms
+64 bytes from mongodb2.example.net (10.0.0.12): icmp_seq=3 ttl=64 time=0.375 ms
+64 bytes from mongodb2.example.net (10.0.0.12): icmp_seq=4 ttl=64 time=0.467 ms
+^C
+
+--- mongodb2.example.net ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3002ms
+rtt min/avg/max/mdev = 0.259/0.431/0.622/0.133 ms
+(ping runs until Ctrl+C; the lab stops it after 4 replies)

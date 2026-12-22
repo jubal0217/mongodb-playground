@@ -125,6 +125,26 @@ ${LOGIN_USER} ALL=(ALL) NOPASSWD:ALL
 /** cloud-init's version plus the RPM release, as RHEL's spec file sets it. The release is illustrative. */
 export const CLOUD_INIT_VERSION = '24.4-8.el9';
 
+/**
+ * /etc/skel from bash-5.1.8 (GPL-3.0-or-later), which useradd copies into the login user's home.
+ * Their time in the package: 15 February 2024.
+ */
+export const SKEL: Record<string, string> = {
+  '.bash_logout': '# ~/.bash_logout\n\n',
+  '.bash_profile':
+    '# .bash_profile\n\n# Get the aliases and functions\nif [ -f ~/.bashrc ]; then\n\t. ~/.bashrc\nfi\n\n# User specific environment and startup programs\n',
+  '.bashrc':
+    '# .bashrc\n\n# Source global definitions\nif [ -f /etc/bashrc ]; then\n\t. /etc/bashrc\nfi\n\n# User specific environment\nif ! [[ "$PATH" =~ "$HOME/.local/bin:$HOME/bin:" ]]\nthen\n    PATH="$HOME/.local/bin:$HOME/bin:$PATH"\nfi\nexport PATH\n\n# Uncomment the following line if you don\'t like systemctl\'s auto-paging feature:\n# export SYSTEMD_PAGER=\n\n# User specific aliases and functions\nif [ -d ~/.bashrc.d ]; then\n\tfor rc in ~/.bashrc.d/*; do\n\t\tif [ -f "$rc" ]; then\n\t\t\t. "$rc"\n\t\tfi\n\tdone\nfi\n\nunset rc\n',
+};
+export const SKEL_TIME = Date.UTC(2024, 1, 15, 16, 13, 49) / 1000;
+
+/**
+ * The public key the learner's VM was created with, which cloud-init puts in authorized_keys.
+ * Made up.
+ */
+export const LOGIN_KEY =
+  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx0b2NrLWxhYi1rZXktbm90LWEtcmVhbC1rZXktMDAwMQ you@laptop\n';
+
 /** Files every server starts with. All belong to root; FILE_MODES has the ones that aren't 644. */
 export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/os-release': OS_RELEASE,
@@ -134,6 +154,7 @@ export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/group': GROUP,
   '/etc/sudoers.d/90-cloud-init-users': cloudInitSudoers(boot + 12),
   '/etc/selinux/config': SELINUX_CONFIG,
+  '/etc/sysctl.conf': SYSCTL_CONF,
   ...KERNEL_SETTINGS,
 });
 
@@ -152,7 +173,38 @@ export const KERNEL_SETTINGS: Record<string, string> = {
   '/sys/kernel/mm/transparent_hugepage/defrag': 'always defer defer+madvise [madvise] never\n',
   '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': '511\n',
   '/proc/sys/vm/overcommit_memory': '0\n',
+  // virtual-guest sets these two; the rest are the kernel's defaults for a 4 GiB VM.
+  '/proc/sys/vm/swappiness': '30\n',
+  '/proc/sys/vm/dirty_ratio': '30\n',
+  '/proc/sys/vm/dirty_background_ratio': '10\n',
+  '/proc/sys/vm/max_map_count': '65530\n',
+  '/proc/sys/vm/zone_reclaim_mode': '0\n',
+  '/proc/sys/fs/file-max': '9223372036854775807\n',
+  '/proc/sys/fs/nr_open': '1048576\n',
+  // RHEL's 50-pid-max.conf raises pid_max.
+  '/proc/sys/kernel/pid_max': '4194304\n',
+  '/proc/sys/kernel/threads-max': '29674\n',
+  '/proc/sys/kernel/numa_balancing': '0\n',
+  '/proc/sys/net/core/somaxconn': '4096\n',
+  '/proc/sys/net/ipv4/ip_local_port_range': '32768\t60999\n',
+  '/proc/sys/net/ipv4/tcp_fin_timeout': '60\n',
+  '/proc/sys/net/ipv4/tcp_keepalive_time': '7200\n',
+  '/proc/sys/net/ipv4/tcp_keepalive_intvl': '75\n',
+  '/proc/sys/net/ipv4/tcp_keepalive_probes': '9\n',
 };
+
+/** /etc/sysctl.conf from systemd-udev 252: comments only. */
+export const SYSCTL_CONF =
+  '# sysctl settings are defined through files in\n# /usr/lib/sysctl.d/, /run/sysctl.d/, and /etc/sysctl.d/.\n#\n# Vendors settings live in /usr/lib/sysctl.d/.\n# To override a whole file, create a new file with the same in\n# /etc/sysctl.d/ and put new settings there. To override\n# only specific settings, add a file with a lexically later\n# name in /etc/sysctl.d/ and put new settings there.\n#\n# For more information, see sysctl.conf(5) and sysctl.d(5).\n';
+/** The usrmerge links at the top of the tree. */
+export const BASE_LINKS: Record<string, string> = {
+  '/etc/sysctl.d/99-sysctl.conf': '../sysctl.conf',
+  '/bin': 'usr/bin',
+  '/lib': 'usr/lib',
+  '/lib64': 'usr/lib64',
+  '/sbin': 'usr/sbin',
+};
+
 export const FILE_MODES: Record<string, number> = {
   '/etc/sudoers.d/90-cloud-init-users': 0o440,
 };
@@ -163,6 +215,12 @@ export const FILE_MODES: Record<string, number> = {
  */
 export const umaskFor = (user: string): number => (user === 'root' ? 0o022 : 0o002);
 
+/**
+ * When the image's own files were last changed, for `ls -l`: redhat-release in the UBI 9.8 image
+ * is from 7 April 2026. Files from packages the learner installs get the package's build time.
+ */
+export const IMAGE_BUILT = Date.UTC(2026, 3, 7, 14, 2) / 1000;
+
 /** RHEL 9.8's kernel at release (RHBA-2026:18586), as uname -r and mongod print it. */
 export const KERNEL = '5.14.0-687.5.1.el9_8.x86_64';
 
@@ -172,6 +230,15 @@ export const SELINUX_CONTEXT = 'unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.
 /** Directories every server starts with, and their modes. */
 export const BASE_DIRS: [string, number][] = [
   ['/', 0o555],
+  ['/afs', 0o555],
+  ['/boot', 0o555],
+  ['/dev', 0o755],
+  ['/media', 0o755],
+  ['/mnt', 0o755],
+  ['/opt', 0o755],
+  ['/srv', 0o755],
+  ['/usr/sbin', 0o555],
+  ['/usr/lib64', 0o555],
   ['/etc', 0o755],
   ['/etc/sudoers.d', 0o750],
   ['/etc/yum.repos.d', 0o755],
@@ -183,6 +250,7 @@ export const BASE_DIRS: [string, number][] = [
   ['/etc/systemd/system', 0o755],
   ['/home', 0o755],
   ['/root', 0o550],
+  ['/var/tmp', 0o1777],
   ['/run', 0o755],
   ['/tmp', 0o1777],
   ['/usr', 0o755],
@@ -196,6 +264,12 @@ export const BASE_DIRS: [string, number][] = [
   ['/proc', 0o555],
   ['/proc/sys', 0o555],
   ['/proc/sys/vm', 0o555],
+  ['/proc/sys/fs', 0o555],
+  ['/proc/sys/kernel', 0o555],
+  ['/proc/sys/net', 0o555],
+  ['/proc/sys/net/core', 0o555],
+  ['/proc/sys/net/ipv4', 0o555],
+  ['/etc/sysctl.d', 0o755],
   ['/sys', 0o555],
   ['/sys/kernel', 0o755],
   ['/sys/kernel/mm', 0o755],
@@ -243,13 +317,11 @@ export const NOT_INSTALLED: Record<string, string> = {
  */
 export const ON_IMAGE = new Set(
   (
-    'alias awk bash chmod chown chronyc cp crontab curl cut date df dmesg du env file find free ' +
-    'getent getsebool grep head hostname hostnamectl ip kill killall less ' +
-    'ln ls lsblk lscpu lsmod man mkdir modprobe more mount mv nice nmcli nproc openssl passwd ' +
-    'pgrep pidof ping pkill ps python3 renice restorecon rm rsync scp sed semanage ' +
-    'setsebool sh source ss stat subscription-manager sysctl tail tar tcpdump ' +
-    'timedatectl top touch tr tuned-adm type ulimit umount uname uptime useradd usermod vi ' +
-    'visudo w watch wc which who xargs'
+    'alias awk bash chmod chown chronyc crontab curl cut dmesg du env file find getsebool ' +
+    'kill killall less ln lscpu lsmod man modprobe more mount nice nmcli openssl passwd ' +
+    'pidof pkill python3 renice restorecon rsync scp semanage setsebool sh source stat ' +
+    'subscription-manager tar tcpdump timedatectl tr tuned-adm type umount useradd usermod ' +
+    'vi visudo watch which xargs'
   ).split(' '),
 );
 
