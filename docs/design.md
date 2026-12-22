@@ -232,7 +232,7 @@ The palette is mostly warm neutral, with one blue for interaction, MongoDB green
 
 ### Neutral
 
-- **Paper** (`bg` #f1f0eb, dark #13110c): the page.
+- **Paper** (`bg` #f1f0eb, dark #13110c): the page. It is warm on purpose: the first, cooler greys sat one or two steps from LeafyGreen's grey scale (ADR 0005). Impeccable's `cream-palette` rule, which treats a warm page as a generated-site habit, is turned off in `.impeccable/config.json` for that reason.
 - **Sheet** (`surface` #faf9f7, dark #1b1912): the header, footer and anything that sits on the page.
 - **Shelf** (`panel` #e6e4dd, dark #27241b): hover fills and the current nav item.
 - **Ink** (`fg` #211c12, dark #e5e2db) and **Pencil** (`muted` #5d584b, dark #a7a39a): text and secondary text.
