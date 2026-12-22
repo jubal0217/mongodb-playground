@@ -46,3 +46,13 @@ The lab prints what ls, cp, grep, sed, ps, ss and the other everyday tools print
 `content/upstream/mongosh.json` has what mongosh 2.14.3 prints for `--help`, `help` and `rs.help()`. The text comes from the mongodb-mongosh-2.14.3 package and matches the source at github.com/mongodb-js/mongosh, tag v2.14.3. mongosh is under the Apache License 2.0. Its shorter messages (the greeting, the telemetry notice, error names) are in the simulator's code, as the recordings show them.
 
 The lab lays out values the way mongosh does, with Node.js's `util.inspect`: where lines break, how arrays line up in columns, when nesting turns into `[Object]`. The code in `packages/sim-core/src/mongosh/inspect.ts` is the lab's own, but it follows the rules in Node.js's `lib/internal/util/inspect.js`, which is under the MIT license, copyright Node.js contributors.
+
+## Fonts
+
+The site serves three open fonts, all under the SIL Open Font License 1.1. They come unchanged from @fontsource packages (version 5.3.1), which carry the license text, and the built site includes their font files.
+
+| Font                       | Package                                  | Copyright                                                |
+| -------------------------- | ---------------------------------------- | -------------------------------------------------------- |
+| Atkinson Hyperlegible Next | `@fontsource/atkinson-hyperlegible-next` | 2020-2024 The Atkinson Hyperlegible Next Project Authors |
+| Atkinson Hyperlegible Mono | `@fontsource/atkinson-hyperlegible-mono` | 2020-2024 The Atkinson Hyperlegible Mono Project Authors |
+| Barlow Semi Condensed      | `@fontsource/barlow-semi-condensed`      | 2017 The Barlow Project Authors                          |

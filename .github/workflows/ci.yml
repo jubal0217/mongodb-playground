@@ -92,18 +92,13 @@ jobs:
       - run: pnpm docs-check
 
   design:
-    # Report only: findings do not block the merge yet.
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - run: |
-          if [ -d apps/web/src ]; then
-            npx --yes impeccable@4.13.2 detect --github apps/web/src
-          else
-            echo "apps/web/src not found, nothing to scan"
-          fi
+      - run: npx --yes impeccable@4.13.16 detect --github apps/web/src
+        env:
+          DO_NOT_TRACK: '1'

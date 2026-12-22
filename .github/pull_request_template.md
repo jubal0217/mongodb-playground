@@ -13,7 +13,7 @@ Closes #
 - [ ] Conflicting doc pages are shown in a Docs note that quotes both.
 - [ ] New terminal output has proof, or is marked illustrative.
 - [ ] Prose files are read through for AI-sounding wording, and Vale passes.
-- [ ] UI changes are checked on the preview URL: phone and desktop, keyboard only, light and dark.
+- [ ] UI changes are checked on the preview URL: laptop size, keyboard only, light and dark.
 - [ ] Nothing from the "What never goes in the repository" list in CONTRIBUTING.md is in the diff.
 - [ ] If AI helped, this description says so.
 

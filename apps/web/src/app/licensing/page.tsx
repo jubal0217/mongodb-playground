@@ -12,20 +12,15 @@ export default function LicensingPage() {
       <h2>Code</h2>
       <p>
         The source code is released under the MIT licence. You can read the full text in the{' '}
-        <a href={`${siteConfig.repository}/blob/main/LICENSE`} target="_blank" rel="noopener">
-          LICENSE file
-        </a>
-        .
+        <a href={`${siteConfig.repository}/blob/main/LICENSE`}>LICENSE file</a>.
       </p>
 
       <h2>Content</h2>
       <p>
         The documentation map (<code>content/docmap</code>) and the lesson text (
         <code>content/en</code>) are released under{' '}
-        <a href={siteConfig.licenseUrl} target="_blank" rel="noopener">
-          CC BY-NC-SA 3.0 US
-        </a>
-        . This is the same licence as the MongoDB documentation they are based on.
+        <a href={siteConfig.licenseUrl}>CC BY-NC-SA 3.0 US</a>. This is the same licence as the
+        MongoDB documentation they are based on.
       </p>
 
       <h2>Attribution</h2>

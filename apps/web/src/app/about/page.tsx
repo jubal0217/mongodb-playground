@@ -9,8 +9,9 @@ export default function AboutPage() {
     <article className="prose">
       <h1>About</h1>
       <p className="lede">
-        {siteConfig.name} is a practice lab for MongoDB Community 9.0. You work on simulated servers
-        that run Red Hat Enterprise Linux (RHEL) 9.8, in a terminal that lives in your browser.
+        <span className="nowrap">{siteConfig.name}</span> is a practice lab for MongoDB Community
+        9.0. You work on simulated servers that run Red Hat Enterprise Linux (RHEL) 9.8, in a
+        terminal that lives in your browser.
       </p>
       <p>
         Nothing here touches a real machine. You can type a wrong command, see what happens and try
@@ -26,17 +27,18 @@ export default function AboutPage() {
 
       <h2>The three icons</h2>
       <p>A small icon next to a step tells you where it comes from.</p>
-      <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
+      <ul className="plain-list" role="list">
         <li>
           <ProvIcon kind="official" showLabel /> The step is in the MongoDB docs. The icon links to
           the page.
         </li>
         <li>
-          <ProvIcon kind="extra" showLabel /> The step is useful but the docs do not cover it.
+          <ProvIcon kind="extra" showLabel /> The command comes from another source, such as Red
+          Hat&apos;s documentation or a man page. The step names it.
         </li>
         <li>
-          <ProvIcon kind="lab" showLabel /> The step exists only to make the lab work, such as
-          setting up the simulated servers.
+          <ProvIcon kind="lab" showLabel /> The lab does this differently from the docs, on purpose.
+          The step says what the docs recommend, so you know what to do on a real server.
         </li>
       </ul>
       <p>
@@ -52,11 +54,7 @@ export default function AboutPage() {
 
       <h2>Source code</h2>
       <p>
-        The project is open source. The code is on{' '}
-        <a href={siteConfig.repository} target="_blank" rel="noopener">
-          GitHub
-        </a>
-        .
+        The project is open source. The code is on <a href={siteConfig.repository}>GitHub</a>.
       </p>
     </article>
   );

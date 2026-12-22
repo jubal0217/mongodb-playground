@@ -1,6 +1,5 @@
-/* Design tokens, taken from the design preview.
-   Palette B (decision D11): own neutrals. MongoDB green appears only in --official and --run.
-   Links, focus and tabs use our own blue (--accent). Done states use a different green (--ok). */
+/* The values are set in docs/design.md (motion, shadows and layers in .impeccable/design.json).
+   tokens.test.ts fails if this file and those disagree. */
 :root {
   --bg: #eef2f0;
   --surface: #f8faf9;
@@ -8,22 +7,85 @@
   --fg: #14201c;
   --muted: #4b5c56;
   --line: #c3cfca;
+  --line-strong: #749085;
   --accent: #2f5f8f;
   --accent-ink: #24527f;
   --accent-soft: #dce7f2;
   --official: #00684a;
-  --official-ink: #00684a;
   --official-soft: #d9f0e7;
-  --run: #00684a;
-  --run-soft: #d9f0e7;
-  --ok: #2a7748;
-  --ok-ink: #1f5f3a;
-  --ok-soft: #d3eadb;
+  --ok: #498613;
+  --ok-ink: #35650b;
+  --ok-soft: #e5f1da;
   --err: #b2362c;
   --err-soft: #f4d8d4;
-  --warn-line: #d9a441;
+  --warn-line: #b17f23;
   --warn-soft: #faeed4;
   --warn-ink: #7a4c00;
+  --session: #ad7711;
+  --led-off: #a8b4af;
+  --next-bg: #00684a;
+  --next-bg-hover: #00593f;
+  --next-fg: #ffffff;
+  --next-ring: #009150;
+  --term-bg: #0f1714;
+  --term-fg: #d3ddd8;
+  --term-dim: #7f918a;
+  --term-cmd: #ffffff;
+  --term-ok: #5fdc98;
+  --term-err: #f28d83;
+  --term-warn: #eab75e;
+  --term-focus: #8fb3e0;
+  --term-line: #22302b;
+  --term-selection: #405262;
+  --term-black: #24302c;
+  --term-blue: #8fb3e0;
+  --term-magenta: #e8a6c5;
+  --term-cyan: #7fd3d0;
+  --term-bright-blue: #a9c6ec;
+  --term-bright-magenta: #f0bdd5;
+  --term-bright-cyan: #9fe3e0;
+  --term-bright-white: #ffffff;
+
+  --f-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --f-body:
+    'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --f-mono:
+    'Atkinson Hyperlegible Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --text-display: clamp(2rem, 4.2vw, 2.8rem);
+  --text-headline: 1.5rem;
+  --text-subtitle: 1.25rem;
+  --text-title: 1.125rem;
+  --text-label: 0.75rem;
+  --text-body-large: 1.0625rem;
+  --text-body: 1rem;
+  --text-body-small: 0.875rem;
+  --text-terminal: 0.875rem;
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 6px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 40px;
+  --space-4xl: 48px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 999px;
+  --measure: 50ch;
+  --wrap: 1240px;
+  --header-h: 58px;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.18);
+  --shadow-tip: 0 4px 14px rgb(0 0 0 / 0.25);
+  --z-header: 40;
+  --z-skip: 60;
+  --z-popover: 70;
+  --z-tour: 80;
+
   --dur-1: 100ms;
   --dur-2: 150ms;
   --dur-3: 250ms;
@@ -31,12 +93,6 @@
   --ease-std: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --f-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --f-body:
-    'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
-  --f-mono:
-    'Atkinson Hyperlegible Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,22 +103,26 @@
     --fg: #dae4df;
     --muted: #95a7a0;
     --line: #283a33;
+    --line-strong: #4b6d60;
     --accent: #8fb3e0;
     --accent-ink: #9ec0ea;
     --accent-soft: #16263a;
     --official: #00ed64;
-    --official-ink: #00ed64;
     --official-soft: #0e3121;
-    --run: #00ed64;
-    --run-soft: #0e3121;
-    --ok: #66c28c;
-    --ok-ink: #7fd3a0;
-    --ok-soft: #163224;
+    --ok: #9bcf6e;
+    --ok-ink: #b5df90;
+    --ok-soft: #233215;
     --err: #f27e72;
     --err-soft: #3a1d1a;
     --warn-line: #a87a26;
     --warn-soft: #2e2412;
     --warn-ink: #f1b95c;
+    --session: #e4a23d;
+    --led-off: #3b4943;
+    --next-ring: #00ed64;
+    --term-bg: #070d0b;
+    --term-line: #2b3d36;
+    --term-selection: #3b4c5c;
     color-scheme: dark;
   }
 }
@@ -74,21 +134,41 @@
   --fg: #dae4df;
   --muted: #95a7a0;
   --line: #283a33;
+  --line-strong: #4b6d60;
   --accent: #8fb3e0;
   --accent-ink: #9ec0ea;
   --accent-soft: #16263a;
   --official: #00ed64;
-  --official-ink: #00ed64;
   --official-soft: #0e3121;
-  --run: #00ed64;
-  --run-soft: #0e3121;
-  --ok: #66c28c;
-  --ok-ink: #7fd3a0;
-  --ok-soft: #163224;
+  --ok: #9bcf6e;
+  --ok-ink: #b5df90;
+  --ok-soft: #233215;
   --err: #f27e72;
   --err-soft: #3a1d1a;
   --warn-line: #a87a26;
   --warn-soft: #2e2412;
   --warn-ink: #f1b95c;
+  --session: #e4a23d;
+  --led-off: #3b4943;
+  --next-ring: #00ed64;
+  --term-bg: #070d0b;
+  --term-line: #2b3d36;
+  --term-selection: #3b4c5c;
   color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+    --dur-3: 0ms;
+    --dur-4: 0ms;
+  }
+}
+
+:root[data-motion='reduce'] {
+  --dur-1: 0ms;
+  --dur-2: 0ms;
+  --dur-3: 0ms;
+  --dur-4: 0ms;
 }
