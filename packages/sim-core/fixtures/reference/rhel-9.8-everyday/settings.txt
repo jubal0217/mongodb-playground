@@ -1,0 +1,57 @@
+[cloud-user@mongodb1 ~]$ echo never > /sys/kernel/mm/transparent_hugepage/enabled
+-bash: /sys/kernel/mm/transparent_hugepage/enabled: Permission denied
+[cloud-user@mongodb1 ~]$ sudo -i
+[root@mongodb1 ~]# cat /sys/kernel/mm/transparent_hugepage/enabled
+[always] madvise never
+[root@mongodb1 ~]# echo never > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+0
+[root@mongodb1 ~]# cat /sys/kernel/mm/transparent_hugepage/enabled
+always madvise [never]
+[root@mongodb1 ~]# echo off > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+-bash: echo: write error: Invalid argument
+1
+[root@mongodb1 ~]# > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+0
+[root@mongodb1 ~]# printf madvise >> /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+0
+[root@mongodb1 ~]# cat /sys/kernel/mm/transparent_hugepage/enabled
+always [madvise] never
+[root@mongodb1 ~]# printf bad > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+-bash: printf: write error: Invalid argument
+1
+[root@mongodb1 ~]# /usr/bin/echo bad > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+echo: write error: Invalid argument
+1
+[root@mongodb1 ~]# cat /etc/hosts > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+cat: write error: Invalid argument
+1
+[root@mongodb1 ~]# grep root /etc/hosts /etc/passwd > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+grep: write error: Invalid argument
+2
+[root@mongodb1 ~]# ls /etc/hosts > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+ls: write error: Invalid argument
+2
+[root@mongodb1 ~]# sed -n 1p /etc/hosts > /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+sed: couldn't flush stdout: Invalid argument
+4
+[root@mongodb1 ~]# echo bad | tee /sys/kernel/mm/transparent_hugepage/enabled; echo $?
+bad
+tee: /sys/kernel/mm/transparent_hugepage/enabled: Invalid argument
+1
+[root@mongodb1 ~]# echo 1 > /proc/sys/vm/swappiness; cat /proc/sys/vm/swappiness
+1
+[root@mongodb1 ~]# echo 999 > /proc/sys/vm/swappiness; echo $?
+-bash: echo: write error: Invalid argument
+1
+[root@mongodb1 ~]# echo 60 > /proc/sys/vm/swappiness
+[root@mongodb1 ~]# echo x > /proc/version; echo $?
+-bash: echo: write error: Input/output error
+1
+[root@mongodb1 ~]# echo x > /proc/nothing; echo $?
+-bash: /proc/nothing: No such file or directory
+1
+[root@mongodb1 ~]# echo x > /sys/kernel/mm/nothing; echo $?
+-bash: /sys/kernel/mm/nothing: Permission denied
+1
+[root@mongodb1 ~]# exit
+logout

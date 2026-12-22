@@ -1,0 +1,97 @@
+#### Rich rules with a destination: firewall-cmd on mongodb1 (10.0.0.11), the connection from mongodb0
+
+### $ firewall-cmd --remove-service=ssh
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/22: No route to host
+### exit 1
+
+### $ firewall-cmd --add-rich-rule='rule family=ipv4 destination address=10.0.0.11 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+open
+### exit 0
+
+### $ firewall-cmd --remove-rich-rule='rule family=ipv4 destination address=10.0.0.11 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ firewall-cmd --add-rich-rule='rule family=ipv4 destination address=10.0.0.99 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/22: No route to host
+### exit 1
+
+### $ firewall-cmd --remove-rich-rule='rule family=ipv4 destination address=10.0.0.99 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ firewall-cmd --add-rich-rule='rule family=ipv4 destination NOT address=10.0.0.99 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+open
+### exit 0
+
+### $ firewall-cmd --remove-rich-rule='rule family=ipv4 destination NOT address=10.0.0.99 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ firewall-cmd --add-rich-rule='rule family=ipv4 destination NOT address=10.0.0.11 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+bash: connect: No route to host
+bash: line 1: /dev/tcp/10.0.0.11/22: No route to host
+### exit 1
+
+### $ firewall-cmd --remove-rich-rule='rule family=ipv4 destination NOT address=10.0.0.11 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ firewall-cmd --add-rich-rule='rule family=ipv4 destination address=10.0.0.0/24 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+open
+### exit 0
+
+### $ firewall-cmd --remove-rich-rule='rule family=ipv4 destination address=10.0.0.0/24 port port=22 protocol=tcp accept'
+success
+### exit 0
+
+### $ firewall-cmd --add-service=ssh
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+open
+### exit 0
+
+### $ firewall-cmd --add-rich-rule='rule family=ipv4 destination address=10.0.0.11 port port=22 protocol=tcp reject'
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+bash: connect: Connection refused
+bash: line 1: /dev/tcp/10.0.0.11/22: Connection refused
+### exit 1
+
+### $ firewall-cmd --remove-rich-rule='rule family=ipv4 destination address=10.0.0.11 port port=22 protocol=tcp reject'
+success
+### exit 0
+
+### $ timeout 5 bash -c 'echo > /dev/tcp/10.0.0.11/22' && echo open
+open
+### exit 0
