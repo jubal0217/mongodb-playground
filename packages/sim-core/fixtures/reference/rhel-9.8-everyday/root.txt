@@ -1,0 +1,40 @@
+[cloud-user@mongodb1 ~]$ sudo -i
+[root@mongodb1 ~]# cd /tmp; mkdir rt; cd rt; echo 1 > a; echo 2 > b
+[root@mongodb1 rt]# rm a
+rm: remove regular file 'a'? n
+[root@mongodb1 rt]# cp a b
+cp: overwrite 'b'? n
+[root@mongodb1 rt]# mv a b
+mv: overwrite 'b'? n
+[root@mongodb1 rt]# \rm a; ls
+b
+[root@mongodb1 rt]# cp -f b c; cp -f b c
+cp: overwrite 'c'? y
+[root@mongodb1 rt]# /bin/rm c; touch c; rm -f c; ls
+b
+[root@mongodb1 rt]# cd ..; rm -r rt
+rm: descend into directory 'rt'? y
+rm: remove regular file 'rt/b'? y
+rm: remove directory 'rt'? y
+[root@mongodb1 tmp]# logout
+[cloud-user@mongodb1 ~]$ sudo -s
+[root@mongodb1 cloud-user]# nosuch; echo $0
+bash: nosuch: command not found
+/bin/bash
+[root@mongodb1 cloud-user]# logout
+bash: logout: not login shell: use `exit'
+[root@mongodb1 cloud-user]# exit 1 2; echo not reached
+exit
+bash: exit: too many arguments
+[root@mongodb1 cloud-user]# exit
+exit
+[cloud-user@mongodb1 ~]$ sudo su
+[root@mongodb1 cloud-user]# nosuch; echo $0
+bash: nosuch: command not found
+bash
+[root@mongodb1 cloud-user]# exit 4
+exit
+[cloud-user@mongodb1 ~]$ echo $?; sudo -i nosuch; sudo -s nosuch
+4
+-bash: line 1: nosuch: command not found
+/bin/bash: line 1: nosuch: command not found

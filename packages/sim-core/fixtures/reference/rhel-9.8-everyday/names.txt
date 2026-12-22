@@ -1,0 +1,126 @@
+[cloud-user@mongodb2 ~]$ export LANG=en_US.UTF-8
+[cloud-user@mongodb2 ~]$ mkdir lab; cd lab; echo f > f; mkdir d s1 s2; echo 1 > s1/a; echo 2 > s2/a
+[cloud-user@mongodb2 lab]$ cp f new1/; echo $?; mv f new2/; echo $?; echo x > new3/; echo $?; touch new4/; echo $?; ls
+cp: cannot create regular file 'new1/': Not a directory
+1
+mv: cannot move 'f' to 'new2/': Not a directory
+1
+-bash: new3/: Is a directory
+1
+touch: setting times of 'new4/': No such file or directory
+1
+d  f  s1  s2
+[cloud-user@mongodb2 lab]$ ls f/; cat f/; head f/; cp f s1/a/; cp f/ c; echo x > f/; cd f/; mv s2 s3/; ls; mv s3 s2; mkdir n/; rmdir n/
+ls: cannot access 'f/': Not a directory
+cat: f/: Not a directory
+head: cannot open 'f/' for reading: Not a directory
+cp: failed to access 's1/a/': Not a directory
+cp: cannot stat 'f/': Not a directory
+-bash: f/: Is a directory
+-bash: cd: f/: Not a directory
+d  f  s1  s3
+[cloud-user@mongodb2 lab]$ echo ./*; ls -d */; echo .*; echo s1//*; echo ../lab/*; echo */a; echo ./s*/; echo /etc/hos*/; echo nope*/ ./nope*
+./d ./f ./s1 ./s2
+d/  s1/  s2/
+. ..
+s1//a
+../lab/d ../lab/f ../lab/s1 ../lab/s2
+s1/a s2/a
+./s1/ ./s2/
+/etc/hos*/
+nope*/ ./nope*
+[cloud-user@mongodb2 lab]$ echo {a,b}{1,2} x{3..5} {a} '{a,b}' a{,.bak} {3..1}; echo ~root ~nosuch "~root"; echo `echo hi` "`echo "a  b"`"
+a1 a2 b1 b2 x3 x4 x5 {a} {a,b} a a.bak 3 2 1
+/root ~nosuch ~root
+hi a  b
+[cloud-user@mongodb2 lab]$ cp s1/a s2/a d; echo $?; cat d/a; cp f f d; echo $?; rm d/*; mv s1/a s2/a d; echo $?; ls s1 s2 d; echo 1 > s1/a
+cp: will not overwrite just-created 'd/a' with 's2/a'
+1
+1
+cp: warning: source file 'f' specified more than once
+0
+mv: will not overwrite just-created 'd/a' with 's2/a'
+1
+d:
+a
+
+s1:
+
+s2:
+a
+[cloud-user@mongodb2 lab]$ cp f s1 nodir; cp f /root/; mv f /root/; cp f d /root/z; cp -f f /etc/hosts; cp f nodir/x; mv f nodir/x
+cp: target 'nodir' is not a directory
+cp: cannot stat '/root/f': Permission denied
+mv: cannot stat '/root/f': Permission denied
+cp: failed to access '/root/z': Permission denied
+cp: cannot remove '/etc/hosts': Permission denied
+cp: cannot create regular file 'nodir/x': No such file or directory
+mv: cannot move 'f' to 'nodir/x': No such file or directory
+[cloud-user@mongodb2 lab]$ cp -v f /etc/x; cp -v f nodir/x; cp -v nosuch x; mv -v f /etc/x; cp -v f g; mv -v g h; cp -rv d e
+'f' -> '/etc/x'
+cp: cannot create regular file '/etc/x': Permission denied
+'f' -> 'nodir/x'
+cp: cannot create regular file 'nodir/x': No such file or directory
+cp: cannot stat 'nosuch': No such file or directory
+mv: cannot move 'f' to '/etc/x': Permission denied
+'f' -> 'g'
+renamed 'g' -> 'h'
+'d' -> 'e'
+'d/a' -> 'e/a'
+[cloud-user@mongodb2 lab]$ cp -r d d; ls d d/d; cp -r /etc/sysctl.d sd; ls -l sd | tail -n 1 | head -c 1; echo; cp /etc/sysctl.d/99-sysctl.conf t; ls -l t | head -c 1; echo
+cp: cannot copy a directory, 'd', into itself, 'd/d'
+d:
+a  d
+
+d/d:
+a
+l
+-
+[cloud-user@mongodb2 lab]$ cat 'no such'; ls ''; cat ''; touch ''; echo x > $nope; echo x > "$nope"; echo x > "no such/x"; Z=$(false); echo $?
+cat: 'no such': No such file or directory
+ls: cannot access '': No such file or directory
+cat: '': No such file or directory
+touch: cannot touch '': No such file or directory
+-bash: $nope: ambiguous redirect
+-bash: : No such file or directory
+-bash: no such/x: No such file or directory
+1
+[cloud-user@mongodb2 lab]$ x="a b"; echo x > $x; echo x > "$x"; ls; cat a\ b; rm a\ b
+-bash: $x: ambiguous redirect
+'a b'   d   e   f   h   s1   s2   sd   t
+x
+[cloud-user@mongodb2 lab]$ history nosuch; echo $?; history -x; echo $?
+-bash: history: nosuch: numeric argument required
+1
+-bash: history: -x: invalid option
+history: usage: history [-c] [-d offset] [n] or history -anrw [filename] or history -ps arg [arg...]
+2
+[cloud-user@mongodb2 lab]$ /etc/hosts/x; echo $?; cd /lib; /bin/pwd; sudo pwd; pwd; cd -
+-bash: /etc/hosts/x: Not a directory
+126
+/usr/lib
+/usr/lib
+/lib
+/home/cloud-user/lab
+[cloud-user@mongodb2 lab]$ touch é; ls; rm é; sudo touch /proc/x; sudo touch /sys/x
+d  e  é  f  h  s1  s2  sd  t
+touch: cannot touch '/proc/x': No such file or directory
+touch: cannot touch '/sys/x': Permission denied
+[cloud-user@mongodb2 lab]$ hostnamectl --static; hostnamectl --pretty; hostnamectl --foo; echo $?; hostnamectl set-hostname a b; echo $?; hostnamectl hostname a b; hostnamectl nosuch
+mongodb2.example.net
+
+hostnamectl: unrecognized option '--foo'
+1
+Too many arguments.
+1
+Too many arguments.
+Unknown command verb nosuch.
+[cloud-user@mongodb2 lab]$ sudo hostnamectl set-hostname --pretty "My DB"; echo $?; hostname; hostnamectl --pretty; hostnamectl | head -n 2
+0
+mongodb2.example.net
+My DB
+ Static hostname: mongodb2.example.net
+ Pretty hostname: My DB
+[cloud-user@mongodb2 lab]$ sudo hostnamectl --pretty set-hostname ""; hostnamectl | head -n 1
+ Static hostname: mongodb2.example.net
+[cloud-user@mongodb2 lab]$ cd ..; rm -r lab
