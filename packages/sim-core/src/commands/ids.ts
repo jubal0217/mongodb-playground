@@ -5,13 +5,12 @@ import { findUser, groupsOf } from '../users';
 import type { LongOpts } from './getopt';
 import { getopt, quote } from './getopt';
 
-/** coreutils 8.32 (RHEL 9). Errors end with the pointer to --help that every coreutils tool prints. */
+/** coreutils 8.32 (RHEL 9): a usage error, with the pointer to --help after it. */
 function fail(c: Call, prog: string, msg: string): number {
   c.err(`${msg}Try '${prog} --help' for more information.\n`);
   return 1;
 }
 
-/** The user a command runs as, or the user an operand names. */
 function who(c: Call, prog: string, name?: string): User | undefined {
   const u = findUser(c.s.host, name ?? c.user);
   if (!u)

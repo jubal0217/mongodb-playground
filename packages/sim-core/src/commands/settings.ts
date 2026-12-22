@@ -20,9 +20,6 @@ import { LAPTOP_IP } from '../net';
 
 const server = (c: Call) => c.s.host as Server;
 
-// ---------------------------------------------------------------------------------------------
-// sysctl
-
 const keyPath = (key: string) => `/proc/sys/${key.replace(/\./g, '/')}`;
 const pathKey = (path: string) => path.slice('/proc/sys/'.length).replace(/\//g, '.');
 
@@ -157,14 +154,11 @@ export const sysctl: Cmd = (c) => {
   return status;
 };
 
-// ---------------------------------------------------------------------------------------------
-// ulimit, and the limits /proc shows
-
 interface Limit {
   opt: string;
   label: string;
   unit: string;
-  /** /proc/PID/limits: its name and unit there, and how many bytes one ulimit unit is. */
+  /** /proc/PID/limits: its name and unit there, and how many of that unit one ulimit unit is. */
   proc: string;
   procUnit: string;
   scale: number;
@@ -292,8 +286,8 @@ const LIMITS: Limit[] = [
 const NPROC = 14837;
 
 /**
- * A login's limits on the image: systemd's defaults for services (sshd passes them on), with
- * 1024 open files soft and 524288 hard. [soft, hard]; -1 is unlimited.
+ * A login's limits on the image: systemd's defaults for services (sshd passes them on).
+ * [soft, hard]; -1 is unlimited.
  */
 function loginLimits(): Record<string, [number, number]> {
   return {
@@ -431,10 +425,6 @@ function limitsFile(l: Record<string, [number, number]>): string {
   return out.join('\n') + '\n';
 }
 
-// ---------------------------------------------------------------------------------------------
-// /proc
-
-/** The files under /proc that change: computed from the server's state as they're read. */
 export function procFile(pg: Playground, host: Host, path: string): string | undefined {
   if (!('systemd' in host)) return undefined;
   const sv = host as Server;
@@ -515,9 +505,6 @@ export function procFile(pg: Playground, host: Host, path: string): string | und
   return undefined;
 }
 
-// ---------------------------------------------------------------------------------------------
-// systemctl status for the image's own services
-
 const IMAGE_STATUS: Record<
   string,
   {
@@ -552,7 +539,7 @@ const IMAGE_STATUS: Record<
   },
 };
 
-/** status for sshd, chronyd or NetworkManager: running since boot. Returns null for others. */
+/** systemctl status for a service in IMAGE_STATUS. Returns null for others. */
 export function imageStatus(c: Call, name: string): string | null {
   const info = IMAGE_STATUS[name];
   if (!info) return null;

@@ -26,8 +26,8 @@ import {
 import { getopt } from './getopt';
 
 /**
- * systemctl from systemd 252 (RHEL 9.8: 252-67.el9_8). Every message here was seen on a real
- * RHEL 9.8 systemd in a container or read from its source (redhat-plumbers/systemd-rhel9
+ * systemctl from systemd 252 (RHEL 9.8: 252-67.el9_8.6). Every systemctl message here was seen
+ * on a real RHEL 9.8 systemd in a container or read from its source (redhat-plumbers/systemd-rhel9
  * v252-67.6); see fixtures/reference/systemd-252.
  */
 
@@ -316,7 +316,7 @@ function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number 
       const job = newJob(sv);
       const st = unitState(sv, name);
       if (verb === 'try-restart' && st.active !== 'active') return 0;
-      // systemctl waits for the job: a replica set member's 15 s of quiesce holds the prompt.
+      // systemctl waits for the job: a replica set member's quiesce holds the prompt.
       const took = verb !== 'start' ? stopUnit(sv, u, now, job, pg) : 0;
       if (took >= 1000) pg.clock += took / 1000;
       if (verb === 'stop') return 0;
@@ -437,7 +437,10 @@ const suffix = (s: number) => {
   return n ? `/${n}` : '';
 };
 
-/** systemd runs `ExecStart=/bin/sh -c '...'` as root in /, its output going to the journal. */
+/**
+ * systemd runs `ExecStart=/bin/sh -c '...'` as root in /, its output going to the journal. The
+ * lab drops the output.
+ */
 function runAsRoot(c: Call, sv: Server, script: string): number {
   const r = parse(script);
   if (r.kind !== 'ok') return 2;

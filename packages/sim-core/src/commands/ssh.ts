@@ -11,13 +11,12 @@ import { findUser } from '../users';
 import { getopt } from './getopt';
 
 /**
- * ssh, simulated: no keys, no network. "Connecting" means the learner types on another server in
- * the playground. The servers run OpenSSH 9.9p1 (RHEL 9.7 and later); the laptop is a Linux with
- * OpenSSH 9.6p1. Their usage text, options and prompts are the same. Sources: openssh-portable
- * ssh.c, sshconnect.c, sshconnect2.c and clientloop.c at V_9_6_P1 and V_9_9_P1.
+ * ssh, simulated: no real keys or network. "Connecting" means the learner types on another server
+ * in the playground. The servers run OpenSSH 9.9p1 (RHEL 9.7 and later); the laptop is a Linux
+ * with OpenSSH 9.6p1. Their usage text, options and prompts are the same. Sources:
+ * openssh-portable ssh.c, sshconnect.c, sshconnect2.c and clientloop.c at V_9_6_P1 and V_9_9_P1.
  */
 
-/** The laptop's address on the lab network, as sshd logs it. */
 export { LAPTOP_IP } from '../net';
 import { LAPTOP_IP } from '../net';
 /** What a client is offered once the key is refused: cloud-init turns password logins off. */
@@ -36,13 +35,12 @@ const OPTS = '1246ab:c:e:fgi:kl:m:no:p:qstvxAB:CD:E:F:GI:J:KL:MNO:P:Q:R:S:TVw:W:
 const fromLaptop = (c: Call) => c.s.host === c.s.playground.laptop;
 const fail = (c: Call, text: string): number => (c.err(text), 255);
 
-/** The file ssh keeps host keys in, for the user running it. */
 function knownHostsPath(c: Call): string {
   if (fromLaptop(c)) return '/home/you/.ssh/known_hosts';
   return `${findUser(c.s.host, c.user)?.home ?? c.s.host.shell.home}/.ssh/known_hosts`;
 }
 
-/** /etc/hosts on the server, then its own names. The laptop knows no lab names (no DNS). */
+/** /etc/hosts on the server; an address is used as is. The laptop knows no lab names (no DNS). */
 function resolve(c: Call, name: string): string | null {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(name)) return name;
   if (fromLaptop(c)) return null;

@@ -12,7 +12,7 @@ const NODES = [0, 1, 2].map((k) => ({ name: `mongodb${k}`, ip: IPS[k]!, firewall
 
 const server = (pg: Playground, k: number): Server => pg.servers[k]!;
 
-/** A command written for member 0, for member k: the docs' commands name mongodb0. */
+/** Doc map commands, written for mongodb0, rewritten for member k. */
 const forMember = (lines: string[], k: number) =>
   lines.map((l) => l.replaceAll('mongodb0.example.net', NAMES[k]!));
 
@@ -53,7 +53,6 @@ function resolves(pg: Playground, k: number): Verdict {
   return missing >= 0 ? no(`missing:${NAMES[missing]}`) : ok;
 }
 
-/** mongod.conf names the set rs0. */
 function replSetNameInFile(pg: Playground, k: number): Verdict {
   const conf = queries.mongodConfig(server(pg, k));
   if (!conf) return no('no-file');
@@ -74,7 +73,7 @@ function bindIpInFile(pg: Playground, k: number): Verdict {
   return addrs.includes(sv.ip) ? ok : no('missing');
 }
 
-/** Every other member answers on 27017 from here, and the learner tested it with mongosh. */
+/** Every other member answers on 27017 from here, and a mongosh --host command was typed here. */
 function connectionsTested(pg: Playground, k: number): Verdict {
   for (const j of [0, 1, 2]) {
     if (j !== k && queries.reach(pg, k, j, 27017) !== 'ok') return no(`unreachable:${NAMES[j]}`);

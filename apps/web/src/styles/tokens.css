@@ -1,5 +1,5 @@
-/* The values are set in docs/design.md (motion, shadows and layers in .impeccable/design.json).
-   tokens.test.ts fails if this file and those disagree. */
+/* Colours, type, spacing and radii are set in docs/design.md; motion, shadows and layers in
+   .impeccable/design.json. tokens.test.ts checks all of them except the shadows and layers. */
 :root {
   --bg: #f1f0eb;
   --surface: #faf9f7;

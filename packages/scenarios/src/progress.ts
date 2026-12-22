@@ -2,7 +2,7 @@ import type { Playground } from '@playground/sim-core';
 import type { Docmap, Scenario, Step, Verdict, Where } from './define';
 import { commandsOf, serversOf } from './define';
 
-/** One step on one server, as the steps panel shows it. */
+/** One step on one server. */
 export interface Goal {
   step: string;
   title: string;
@@ -16,7 +16,6 @@ export interface Goal {
 const verdict = (st: Step, pg: Playground, k: number): Verdict =>
   st.check ? st.check(pg, k) : { ok: true };
 
-/** Every step on every server it applies to, in order, with where each one stands. */
 export function goals(sc: Scenario, pg: Playground): Goal[] {
   return sc.steps.flatMap((st) =>
     serversOf(sc, st).map((k): Goal => {
@@ -28,7 +27,7 @@ export function goals(sc: Scenario, pg: Playground): Goal[] {
   );
 }
 
-/** Whether every step that isn't optional is done. */
+/** Whether every step is done, leaving out optional steps and steps to read. */
 export const finished = (sc: Scenario, pg: Playground): boolean =>
   goals(sc, pg).every((g) => g.status !== 'todo' || g.optional);
 
@@ -43,9 +42,10 @@ export interface NextHint {
 }
 
 /**
- * The next thing to do: the first step not done, on the first server it isn't done on, in the
- * lab's words with the commands from the doc map. With `optional`, optional steps count too.
- * Null when the scenario is finished.
+ * The next thing to do: a question the terminal waits on, else the first step not done, on the
+ * first server it isn't done on, in the lab's words, with doc map commands and the lab's own
+ * lines around them. With `optional`, optional steps count too. Null when no question waits and
+ * every step it counts is done.
  */
 export function nextHint(
   sc: Scenario,
@@ -77,7 +77,6 @@ function place(
   type: string[],
   where: Where,
 ): NextHint {
-  // A hint for another server than the one the terminal is on says which.
   if ((pg.at ?? 0) !== k) text = `On ${pg.servers[k]!.name}: ${text}`;
   const inMongosh = !!pg.servers[k]?.mongosh;
   const opensMongosh = /^mongosh\b/.test(type[0] ?? '');
@@ -95,7 +94,6 @@ function place(
   return { step, server: k, text, type };
 }
 
-/** A question the terminal is waiting on comes before any step. */
 function questionHint(pg: Playground, k: number): NextHint | null {
   const ask = pg.ask;
   if (!ask) return null;

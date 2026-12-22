@@ -28,10 +28,7 @@ export interface ExecResult {
   secret: boolean;
 }
 
-/**
- * Without a real time from the caller, the lab clock moves this much per command, for the time it
- * takes to read and type, and `ANSWER_SECONDS` per answer to a question. Tests rely on this.
- */
+/** Lab seconds per command typed, when the caller passes no real time. Tests rely on this. */
 export const SECONDS_PER_COMMAND = 7;
 const ANSWER_SECONDS = 2;
 
@@ -40,8 +37,8 @@ const ANSWER_SECONDS = 2;
  *
  * `now` is the real time the learner pressed Enter, in seconds since 1970 (UTC). With it the lab
  * clock follows real time: it moves to `now`, unless commands that take time (a download, a
- * sleep) have already moved it further. Without it the clock steps by fixed amounts, so the same
- * input always gives the same output.
+ * connection that times out) have already moved it further. Without it the clock steps by fixed
+ * amounts, so the same input always gives the same output.
  */
 export function exec(prev: Playground, input: string, now?: number): ExecResult {
   const playground = clonePlayground(prev);
@@ -124,7 +121,7 @@ function answer(c: ReturnType<typeof makeCall>, ask: Ask, input: string): number
   if (ask.kind === 'polkit') return answerPolkit(c, ask.verb, ask.unit);
   if (ask.kind === 'rm') return answerRm(c, ask, input);
   // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
-  // PAM waits about 2 seconds after a failure, then su about 1.
+  // PAM waits about 2 seconds after a failure, then su about 1. Only su's second is added here.
   c.s.playground.clock += 1;
   c.err('su: Authentication failure\n');
   if (ask.user === 'root')
@@ -132,7 +129,7 @@ function answer(c: ReturnType<typeof makeCall>, ask: Ask, input: string): number
   return 1;
 }
 
-/** What the line typed leads to once it has run: a question, a new shell, a login, a logout. */
+/** What the line typed leads to once it has run. */
 function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResult {
   const { playground, host } = s;
   if (ctl.ask) {
@@ -156,12 +153,10 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
     assignShellPid(server, server.shell, true);
     playground.at = ctl.login;
   } else if (ctl.exit && host.outer.length) {
-    // Back to the shell that started this one, as when `sudo -i` returns.
     io.out(host.shell.login ? 'logout\n' : 'exit\n');
     host.shell = host.outer.pop()!;
     host.shell.status = ctl.code;
   } else if (ctl.exit && playground.at !== null) {
-    // bash prints "logout" as the login shell ends, then OpenSSH reports the closed connection.
     io.out(`logout\nConnection to ${playground.servers[playground.at]!.ip} closed.\n`);
     playground.at = null;
     playground.laptop.shell.status = ctl.code;

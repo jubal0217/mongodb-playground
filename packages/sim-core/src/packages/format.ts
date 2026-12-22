@@ -13,7 +13,7 @@ export function formatNumber(n: number, float = false): string {
     v /= 1024;
     depth++;
   }
-  // An int that was never divided prints as is; anything else with one decimal below 9.95.
+  // Python's isinstance(number, int): an undivided int prints as is; `float` marks a float.
   const num =
     depth === 0 && !float ? String(Math.trunc(v)) : v < 9.95 ? v.toFixed(1) : v.toFixed(0);
   return `${num} ${symbols[depth]}`;
@@ -33,7 +33,7 @@ export function progressLine(
   speed = bytes / Math.max(seconds, 1),
 ): string {
   const tail = ` ${formatNumber(speed).padStart(5)}B/s | ${formatNumber(bytes).padStart(5)}B ${clock(seconds).padStart(9)}    `;
-  // The tail is 33 columns, so the text gets the other 47.
+  // The tail is 32 columns and the text 47: 79 in all, as in fixtures/reference/rhel-9.8-dnf.
   return fit(text, COLS - 33) + tail;
 }
 
@@ -44,7 +44,7 @@ export const totalLine = (bytes: number, seconds: number): string =>
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`;
 
-/** The transaction's progress rows: action padded to 17, name to 52, then `n/N` and a space. */
+/** The transaction's progress rows: action padded to 17, the name, then `n/N` and a space. */
 export function stepLine(action: string, name: string, n: number, total: number): string {
   // _makefmt(): the name gets what the counter and the action leave of 80 columns.
   const l = String(total).length;
@@ -54,8 +54,8 @@ export function stepLine(action: string, name: string, n: number, total: number)
 }
 
 /**
- * output.py calcColumns, ported line for line: widths for columns of text, given for each column
- * how many items have each length. Spare space goes where it lets the most items fit.
+ * output.py calcColumns, ported: widths for columns of text, given the lengths of each column's
+ * items. Spare space goes where it lets the most items fit.
  */
 export function calcColumns(
   lengths: number[][],

@@ -66,7 +66,7 @@ function uuid(pg: Playground): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-/** "Options set by command line": the settings as a document, keys in order, values typed. */
+/** "Options set by command line": the settings as a document, keys sorted, values typed. */
 export function optionsJson(options: Options): string {
   const doc: Record<string, unknown> = { config: CONFIG };
   for (const [path, value] of options) {
@@ -90,7 +90,7 @@ export function optionsJson(options: Options): string {
   return JSON.stringify(sorted(doc));
 }
 
-/** Resolves a name as glibc would on the server: /etc/hosts, then its own hostname. */
+/** A name's IPv4 address on the server: /etc/hosts, then its own hostname, else null. */
 export function resolve(server: Server, name: string): string | null {
   if (/^[\d.]+$/.test(name) || name.includes(':')) return name;
   for (const line of (server.fs.files['/etc/hosts']?.content ?? '').split('\n')) {
@@ -105,7 +105,10 @@ export function resolve(server: Server, name: string): string | null {
 const isLocal = (server: Server, ip: string) =>
   ip.startsWith('127.') || ip === '0.0.0.0' || ip === server.ip || ip === '::1' || ip === '::';
 
-/** Fills a recorded line's `{{...}}` from `vars`; `{{date}}` and the WiredTiger times from `t`. */
+/**
+ * Fills a recorded line's `{{...}}` from `vars`: `{{date}}` from `t`, the WiredTiger times from
+ * `t0` plus the microseconds the placeholder gives.
+ */
 function fill(line: string, t: number, t0: number, vars: Record<string, string>): string {
   return line.replace(/\{\{(\w+)(?::(-?\d+))?\}\}/g, (_, name: string, us?: string) => {
     if (name === 'date') return iso(t);
@@ -185,7 +188,7 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
     return exit(1, 9);
   }
 
-  // The log file: mongod opens it for appending before anything else.
+  // The log file: mongod opens it next, and exits if it can't.
   const logPath = opts.get('systemLog.destination') === 'file' ? opts.get('systemLog.path') : '';
   const logFile = logPath ? server.fs.files[logPath] : undefined;
   const canLog =

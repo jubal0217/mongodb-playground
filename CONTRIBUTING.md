@@ -76,6 +76,29 @@ Copy this list into your pull request and tick each item.
 - When the docs conflict, show both pages in a Docs note and say which one the lab follows.
 - A style guide for lesson text will be added with the first lessons.
 
+## Comments
+
+The next person to edit the code will trust its comments, so a comment has to be true about the lines it sits on.
+
+Write a comment when it says something the code can't:
+
+- Why the code does something that looks wrong or redundant.
+- Where a value, an output line or a behavior comes from: the package and version, the upstream file, the man page or the recording.
+- That output is made up or illustrative.
+- A real-world quirk the simulator copies on purpose.
+- A license.
+
+Leave a comment out, or remove it when you find one, if:
+
+- It repeats what the name or the type already says.
+- It narrates code that reads plainly.
+- It describes code in another file. It goes stale when that file changes, so name the file instead.
+- It tells the history of the code ("used to", "was added to replace"). That goes in the commit message.
+- It points at something a reader can't open, such as a private note.
+- It's a section divider.
+
+When you change code, read the comments around it and fix the ones that no longer hold. Words like "every", "always" and "only" are claims: check them like code.
+
 ## Licensing of contributions
 
 We have no CLA. Contributions come in under the license they go out under: code under the MIT License, and content in `content/docmap/` and `content/en/` under CC BY-NC-SA 3.0 US. See `LICENSE` and `LICENSE-content`. Signing off commits with `git commit -s` is welcome but not required.

@@ -352,8 +352,6 @@ function parseArgs(argv: string[]): Args {
   return a;
 }
 
-// --- output, as FirewallCommand prints it ---
-
 class Printer {
   constructor(
     private c: Call,
@@ -914,7 +912,7 @@ function main(c: Call, p: Printer): void {
   } else if (a.runtime_to_permanent) p.run(() => runtimeToPermanent(d));
   else if (a.reset_to_defaults) p.run(() => resetToDefaults(d));
   else if (a.check_config) {
-    /* the lab's files are always the ones firewalld wrote */
+    /* not checked: the lab prints success whatever the files hold */
   } else if (a.direct) direct(c, p, a, d, false);
   else if (a.get_default_zone) p.exit(rt.defaultZone);
   else if (a.set_default_zone) p.run(() => setDefaultZone(d, a.set_default_zone as string));

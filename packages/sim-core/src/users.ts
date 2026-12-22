@@ -65,7 +65,6 @@ export function allowed(host: Host, node: FileNode | DirNode, user: string, want
   return (bits & want) === want;
 }
 
-/** The group a new file gets: the user's primary group. */
 export function primaryGroup(host: Host, user: string): string {
   const u = findUser(host, user);
   return u ? (groups(host).find((g) => g.gid === u.gid)?.name ?? String(u.gid)) : user;
@@ -74,7 +73,7 @@ export function primaryGroup(host: Host, user: string): string {
 /**
  * `groupadd -r NAME` then `useradd -M -r -g NAME ...`, as a package's %pre scriptlet runs them:
  * each takes the highest free system ID (999 down, SYS_UID_MAX and SYS_GID_MAX in login.defs).
- * Does nothing if the user exists.
+ * Adds only what's missing: the group, the user, or both.
  */
 export function addSystemAccount(
   host: Host,

@@ -2,7 +2,7 @@
 # Logging in from the laptop. The first visit asks about the host key (OpenSSH 9.6 on the laptop).
 # cloud-user sees no message of the day: cockpit's file is for root and wheel only, and the servers
 # are registered with rhc, so Insights has none. sshd prints Last login from the second login on.
-# The lab starts at Tue Dec 8 09:00:00 2026 UTC and its clock moves 7 seconds per command.
+# The lab starts at Tue Dec 8 09:00:00 2026 UTC; its clock moves 7 s per command, 2 s per answer.
 you@laptop:~$ ssh cloud-user@10.0.0.10
 The authenticity of host '10.0.0.10 (10.0.0.10)' can't be established.
 ED25519 key fingerprint is SHA256:uHTF/j3BJ1JpPya5kyBDDJ/dPf23Zk2t8+yx69XvHQo.

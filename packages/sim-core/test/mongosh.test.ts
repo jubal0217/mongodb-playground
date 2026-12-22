@@ -109,7 +109,6 @@ const mask = (line: string) =>
 const NOT_COMPARED =
   /^(\[cloud-user@\w+ ~\]\$ mongosh --build-info|test> (rs\.status|db\.getMongo)$)/;
 
-/** Drops the output of NOT_COMPARED commands, up to the next prompt. */
 function dropUncompared(lines: string[]): string[] {
   const out: string[] = [];
   let skipping = false;
@@ -137,7 +136,7 @@ class Lab {
     this.pg = r.playground;
     this.screen.push(p + shown, ...r.output.map((o) => o.text));
   }
-  /** Runs a command as root on another server, off screen. */
+  /** Runs a command as root on server k, off screen. */
   on(k: number, cmd: string): void {
     const at = this.pg.at;
     // Another terminal: an open mongosh session there stays as it is.
@@ -161,7 +160,7 @@ const HOSTS =
 const REPO =
   "printf '[mongodb-org-9.0]\\nname=MongoDB Repository\\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://pgp.mongodb.com/server-9.asc\\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null";
 
-/** The containers as reset before each recording: MongoDB installed, mongod stopped. */
+/** The containers before the first recording: MongoDB installed, mongod stopped. */
 function recordingLab(): Lab {
   const lab = new Lab(PLAYGROUNDS['three-servers-firewalld']!());
   for (const k of [0, 1, 2]) {
@@ -184,7 +183,6 @@ function offScreen(lab: Lab, step: string): void {
   for (const part of m[2]!.split(' && ')) {
     const sed = /^sed -i (["'])s\/(.*?)\/(.*?)\/\1 \/etc\/mongod.conf$/.exec(part);
     if (sed) {
-      // No sed in the lab yet: the same edit, made directly.
       const unescape = (x: string) => x.replace(/\\n/g, '\n').replace(/\\"/g, '"');
       lab.edit(k, '/etc/mongod.conf', (s) =>
         s.replace(new RegExp(unescape(sed[2]!), 'm'), unescape(sed[3]!)),

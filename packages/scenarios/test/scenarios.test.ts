@@ -5,7 +5,6 @@ import type { Scenario, Step } from '../src';
 import { begin, DOCMAP, finished, walk } from './helpers';
 
 describe('scenarios: hint walks', () => {
-  // Following only the hints finishes each scenario.
   for (const sc of scenarios) {
     it(`${sc.id}: the hints alone finish it`, () => {
       const { pg, hints } = walk(sc);
@@ -53,8 +52,8 @@ describe('scenarios: the doc map', () => {
           }
         }),
       );
-      // Lines the lab adds around the docs' commands: moving about, leaving mongosh, answering
-      // questions, and the per-member forms of the docs' commands.
+      // Lines the lab adds around the doc map's commands: moving about, leaving mongosh, answering
+      // questions, looking at mongod's status and config, and the per-member forms of the commands.
       const plumbing = /^(cd( .*)?|exit|y|n|yes|systemctl status mongod|cat \/etc\/mongod\.conf)$/;
       const member = (l: string) =>
         l.replace(/mongodb[012]\.example\.net/g, 'mongodb0.example.net');
@@ -77,7 +76,7 @@ describe('scenarios: the doc map', () => {
   it('every 9.0 entry a scenario step names exists, and every entry is used by a scenario', () => {
     const named = new Set(scenarios.flatMap((sc) => sc.steps.flatMap((st) => st.docs)));
     for (const id of named) expect(DOCMAP.has(id), id).toBe(true);
-    // Entries kept for the docs check that no step names yet.
+    // Entries no step names. tools/docs-check still checks their anchors.
     const unused = [...DOCMAP.keys()].filter((id) => !named.has(id));
     expect(unused.sort()).toEqual(
       [

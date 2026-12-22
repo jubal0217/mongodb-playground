@@ -6,8 +6,9 @@ import { findUser, groupsOf } from '../users';
 import { getopt } from './getopt';
 
 /**
- * journalctl from systemd 252. The lab's journal holds what systemd and mongod logged for the
- * units the lab acts out, so `-u` is the way to read it, as the docs and systemctl's hints do.
+ * journalctl from systemd 252. The lab's journal holds what systemd, mongod and firewalld logged
+ * for the units the lab acts out, so `-u` is the way to read it, as the docs and systemctl's
+ * hints do.
  */
 export const journalctl: Cmd = (c) => {
   const p = getopt(

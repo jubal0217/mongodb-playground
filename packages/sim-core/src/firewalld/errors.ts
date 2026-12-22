@@ -61,7 +61,7 @@ export const SOFT: readonly Code[] = [
 
 /**
  * A FirewallError, printed as `CODE: message` or just `CODE`. A Python exception that isn't
- * one (the 1.3.4 reload bug's RuntimeError) has no code: `raw` is its text, and it exits 254.
+ * one (the 1.3.4 reload bug's RuntimeError) has no code: `detail` is its text, and it exits 254.
  */
 export class FwError extends Error {
   constructor(

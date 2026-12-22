@@ -96,7 +96,7 @@ const cpuTime = (s: number) =>
 
 export const ps: Cmd = (c) => {
   const raw = c.argv.slice(1);
-  // BSD style (aux), UNIX style (-ef), or a mix ps accepts.
+  // BSD style (aux) or UNIX style (-ef).
   const bsd = raw.length === 1 && /^[a-z]+$/.test(raw[0]!) && raw[0] !== '';
   if (bsd && !/^[aux]+$/.test(raw[0]!)) {
     c.err(

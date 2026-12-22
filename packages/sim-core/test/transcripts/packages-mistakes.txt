@@ -1,7 +1,7 @@
 #playground: one-server
 # Mistakes that stop the install with dnf's own messages: no sudo, answering no to the
-# transaction or to the key, and the docs' pinned 9.0.0, which the repository never had (it
-# has 9.0.1, 9.0.2, 9.0.4, 9.0.7, 9.0.8 and 9.0.9).
+# transaction or to the key, and the docs' specific-release command pinned to 9.0.0, which the
+# repository doesn't have (it has 9.0.1, 9.0.2, 9.0.4, 9.0.7, 9.0.8 and 9.0.9).
 [cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
 [cloud-user@mongodb0 ~]$ yum install -y mongodb-org
 Not root, Subscription Management repositories not updated

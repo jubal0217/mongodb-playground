@@ -21,7 +21,6 @@ export class DocmapError extends Error {
 const here = dirname(fileURLToPath(import.meta.url));
 const defaultRoot = join(here, '..', '..', '..', 'content', 'docmap');
 
-/** Validate raw entries (already parsed from YAML). Returns entries and problems. */
 export function validateEntries(
   raw: unknown,
   file: string,

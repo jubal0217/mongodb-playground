@@ -53,7 +53,6 @@ describe('reference samples (UBI 9.8)', () => {
   });
 });
 
-/** Runs lines from a start, returning everything printed and the last result. */
 function session(start: Playground, lines: string[]) {
   let pg = start;
   let text = '';
@@ -175,7 +174,8 @@ describe('reference samples (systemd 252 on RHEL 9.8)', () => {
       const [action, message] = l.split(' | ');
       return [`==== AUTHENTICATING FOR ${action} ====`, message!];
     });
-  // What changes from run to run: times, PIDs, job IDs, the hostname, durations, the cut point.
+  // What changes from run to run: times, PIDs, job IDs, the hostname, durations. Unit names
+  // ending in .service or .timer become UNIT too, unless units is false.
   const normalize = (l: string, units = true) =>
     (units ? l.replace(/[\w@-]+\.(service|timer)\b/g, 'UNIT') : l)
       .replace(/^[A-Z][a-z]{2} \d\d \d\d:\d\d:\d\d \S+ /, 'TIME HOST ')
@@ -205,9 +205,10 @@ describe('reference samples (systemd 252 on RHEL 9.8)', () => {
               l,
             ) && !cgroupV2.test(l),
         )
-        // Units and settings the recording didn't have: the docs' THP unit enabled, sshd.
-        // Not run in the recording, though the code paths are the same: the docs' THP unit
-        // once enabled, a status after the start limit, and units that don't exist.
+        // Not in the recording: the docs' THP unit enabled, a status after the start limit,
+        // restarting a unit that doesn't exist, reloading mongod, and enable denied by polkit.
+        // The reload pattern also drops the recorded daemon-reload warning, so that line goes
+        // unchecked.
         .filter(
           (l) =>
             !/enable-transparent-huge-pages\.service; enabled|Result: start-limit-hit|reload|Failed to enable unit|Failed to restart/.test(

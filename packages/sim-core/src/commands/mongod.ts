@@ -20,10 +20,6 @@ Build Info: {
 }
 `;
 
-/**
- * mongod run by hand. The lab starts it through systemd, as the install page does on a package
- * install, so only --version is acted out here.
- */
 export const mongod: Cmd = (c) => {
   const args = c.argv.slice(1);
   if (args[0] === '--version') {

@@ -4,8 +4,8 @@ import type { Verdict } from './define';
 import { no, ok } from './define';
 
 /**
- * The checks scenarios share (plan §6.2). Each looks at the playground and says whether a step
- * is done there, with a reason for the hint when it isn't.
+ * The checks scenarios share. Each looks at the playground and says whether a step is done
+ * there, with a reason for the hint when it isn't.
  */
 
 const sv = (pg: Playground, k: number): Server => pg.servers[k]!;
@@ -68,7 +68,7 @@ export function mongodStartedWith(pg: Playground, k: number, want: MongodSetting
   return no('missing');
 }
 
-/** The set has a primary and `n` members, each primary or secondary. */
+/** The set has a primary and at least `n` members that are primary or secondary. */
 export function replSetHealthy(pg: Playground, name: string, n: number): Verdict {
   const set = queries.replicaSet(pg, name);
   if (!set) return no('not-initiated');
@@ -78,19 +78,16 @@ export function replSetHealthy(pg: Playground, name: string, n: number): Verdict
   return healthy.length >= n ? ok : no('syncing');
 }
 
-/** A command matching `re` was typed at a bash prompt on the server. */
 export const ranInShell =
   (re: RegExp) =>
   (pg: Playground, k: number): Verdict =>
     queries.ranInShell(sv(pg, k), re) ? ok : no('not-run');
 
-/** Something matching `re` was typed into mongosh on the server. */
 export const ranInMongosh =
   (re: RegExp) =>
   (pg: Playground, k: number): Verdict =>
     queries.ranInMongosh(sv(pg, k), re) ? ok : no('not-run');
 
-/** All of the checks pass; the first that doesn't gives its reason. */
 export const all =
   (...checks: ((pg: Playground, k: number) => Verdict)[]) =>
   (pg: Playground, k: number): Verdict => {

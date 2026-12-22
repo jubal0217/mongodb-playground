@@ -21,7 +21,7 @@ import { allowed, primaryGroup, R, W } from '../users';
 import type { LongOpts } from './getopt';
 import { getopt, quote } from './getopt';
 
-/** coreutils quotes names in its messages for the shell: 'name'. mkdir uses quote() instead. */
+/** coreutils quotes names in its messages for the shell: 'name'. mkdir's errors use quote(). */
 export const shq = (s: string): string =>
   /^[A-Za-z0-9._@%+=:,/-]+$/.test(s) ? `'${s}'` : `'${s.replace(/'/g, "'\\''")}'`;
 
@@ -63,9 +63,6 @@ export function unsupported(c: Call, prog: string, flags: string[]): number | nu
 
 const now = () => fileNow();
 const mtime = (n: FileNode | DirNode) => n.mtime ?? IMAGE_BUILT;
-
-// ---------------------------------------------------------------------------------------------
-// mkdir, touch
 
 export const mkdir: Cmd = (c) => {
   const o = opts(c, 'mkdir', 'pvm:Z', {
@@ -239,9 +236,6 @@ function create(c: Call, path: string, content: string, mode = 0o666): string | 
   return null;
 }
 
-// ---------------------------------------------------------------------------------------------
-// rm
-
 export const rm: Cmd = (c) => {
   const o = opts(c, 'rm', 'dfiIrRv', {
     dir: ['d', 0],
@@ -318,7 +312,8 @@ function rmOperands(
       continue;
     }
     const file = st.node as FileNode;
-    // -i asks about every file; without -f, a terminal also gets asked about write-protected ones.
+    // Without -f, a terminal asks about write-protected files. `interactive` is never set: rm()
+    // doesn't pass -i on.
     const prot = c.tty && !allowed(host, file, c.user, W);
     const ask =
       !(confirmed && k === 0) &&
@@ -391,9 +386,6 @@ function remove(
   if (v) c.out(`removed ${st.dir ? 'directory ' : ''}${shq(shown)}\n`);
   return true;
 }
-
-// ---------------------------------------------------------------------------------------------
-// cp, mv
 
 export const cp: Cmd = (c) => copyOrMove(c, 'cp');
 export const mv: Cmd = (c) => copyOrMove(c, 'mv');
@@ -672,9 +664,6 @@ function move(c: Call, src: string, shown: string, to: string, toShown: string):
   return true;
 }
 
-// ---------------------------------------------------------------------------------------------
-// ls
-
 const LS_LONG: LongOpts = {
   all: ['a', 0],
   'almost-all': ['A', 0],
@@ -823,10 +812,6 @@ function sortEntries(entries: Entry[], f: LsFlags): Entry[] {
   return f.reverse ? sorted.reverse() : sorted;
 }
 
-/**
- * A directory's size on XFS, the image's file system: a small one keeps its entries in the inode
- * (6 bytes plus 8 and the name's length for each, up to 336), a bigger one takes 4 KiB blocks.
- */
 function size(e: Entry): number {
   // Kernel files: /proc's show 0 bytes, sysfs's a page.
   if (!e.dir && e.path.startsWith('/proc/')) return 0;
@@ -839,6 +824,10 @@ function size(e: Entry): number {
   return 0;
 }
 
+/**
+ * A directory's size on XFS, the image's file system: a small one keeps its entries in the inode
+ * (6 bytes plus 8 and the name's length for each, up to 336), a bigger one takes 4 KiB blocks.
+ */
 function dirSize(host: Host, path: string): number {
   const names = children(host, path);
   const inline = names.reduce((n, name) => n + 8 + name.length, 6);

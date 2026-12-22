@@ -4,8 +4,7 @@ import tseslint from 'typescript-eslint';
 import { existsSync } from 'node:fs';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 
-// eslint-config-next needs the `next` package, which arrives with apps/web.
-// Until that app exists, the apps/web block below is empty.
+// eslint-config-next needs the `next` package, which is a dependency of apps/web.
 const hasWeb = existsSync(new URL('./apps/web/package.json', import.meta.url));
 const nextConfigs = hasWeb
   ? [
@@ -59,7 +58,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   // sim-core gives the same answer in a browser, a worker or a test: no DOM, no real clock, no real randomness.
-  // The scenarios run beside it in the browser and judge its playgrounds, so they follow the same rules.
+  // The scenarios judge its playgrounds, so they follow the same rules.
   {
     files: ['packages/sim-core/src/**/*.ts', 'packages/scenarios/src/**/*.ts'],
     rules: {
@@ -94,7 +93,6 @@ export default tseslint.config(
       ],
     },
   },
-  // apps/web only: Next.js rules and accessibility checks.
   ...forWeb(nextConfigs),
   // eslint-config-next already registers the jsx-a11y plugin, so only add the recommended rules.
   {

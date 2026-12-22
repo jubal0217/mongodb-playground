@@ -199,7 +199,7 @@ export function stopUnit(server: Server, u: Unit, t: number, job: number, pg?: P
     after = 98;
   }
   if (server.mongod && st.pid === server.mongod.pid) {
-    // A replica set member hands over if it is primary, then waits out 15 s of quiesce.
+    // A replica set member hands over if it is primary, then waits out its quiesce.
     const quiesce = pg ? onStop(pg, server, t) : 0;
     const r = stopMongod(server, t + quiesce);
     after = quiesce + r.after;

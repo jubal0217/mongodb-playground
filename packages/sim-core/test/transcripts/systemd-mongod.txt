@@ -1,7 +1,7 @@
 #playground: one-server
 # The install page's steps after the package: start mongod, check it, enable it, stop it and
 # restart it. The unit is Type=simple, so systemctl start prints nothing either way: status and
-# the journal show how it went. status runs without sudo, as the docs now show it.
+# the journal show how it went. status runs without sudo, as the docs show it.
 [cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
 [cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
 Importing GPG key 0x602E502D:

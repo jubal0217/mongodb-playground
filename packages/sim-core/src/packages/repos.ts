@@ -1,7 +1,6 @@
 import { RHEL_REPOS } from '../image';
 import type { Host } from '../playground';
 
-/** A repository as dnf reads it from /etc/yum.repos.d. */
 export interface Repo {
   id: string;
   name: string;

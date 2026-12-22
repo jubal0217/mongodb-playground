@@ -1,6 +1,6 @@
 #playground: three-servers-replset-ready
-# rs.initiate() documents mongod turns down before it asks the other members: a different set
-# name, a member list without this server, a name no server answers to, localhost mixed with
+# rs.initiate() documents mongod turns down: a different set name, a member list without this
+# server, a name no server answers to (which fails the quorum check), localhost mixed with
 # hostnames.
 [cloud-user@mongodb0 ~]$ mongosh --quiet
 test> rs.initiate( { _id : "rs1", members: [ { _id: 0, host: "mongodb0.example.net:27017" } ] })

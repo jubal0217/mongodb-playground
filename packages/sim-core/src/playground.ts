@@ -31,7 +31,7 @@ export interface FileNode {
   link?: string;
   /** Last changed, in seconds since 1970. Without one, the image's build time. */
   mtime?: number;
-  /** Its SELinux context, when it isn't the policy's default for its path (see selinux/context). */
+  /** Its SELinux context, when it isn't the policy's default for its path (see contexts.ts). */
   context?: string;
 }
 
@@ -48,7 +48,7 @@ export interface Fs {
   dirs: Record<string, DirNode>;
 }
 
-/** One bash login: who is logged in, where they are, and what bash remembers. */
+/** One bash shell: whose it is, where it is, and what bash remembers. */
 export interface ShellState {
   user: string;
   /** A login shell says "logout" when it exits; any other interactive shell says "exit". */
@@ -59,14 +59,17 @@ export interface ShellState {
   vars: Record<string, string>;
   /** `$?` */
   status: number;
-  /** Its process ID, given when something first asks (ps, $$). */
+  /** Its process ID, for a server's login shell and the shells started inside it, else unset. */
   pid?: number;
   /** Limits set with ulimit, by option letter: [soft, hard], -1 for unlimited. */
   limits?: Record<string, [number, number]>;
   history: string[];
 }
 
-/** The learner's own computer, outside the lab. It only has a shell. */
+/**
+ * A machine the learner types on. The laptop (the learner's own computer, outside the lab) has
+ * only these fields; a Server adds the rest.
+ */
 export interface Host {
   hostname: string;
   fs: Fs;
@@ -85,13 +88,12 @@ export interface Server extends Host {
   /** The server's ED25519 host key as known_hosts shows it, and its SHA256 fingerprint. Made up. */
   hostKey: string;
   fingerprint: string;
-  /** When cloud-user last logged in over SSH (lab time), for sshd's "Last login" line. */
+  /** When cloud-user last logged in over SSH, in seconds since 1970, for sshd's "Last login". */
   lastLogin: number | null;
-  /** The rpm database: installed packages by name. The image's own packages aren't listed. */
+  /** Packages dnf installed or upgraded, by name. The image's own aren't listed until upgraded. */
   rpm: Record<string, InstalledPackage>;
   /** dnf's cache: when each repository's metadata was fetched (lab time), and the imported keys. */
   dnf: { fetched: Record<string, number>; keys: string[] };
-  /** systemd: loaded units, their state, the journal. */
   systemd: Systemd;
   /** The running mongod and the settings it started with, or null. */
   mongod: MongodRun | null;
@@ -106,12 +108,12 @@ export interface Server extends Host {
    * default zone). cloud-init's eth0 profile sets none.
    */
   nmZones: Record<string, string>;
-  /** Its replica set config and state, kept with its data as local.system.replset is. */
+  /** Its replica set config and state. Like local.system.replset, they outlast a mongod restart. */
   repl?: NodeRepl;
 }
 
 export interface InstalledPackage {
-  /** epoch:version-release, as in the repository. */
+  /** version-release from the repository, with `epoch:` in front when the epoch isn't 0. */
   evr: string;
   arch: string;
   repo: string;
@@ -134,8 +136,8 @@ export type Ask =
     }
   | { kind: 'password'; user: string }
   /**
-   * rm asking before it removes a file (with -i, or one the user can't write); the first operand
-   * is the one asked about.
+   * rm asking before it removes a file the user can't write; the first operand is the one asked
+   * about.
    */
   | {
       kind: 'rm';
@@ -166,11 +168,11 @@ export type Ask =
  */
 export interface Playground {
   schemaVersion: typeof SCHEMA_VERSION;
-  /** When the lab started, in seconds since 1970 (UTC). The web app passes the real time. */
+  /** When the lab started, in seconds since 1970 (UTC). */
   start: number;
   /**
    * Seconds since the lab started. It follows real time when the caller passes it to `exec`,
-   * plus whatever simulated commands take; it never goes back.
+   * plus whatever simulated commands take.
    */
   clock: number;
   seed: number;
@@ -178,11 +180,9 @@ export interface Playground {
   at: number | null;
   /** Lines typed so far of a command that isn't finished (open quote, heredoc, trailing pipe). */
   pending: string[] | null;
-  /** Set while a prompt such as ssh's host key question waits for an answer. */
   ask: Ask | null;
   laptop: Host;
   servers: Server[];
-  /** Replica sets, by name: term, primary, elections. */
   replsets?: Record<string, SetRuntime>;
 }
 
@@ -193,7 +193,7 @@ export interface ServerSpec {
   hostname?: string;
   /**
    * The server came with firewalld installed and running, as the replica set module's servers
-   * do. Red Hat's KVM image leaves it out, so the OS module installs it as a step.
+   * do. Red Hat's KVM image leaves it out (docs/adr/0008-firewalld-on-the-image.md).
    */
   firewalld?: boolean;
 }
@@ -310,7 +310,7 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
     };
   });
   // After boot a RHEL 9 VM has used a couple of thousand PIDs and a few hundred job IDs.
-  // Drawn after the host keys, so adding this didn't change the keys of existing labs.
+  // Drawn after the host keys: drawing these first would change every seed's host keys.
   for (const server of pg.servers) {
     server.systemd.nextPid = 1600 + Math.floor(nextRandom(pg) * 400);
     server.systemd.nextJob = 280 + Math.floor(nextRandom(pg) * 60);
@@ -357,9 +357,9 @@ function hostKey(pg: Playground): { hostKey: string; fingerprint: string } {
 }
 
 /**
- * Moves the terminal to another server's login, as the lab's tabs do: each server keeps its own
- * shell. Returns the playground unchanged while a question or an unfinished line is open, or for
- * a server that doesn't exist.
+ * Moves the terminal to another server's login: each server keeps its own shell. Returns the
+ * playground unchanged while a question or an unfinished line is open, or for a server that
+ * doesn't exist.
  */
 export function focusServer(playground: Playground, server: number): Playground {
   if (playground.ask || playground.pending || !playground.servers[server]) return playground;
@@ -368,7 +368,6 @@ export function focusServer(playground: Playground, server: number): Playground 
   return next;
 }
 
-/** The host the learner is typing on. */
 export function currentHost(playground: Playground): Host {
   if (playground.at === null) return playground.laptop;
   const server = playground.servers[playground.at];
@@ -376,7 +375,7 @@ export function currentHost(playground: Playground): Host {
   return server;
 }
 
-/** A deep copy. The playground is plain JSON, so this also proves it stays that way. */
+/** A deep copy through JSON: a value that isn't plain JSON (a Map, a Date) doesn't survive it. */
 export function clonePlayground(playground: Playground): Playground {
   return JSON.parse(JSON.stringify(playground)) as Playground;
 }

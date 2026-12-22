@@ -116,7 +116,7 @@ export const OPTIONS: ReadonlySet<string> = new Set([
   'systemLog.verbosity',
 ]);
 
-/** Options mongod reads as numbers: their values must be whole integers. */
+/** Options the lab reads as integers: their values must be whole numbers. */
 export const INT_OPTIONS: ReadonlySet<string> = new Set([
   'net.port',
   'net.maxIncomingConnections',
@@ -130,7 +130,7 @@ export const INT_OPTIONS: ReadonlySet<string> = new Set([
   'systemLog.verbosity',
 ]);
 
-/** Options that are on/off switches. */
+/** The on/off switches the lab checks. */
 export const BOOL_OPTIONS: ReadonlySet<string> = new Set([
   'net.bindIpAll',
   'net.ipv6',

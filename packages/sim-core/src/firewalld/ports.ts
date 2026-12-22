@@ -118,7 +118,7 @@ export function checkIpMask(ip: string): boolean {
 /** check_mac() */
 export const checkMac = (mac: string): boolean => /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(mac);
 
-/** IPv6 is off in the lab, so an IPv6 source only has to look like one. */
+/** The lab's machines talk over IPv4 only, so an IPv6 source only has to look like one. */
 export const looksIp6 = (ip: string): boolean =>
   /^[0-9A-Fa-f:]+(\/\d{1,3})?$/.test(ip) && ip.includes(':');
 

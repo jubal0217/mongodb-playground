@@ -93,8 +93,6 @@ export const emptyPolicy = (): Policy => ({
 
 export const emptyDirect = (): Direct => ({ chains: [], rules: [], passthroughs: [] });
 
-// --- a small XML reader, enough for firewalld's own files ---
-
 interface Node {
   name: string;
   attrs: Record<string, string>;
@@ -324,7 +322,7 @@ export function readDirect(text: string): Direct {
 
 const splitWords = (s: string) => s.trim().split(/\s+/).filter(Boolean);
 
-// --- the writer: saxutils.XMLGenerator as firewalld drives it ---
+// The writer: saxutils.XMLGenerator as firewalld drives it.
 
 const escText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

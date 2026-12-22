@@ -1,7 +1,8 @@
 #playground: three-servers-replset-ready
 # More options of the system, disk, network, process and settings commands, with the lab's
-# own values for the KVM guest (illustrative). Their formats follow the recordings in
-# fixtures/reference/rhel-9.8-everyday; the messages are the tools' own.
+# own values for the KVM guest (illustrative). Most of these options aren't in the recordings in
+# fixtures/reference/rhel-9.8-everyday; their output follows the layout of the recorded ones, and
+# their error messages weren't recorded.
 [cloud-user@mongodb0 ~]$ hostname -d
 example.net
 [cloud-user@mongodb0 ~]$ hostname -i

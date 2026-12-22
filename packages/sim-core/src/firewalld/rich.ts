@@ -630,5 +630,4 @@ export function richStr(r: RichRule): string {
   return s;
 }
 
-/** The rule as firewalld stores it, or the error it gives. */
 export const normalRich = (s: string): string => richStr(parseRich(s));

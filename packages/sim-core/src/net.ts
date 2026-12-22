@@ -3,12 +3,12 @@ import type { Host, Playground, Server } from './playground';
 
 /**
  * A TCP connection between the lab's machines: the firewall on the target decides first, then
- * whether anything listens on the port. The outcomes and how long each takes were recorded
- * between two RHEL 9.8 machines (fixtures/reference/firewalld-1.3.4/connections.txt).
+ * whether anything listens on the port. The outcomes and how long each takes, net-unreach
+ * aside, were recorded between containers running firewalld 1.3.4-20.el9_8
+ * (fixtures/reference/firewalld-1.3.4/connections.txt).
  */
 export type Outcome = 'ok' | 'refused' | 'no-route' | 'net-unreach' | 'timeout';
 
-/** The laptop's address on the lab network. */
 export const LAPTOP_IP = '10.0.0.1';
 
 /** How long the client waits for each outcome, in seconds. Linux retries a SYN with no answer

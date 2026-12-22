@@ -4,13 +4,12 @@ import type { Explain, JournalEntry } from './journal';
 /**
  * The part of systemd 252 the lab acts out: unit files read from the server's own file system,
  * jobs that start and stop them, the journal entries systemd writes as it goes, and the
- * "changed on disk" check. Unit files are loaded the first time a command names them, and again
- * on `systemctl daemon-reload` (rpm triggers one after installing or removing a unit file).
+ * "changed on disk" check.
  */
 
 export const UNIT_DIRS = ['/etc/systemd/system', '/usr/lib/systemd/system'];
 
-/** Services running on the image from boot. The lab doesn't act them out yet. */
+/** Services running on the image from boot. The lab runs no start or stop jobs for them. */
 export const IMAGE_UNITS: ReadonlySet<string> = new Set([
   'auditd.service',
   'chronyd.service',
@@ -31,7 +30,6 @@ export interface Systemd {
   loaded: Record<string, string>;
   units: Record<string, UnitState>;
   journal: JournalEntry[];
-  /** The next process ID and job ID. Both grow as the server runs. */
   nextPid: number;
   nextJob: number;
 }
@@ -120,7 +118,6 @@ export function loadUnit(server: Server, name: string): Unit | null {
   return { name, path: file.path, text, sections: parseUnit(text) };
 }
 
-/** Whether `systemctl` should warn that the unit file changed since systemd loaded it. */
 export function changedOnDisk(server: Server, name: string): boolean {
   const was = server.systemd.loaded[name];
   if (was === undefined) return false;
@@ -174,7 +171,6 @@ export function newJob(server: Server): number {
   return job;
 }
 
-/** Writes a journal entry as `ident[pid]` on behalf of `unit`. */
 export function journal(
   server: Server,
   t: number,

@@ -48,7 +48,7 @@ const find = (runs: Run[], cmd: string): Run => {
   return r;
 };
 
-/** Runs one line in the lab; returns its screen lines (trailing spaces dropped) and status. */
+/** Runs one line in the lab: output without info lines or trailing spaces, and the status. */
 function run(pg: Playground, cmd: string): { pg: Playground; out: string[]; status: number } {
   const r = exec(pg, cmd);
   const server = r.playground.servers[r.playground.at ?? 0]!;
@@ -217,7 +217,6 @@ describe('everyday commands: messages, headers and layout', () => {
   );
   const lab = () => PLAYGROUNDS['three-servers-replset-ready']!();
 
-  /** Commands whose whole output and status the lab must match. */
   const exact = [
     'hostname foo',
     'hostname -y',

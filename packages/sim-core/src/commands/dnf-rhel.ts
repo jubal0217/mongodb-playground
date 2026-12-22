@@ -20,7 +20,8 @@ import type { Call } from '../shell/run';
  * Some are on the image at 9.8's versions, and the newer builds in the repositories pull
  * upgrades along. The tables, the order of each transaction and the lists after it are those
  * dnf printed for the same request on a copy of the 9.8 image's package set
- * (fixtures/reference/rhel-9.8-dnf).
+ * (fixtures/reference/rhel-9.8-dnf). For the SELinux build that folder has only the tables; the
+ * run that gave its transaction order is described in sources.json but not saved.
  */
 
 type DnfAsk = Extract<Ask, { kind: 'dnf' }>;
@@ -154,7 +155,7 @@ type Step = [
 /**
  * One request as dnf ran it: the order the downloads finished in, the %pretrans scriptlets,
  * rpm's order (scriptlet rows share their element's count), the %posttrans ones, and the
- * Verifying rows. A smaller request keeps the same order.
+ * Verifying rows. The lab gives a smaller request the same order, less the packages it leaves out.
  */
 interface Recorded {
   downloads: string[];
@@ -185,7 +186,6 @@ const SELINUX_BUILD: Recorded = {
     'policycoreutils-python-utils',
     'python3-policycoreutils',
   ],
-  // selinux-policy-targeted has a %pretrans scriptlet, which runs before anything else.
   pretrans: ['selinux-policy-targeted'],
   order: [
     ['Upgrading', 'policycoreutils', 'new'],
@@ -220,12 +220,10 @@ const SELINUX_BUILD: Recorded = {
     ['Running scriptlet', 'policycoreutils', 'old'],
     ['Cleanup', 'policycoreutils', 'old'],
   ],
-  // %posttrans scriptlets, after every element.
   posttrans: [
     ['selinux-policy-targeted', 'new'],
     ['policycoreutils', 'old'],
   ],
-  // New packages, then each upgrade new and old.
   verify: [
     ['make', 'new'],
     ['git', 'new'],

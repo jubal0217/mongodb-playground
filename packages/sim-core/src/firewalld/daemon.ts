@@ -31,8 +31,7 @@ import { parseRich, richStr, shQuote } from './rich';
  * firewalld 1.3.4 as RHEL 9.8 runs it (FirewallBackend=nftables, FlushAllOnReload=yes), the
  * daemon's side: the runtime configuration while firewalld.service runs, the permanent one in
  * the XML files under /usr/lib/firewalld and /etc/firewalld, and the messages each operation
- * gives, from firewall/core/fw_zone.py, fw_policy.py and firewall/server/config_*.py. Every
- * warning and error goes to the journal and /var/log/firewalld, as the daemon logs them.
+ * gives, from firewall/core/fw_zone.py, fw_policy.py and firewall/server/config_*.py.
  *
  * NetworkManager owns eth0 on the KVM image, with no zone set in its connection: firewalld
  * binds eth0 to the default zone at start and again after every reload.
@@ -89,7 +88,8 @@ export interface FwRuntime {
   panic: boolean;
   /**
    * After the 1.3.4 reload bug (a reload while a --timeout element waits): the runtime zones
-   * are gone and the reload's DROP policy stays, so new connections hang until a reload.
+   * are gone and the reload's DROP policy stays, so new connections hang until the next reload
+   * or a restart.
    */
   broken: boolean;
   timeouts: Timed[];
@@ -119,13 +119,14 @@ const LOG = '/var/log/firewalld';
 
 const parse = (s: string) => parseRich(s);
 
-// --- logging ---
-
 function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** What firewalld logs: `WARNING: ...` or `ERROR: ...`, in the journal and its own log file. */
+/**
+ * What firewalld logs (`WARNING: ...`, `ERROR: ...` or a bare message such as a traceback), in
+ * the journal and its own log file.
+ */
 export function fwLog(d: Ctx, level: 'WARNING' | 'ERROR' | '', msg: string): void {
   const rt = d.sv.firewalld;
   if (!rt) return;
@@ -206,8 +207,6 @@ const TRACEBACK: Record<string, string> = {
     `AttributeError: ${NONE_GET}`,
   ),
 };
-
-// --- the permanent configuration, in the server's files ---
 
 const xmlNames = (sv: Server, dir: string) =>
   Object.keys(sv.fs.files)
@@ -304,8 +303,6 @@ function confSet(sv: Server, key: string, value: string): void {
     : `${f.content}${key}=${value}\n`;
 }
 
-// --- the runtime configuration ---
-
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 function loadRuntime(sv: Server, rt: FwRuntime): void {
@@ -380,8 +377,6 @@ function rtOf(d: Ctx): FwRuntime {
   return rt;
 }
 
-// --- checks shared by runtime and permanent ---
-
 export function checkZoneName(d: Ctx, zone: string): string {
   const rt = rtOf(d);
   const z = zone || rt.defaultZone;
@@ -420,7 +415,6 @@ const checkProtocol = (p: string) =>
 const sourceOk = (s: string) =>
   checkIpMask(s) || looksIp6(s) || checkMac(s) || (s.startsWith('ipset:') && s.length > 6);
 
-/** The service names a rich rule uses, and the ICMP types. */
 function richRefs(rule: string): { service?: string; icmp?: string } {
   const r = parse(rule);
   if (r.element?.kind === 'service') return { service: r.element.name };
@@ -428,8 +422,6 @@ function richRefs(rule: string): { service?: string; icmp?: string } {
     return { icmp: r.element.name };
   return {};
 }
-
-// --- generic element operations ---
 
 type ListKey =
   'services' | 'ports' | 'protocols' | 'icmpBlocks' | 'rules' | 'sourcePorts' | 'forwardPorts';
@@ -459,7 +451,7 @@ function list(o: Obj, el: El): unknown[] {
   return ((o as unknown as Record<string, unknown[]>)[key] ??= []);
 }
 
-/** How a runtime message names the element: `27017:tcp`, a service, a rule. */
+/** How a message names the element: `27017:tcp`, a service, a rule. */
 export function label(el: El): string {
   if (!('v' in el)) return el.k;
   if (el.k === 'port' || el.k === 'source-port') return `${el.v[0]}:${el.v[1]}`;
@@ -661,8 +653,6 @@ export function rtChange(d: Ctx, zone: string, el: { k: 'interface' | 'source'; 
   });
 }
 
-// --- the permanent side ---
-
 export function pmZone(d: Ctx, name: string): Zone {
   const z = call(d, () => {
     const zone = permZone(d.sv, name);
@@ -794,7 +784,6 @@ export function pmQuery(d: Ctx, obj: 'zone' | 'policy', name: string, el: El): b
   });
 }
 
-/** Settings that aren't lists: a zone's or policy's target, a policy's priority. */
 export function pmSetTarget(d: Ctx, obj: 'zone' | 'policy', name: string, target: string): void {
   call(d, () => {
     const o: Obj = obj === 'zone' ? pmZone(d, name) : pmPolicy(d, name);
@@ -882,8 +871,6 @@ export function pmLoadDefaults(d: Ctx, obj: 'zone' | 'policy', name: string): vo
   });
 }
 
-// --- whole-daemon operations ---
-
 export function reload(d: Ctx): void {
   call(d, () => {
     const rt = rtOf(d);
@@ -970,7 +957,7 @@ export function setPanic(d: Ctx, on: boolean): void {
   });
 }
 
-/** The interfaces NetworkManager puts in the default zone at runtime, for --list-all. */
+/** The zones with an interface or a source bound, by name. */
 export const activeZones = (rt: FwRuntime): string[] =>
   Object.keys(rt.zones)
     .sort()
@@ -987,8 +974,6 @@ export function activePolicies(rt: FwRuntime): string[] {
         rt.policies[n]!.egress.some((z) => live.has(z)),
     );
 }
-
-// --- direct rules ---
 
 const TABLES: Record<string, Record<string, string[]>> = {
   ipv4: {

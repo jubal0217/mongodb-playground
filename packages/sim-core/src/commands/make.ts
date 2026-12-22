@@ -7,8 +7,9 @@ import { SEMODULE_DENIED } from './selinux';
 
 /**
  * GNU make 4.3, for the one Makefile the install page runs: MongoDB's SELinux policy. Its
- * recipes are acted out with the output a RHEL 9 machine printed for them (make, and the
- * selinux-policy-devel Makefile it calls); other Makefiles get a dim line.
+ * recipes are acted out with the output recorded in an AlmaLinux 9.8 container (make, and the
+ * selinux-policy-devel Makefile it calls; fixtures/reference/mongodb-selinux). Other Makefiles
+ * get a dim line.
  */
 
 const MAKEFILE = upstream.files.Makefile.text;

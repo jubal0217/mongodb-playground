@@ -24,10 +24,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 export const loggedIn = (c: Call): boolean =>
   !c.s.inline && c.s.playground.servers[c.s.playground.at ?? -1] === c.s.host;
 
-// ---------------------------------------------------------------------------------------------
-// hostname, hostnamectl
-
-/** The addresses /etc/hosts gives a name, as getaddrinfo() finds them. */
+/** The /etc/hosts lines for a name (in any case) or an address, in file order. */
 export function hostsLookup(sv: Server, name: string): { ip: string; names: string[] }[] {
   const text = sv.fs.files['/etc/hosts']?.content ?? '';
   const out: { ip: string; names: string[] }[] = [];
@@ -172,9 +169,6 @@ function hostnamectlStatus(pg: Playground, sv: Server): string {
   return rows.map(([k, v]) => `${k.padStart(w)}: ${v}\n`).join('');
 }
 
-// ---------------------------------------------------------------------------------------------
-// uname
-
 export const uname: Cmd = (c) => {
   const o = opts(c, 'uname', 'asnrvmpio', {
     all: ['a', 0],
@@ -207,9 +201,6 @@ export const uname: Cmd = (c) => {
   c.out(`${(want.length ? want : [fields[0]!]).map(([, v]) => v).join(' ')}\n`);
   return 0;
 };
-
-// ---------------------------------------------------------------------------------------------
-// uptime, w, who
 
 const hms = (t: number) => {
   const d = new Date(t * 1000);
@@ -297,9 +288,6 @@ export const who: Cmd = (c) => {
   }
   return 0;
 };
-
-// ---------------------------------------------------------------------------------------------
-// date
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = [
@@ -449,9 +437,6 @@ export const date: Cmd = (c) => {
   c.out(strftime(fmt, t) + '\n');
   return status;
 };
-
-// ---------------------------------------------------------------------------------------------
-// lsblk, df, free, nproc
 
 /** lsblk's sizes: powers of 1024, one decimal unless whole, rounded. */
 function lsblkSize(bytes: number): string {

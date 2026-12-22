@@ -96,7 +96,7 @@ export function asNumber(v: Value): number | null {
   return null;
 }
 
-/** An array index or other integer key, which JavaScript lists first, in numeric order. */
+/** An array index key, which JavaScript lists first, in numeric order. */
 const INDEX = /^(0|[1-9]\d*)$/;
 const isIndex = (k: string) => INDEX.test(k) && Number(k) < 4294967295;
 
@@ -140,7 +140,6 @@ export function fromServer(v: Value): Value {
   return v;
 }
 
-/** Converts plain JSON (objects, arrays, numbers, strings) into values. */
 export function fromPlain(x: unknown, server = false): Value {
   if (x === undefined) return UNDEFINED;
   if (x === null || typeof x === 'boolean' || typeof x === 'string') return x;

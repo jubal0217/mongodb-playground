@@ -102,7 +102,6 @@ function recordingLab(): Lab {
     sv.fs.files['/etc/hosts']!.content += HOSTS;
     sv.fs.files['/sys/kernel/mm/transparent_hugepage/enabled']!.content =
       'always [madvise] never\n';
-    // Each server had been used once before, so mongosh's telemetry notice was already shown.
   }
   lab.shipped = lab.pg.servers[0]!.fs.files['/etc/mongod.conf']!.content;
   for (const k of [0, 1, 2]) lab.setup(k, 'on', 'rs0', 'host', 'start');

@@ -7,9 +7,9 @@ import { installedRhel } from './dnf-rhel';
 import { localeTime } from '../time';
 
 /**
- * rpm 4.16 (RHEL 9) queries: -q, -qa, -qi and -ql, for the packages the lab installs. The
- * image's own few hundred packages aren't in the lab's database, so asking about one of those
- * gets a dim line instead of a wrong "not installed".
+ * rpm 4.16 (RHEL 9) queries: -q, -qa, -qi and -ql, for the MongoDB packages the lab installs.
+ * RHEL's packages get only -q, and only the ones the lab knows (packages/rhel.ts). Asking about
+ * any other of the image's few hundred gets a dim line instead of a wrong "not installed".
  */
 export const rpm: Cmd = (c) => {
   let all = false;

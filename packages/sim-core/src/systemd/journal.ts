@@ -5,7 +5,7 @@ export interface JournalEntry {
   t: number;
   /** The machine's hostname when the entry was logged. */
   host: string;
-  /** SYSLOG_IDENTIFIER and _PID: `systemd[1]`, `mongod[1234]`. */
+  /** SYSLOG_IDENTIFIER (`systemd`, `mongod`), shown with `pid` as `mongod[1234]`. */
   ident: string;
   pid: number;
   /** The unit the entry belongs to, for `journalctl -u`. */
