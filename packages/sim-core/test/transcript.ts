@@ -25,7 +25,8 @@ export function replay(text: string, start: Playground): Replay {
   const expected = all.slice(h).map((l) => l.trimEnd());
   const actual: string[] = [];
   let playground = start;
-  let open = false;
+  // The question or partial line on screen, with the space it ends in, or null after a newline.
+  let open: string | null = null;
   // Notes from a command that ended on an open question belong after the line that answers it.
   let notes: Note[] = [];
   const checkNotes = () => {
@@ -38,9 +39,9 @@ export function replay(text: string, start: Playground): Replay {
   };
   for (;;) {
     // After output with no final newline, the prompt shares that line.
-    const at = open ? actual.length - 1 : actual.length;
+    const at = open !== null ? actual.length - 1 : actual.length;
     const line = expected[at];
-    const prefix = (open ? actual[at]! : '') + prompt(playground);
+    const prefix = (open ?? '') + prompt(playground);
     if (line === undefined || !line.startsWith(prefix.trimEnd())) break;
     let input = line.slice(prefix.length);
     actual[at] = (prefix + input).trimEnd();
@@ -51,13 +52,13 @@ export function replay(text: string, start: Playground): Replay {
       input = typed.slice(TYPE.length).replace(/^ /, '');
       actual.push(typed);
     } else if (at === expected.length - 1 && !input) break;
-    if (open) checkNotes();
+    if (open !== null) checkNotes();
     const r = exec(playground, input);
     playground = r.playground;
     for (const l of r.output) actual.push(l.text.trimEnd());
-    open = r.partial;
+    open = r.partial ? r.output[r.output.length - 1]!.text : null;
     notes = r.notes;
-    if (!open) checkNotes();
+    if (open === null) checkNotes();
   }
   return { actual, expected };
 }

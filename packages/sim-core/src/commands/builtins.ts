@@ -1,4 +1,4 @@
-import { enterDir, resolvePath } from '../fs';
+import { enterDir, logicalPath, resolvePath } from '../fs';
 import { ulimit } from './settings';
 import type { Cmd } from '../shell/run';
 import { bash } from '../shell/run';
@@ -151,13 +151,21 @@ export const printf: Cmd = (c) => {
 };
 
 export const pwd: Cmd = (c) => {
-  c.out(c.s.host.shell.cwd + '\n');
+  const physical =
+    c.argv
+      .slice(1)
+      .filter((a) => /^-[LP]$/.test(a))
+      .pop() === '-P';
+  c.out((physical ? resolvePath(c.s.host, '.') : c.s.host.shell.cwd) + '\n');
   return 0;
 };
 
 const cd: Cmd = (c) => {
   const sh = c.s.host.shell;
-  const args = c.argv.slice(1).filter((a) => a !== '--');
+  const args = c.argv.slice(1);
+  let physical = false;
+  while (/^-[LPe]+$/.test(args[0] ?? '')) physical = /P[^L]*$/.test(args.shift()!);
+  if (args[0] === '--') args.shift();
   if (args.length > 1) {
     c.err(`${bash(c.s)}: cd: too many arguments\n`);
     return 1;
@@ -165,8 +173,9 @@ const cd: Cmd = (c) => {
   const dash = args[0] === '-';
   const target = dash ? sh.oldCwd : (args[0] ?? sh.vars.HOME ?? sh.home);
   if (target === '') return 0;
-  const path = resolvePath(c.s.host, target);
-  const e = enterDir(c.s.host, path, sh.user);
+  const real = resolvePath(c.s.host, logicalPath(c.s.host, target), true);
+  const path = physical ? real : logicalPath(c.s.host, target);
+  const e = enterDir(c.s.host, real, sh.user);
   if (e) {
     c.err(`${bash(c.s)}: cd: ${target}: ${e}\n`);
     return 1;
@@ -174,6 +183,24 @@ const cd: Cmd = (c) => {
   sh.oldCwd = sh.cwd;
   sh.cwd = path;
   if (dash) c.out(path + '\n');
+  return 0;
+};
+
+/**
+ * The two-line script bash's package has as /bin/cd. sudo finds it, so `sudo cd DIR` ends without
+ * an error and leaves the learner's shell where it was, as recorded.
+ */
+export const cdProgram: Cmd = (c) => {
+  const target = c.argv[1] ?? '~';
+  const e = c.argv[1] ? enterDir(c.s.host, resolvePath(c.s.host, c.argv[1], true), c.user) : null;
+  if (e) {
+    c.err(`/bin/cd: line 2: cd: ${target}: ${e}\n`);
+    return 1;
+  }
+  c.note(
+    `cd changed directory in a process of its own, which ended right away, so your shell stays where it is. To work there as root, type sudo -i, then cd ${target}.`,
+    'info',
+  );
   return 0;
 };
 

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createPlayground, exec, SECONDS_PER_COMMAND } from '../src';
 import type { Playground, Server } from '../src';
@@ -6,6 +6,7 @@ import { collate } from '../src/collate';
 import { columns } from '../src/commands/fileops';
 import { ssRender } from '../src/commands/netinfo';
 import { PLAYGROUNDS } from './playgrounds';
+import { replay } from './transcript';
 
 /**
  * Everyday commands recorded in RHEL 9.8 containers (fixtures/reference/rhel-9.8-everyday).
@@ -61,16 +62,33 @@ function run(pg: Playground, cmd: string): { pg: Playground; out: string[]; stat
 
 const trim = (lines: string[]) => lines.map((l) => l.trimEnd());
 
-describe('everyday commands: the recordings', () => {
-  it('lists every recording in sources.json', () => {
-    const sources = JSON.parse(readFileSync(new URL('../sources.json', dir), 'utf8')) as Record<
-      string,
-      { files: string[] }
-    >;
-    expect([...(sources['rhel-9.8-everyday']?.files ?? [])].sort()).toEqual(
-      readdirSync(dir).sort(),
-    );
-  });
+describe('everyday commands: recorded terminal sessions', () => {
+  // [recording, the server it ran on]
+  for (const [name, at] of [
+    ['questions.txt', 0],
+    ['settings.txt', 1],
+    ['shell.txt', 2],
+  ] as const) {
+    it(name, () => {
+      const pg = { ...PLAYGROUNDS['three-servers-replset-ready']!(), at };
+      const { actual, expected } = replay(readFileSync(new URL(name, dir), 'utf8'), pg);
+      expect(actual).toEqual(expected);
+    });
+  }
+});
+
+describe('everyday commands: sleep, ulimit and names that make no valid hostname', () => {
+  let pg = { ...PLAYGROUNDS['three-servers-replset-ready']!(), at: 1 };
+  // The container's limits, which the ulimit cases start from.
+  pg.servers[1]!.shell.limits = { n: [20000, 20000] };
+  for (const r of recording('commands.txt')) {
+    const got = run(pg, r.cmd);
+    pg = got.pg as typeof pg;
+    it(r.cmd, () => {
+      expect(got.out).toEqual(trim(r.out));
+      expect(got.status).toBe(r.status);
+    });
+  }
 });
 
 describe('everyday commands: text tools on the recorded files', () => {

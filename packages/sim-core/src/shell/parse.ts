@@ -51,6 +51,22 @@ const OPS = ['&&', '||', '<<-', '<<', '>>', '>&', '&>>', '&>', '|', '&', ';', '<
 const META = new Set([' ', '\t', '\n', '|', '&', ';', '<', '>', '(', ')']);
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*/;
 
+/** Words that start a compound command when they come first, unquoted. The lab runs none. */
+const RESERVED: Record<string, string> = {
+  for: 'loops',
+  while: 'loops',
+  until: 'loops',
+  select: 'loops',
+  if: 'if statements',
+  case: 'case statements',
+  function: 'functions',
+  coproc: 'coprocesses',
+  '{': 'command groups',
+  '[[': '[[ ]] tests',
+  '!': 'commands with ! in front',
+  time: 'the time keyword',
+};
+
 interface PendingHeredoc {
   redirect: Redirect;
   delim: string;
@@ -321,7 +337,13 @@ class Parser {
             ? [{ t: 'lit', v: rest, q: false }, ...t.w.slice(1)]
             : t.w.slice(1);
           cmd.assigns.push({ name: m[1]!, value });
-        } else cmd.words.push(t.w);
+        } else {
+          if (!cmd.words.length && t.w.length === 1 && first?.t === 'lit' && !first.q) {
+            const what = Object.hasOwn(RESERVED, first.v) ? RESERVED[first.v] : undefined;
+            if (what) throw new Unsupported(what);
+          }
+          cmd.words.push(t.w);
+        }
       } else if (t.k === 'op' && /^(\d+|<|>|>>|>&|<<-?|&>>?)$/.test(t.v)) {
         this.redirect(cmd);
       } else break;

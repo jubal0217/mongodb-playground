@@ -11,8 +11,8 @@ tee: /sys/kernel/mm/transparent_hugepage/defrag: Permission denied
 always
 #note: cloud-user can't write to /sys/kernel/mm/transparent_hugepage/defrag. Put sudo before tee: ... | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
 [cloud-user@mongodb0 ~]$ echo sometimes | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
-tee: /sys/kernel/mm/transparent_hugepage/defrag: Invalid argument
 sometimes
+tee: /sys/kernel/mm/transparent_hugepage/defrag: Invalid argument
 [cloud-user@mongodb0 ~]$ sudo tee /etc/systemd/system/enable-transparent-huge-pages.service > /dev/null <<'UNIT'
 > [Unit]
 > Description=Enable Transparent Hugepages (THP)

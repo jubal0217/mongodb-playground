@@ -152,17 +152,26 @@ export const replicaSet = defineScenario({
         }
         return ok;
       },
-      hint: (c) => ({
-        text:
-          c.why === 'runtime-only'
-            ? 'The rule is in the running firewall only, so a reload or a reboot drops it. Add it with --permanent, then reload:'
-            : "The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:",
-        type: [
-          ...c.cmd('rs-firewall'),
-          ...c.cmd('rs-firewall-port'),
-          ...c.cmd('rs-firewall-reload'),
-        ],
-      }),
+      hint: (c) => {
+        if (c.why === 'denied') {
+          const zone = queries.firewallZone(c.pg, c.server === 0 ? 1 : 0, c.server);
+          return {
+            text: `Port 27017 is open in the ${zone} zone, but a rule there still turns the other members away. Find the rich rule that rejects or drops them, remove it with --permanent --remove-rich-rule, and reload:`,
+            type: [`sudo firewall-cmd --permanent --zone=${zone} --list-rich-rules`],
+          };
+        }
+        return {
+          text:
+            c.why === 'runtime-only'
+              ? 'The rule is in the running firewall only, so a reload or a reboot drops it. Add it with --permanent, then reload:'
+              : "The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:",
+          type: [
+            ...c.cmd('rs-firewall'),
+            ...c.cmd('rs-firewall-port'),
+            ...c.cmd('rs-firewall-reload'),
+          ],
+        };
+      },
     },
     {
       id: 'replica-set-name',

@@ -1,7 +1,7 @@
 import { isDir } from '../fs';
 import { LOGIN_USER } from '../image';
 import { makeShell } from '../playground';
-import type { Call, Cmd } from '../shell/run';
+import type { Call, Cmd, Ctl } from '../shell/run';
 import type { User } from '../users';
 import { findUser } from '../users';
 import type { LongOpts } from './getopt';
@@ -142,12 +142,18 @@ export function sudo(c: Call, run: (c: Call, from: 'shell' | 'sudo') => number):
   // a child shell: nothing it does reaches the learner's own shell.
   const sh = c.s.host.shell;
   const saved = { cwd: sh.cwd, oldCwd: sh.oldCwd, vars: { ...sh.vars }, user: sh.user };
+  const ctl: Ctl = { exit: false, code: 0 };
   try {
     sh.user = u.name;
     if (mode === 'i' && isDir(c.s.host, u.home)) sh.cwd = u.home;
-    return run({ ...c, argv: p.operands, user: u.name, ctl: { exit: false, code: 0 } }, 'shell');
+    return run({ ...c, argv: p.operands, user: u.name, ctl }, 'shell');
   } finally {
     Object.assign(sh, saved);
+    // A question or a session the command opens is the learner's; only its `exit` isn't.
+    c.ctl.ask = ctl.ask;
+    c.ctl.enter = ctl.enter;
+    c.ctl.login = ctl.login;
+    c.ctl.mongosh = ctl.mongosh;
   }
 }
 

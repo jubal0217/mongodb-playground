@@ -260,6 +260,24 @@ describe('mongosh: how long failures take', () => {
     expect(took(lab, 'mongosh --host mongodb1.example.net')).toBe(30);
   });
 
+  it("waits as long as the connection string's serverSelectionTimeoutMS says", () => {
+    const lab = recordingLab();
+    lab.on(1, 'systemctl start mongod');
+    const uri = 'mongodb://mongodb1.example.net/?serverSelectionTimeoutMS=5000';
+    expect(took(lab, `mongosh '${uri}'`)).toBe(5);
+  });
+
+  it('finds a host whatever the case of its name, and never sleeps back in time', () => {
+    const lab = recordingLab();
+    lab.on(0, 'systemctl start mongod');
+    // The name is found, and mongod there listens on localhost only.
+    const r = exec(lab.pg, 'mongosh --host MongoDB0.Example.Net');
+    expect(r.output.at(-1)!.text).toBe('MongoNetworkError: connect ECONNREFUSED 10.0.0.10:27017');
+    took(lab, 'mongosh --quiet');
+    expect(took(lab, 'sleep(3000)')).toBe(3);
+    expect(took(lab, 'sleep(-3000)')).toBe(0);
+  });
+
   it('gives a local reconnect 2 seconds, and an open session cut by a DROP rule 44', () => {
     const lab = recordingLab();
     lab.on(0, 'systemctl start mongod');

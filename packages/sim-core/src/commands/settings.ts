@@ -336,7 +336,7 @@ const shown = (n: number) => (n < 0 ? 'unlimited' : String(n));
 
 export const ulimit: Cmd = (c) => {
   const sh = c.s.host.shell;
-  let soft = true;
+  let soft = false;
   let hard = false;
   let all = false;
   const which: string[] = [];
@@ -345,14 +345,12 @@ export const ulimit: Cmd = (c) => {
     if (a.startsWith('-')) {
       for (const ch of a.slice(1)) {
         if (ch === 'S') soft = true;
-        else if (ch === 'H') {
-          hard = true;
-          soft = false;
-        } else if (ch === 'a') all = true;
+        else if (ch === 'H') hard = true;
+        else if (ch === 'a') all = true;
         else if (LIMITS.some((l) => l.opt === ch)) which.push(ch);
         else {
           c.err(
-            `${bash(c.s)}: ulimit: -${ch}: invalid option\nulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPRT] [limit]\n`,
+            `${bash(c.s)}: ulimit: -${ch}: invalid option\nulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPT] [limit]\n`,
           );
           return 2;
         }
@@ -360,12 +358,14 @@ export const ulimit: Cmd = (c) => {
     } else value = a;
   }
   const limits = shellLimits(sh);
+  // Shown with neither option or both, a limit is the soft one; set without one, it is both.
+  const showHard = hard && !soft;
   if (all) {
     // bash's printone(): the description in 20 columns, then the unit and option in 20.
     for (const l of LIMITS) {
       const unit = l.unit ? `(${l.unit}, -${l.opt}) ` : `(-${l.opt}) `;
       const [s, h] = limits[l.opt]!;
-      c.out(`${l.label.padEnd(20)} ${unit.padStart(20)}${shown(hard ? h : s)}\n`);
+      c.out(`${l.label.padEnd(20)} ${unit.padStart(20)}${shown(showHard ? h : s)}\n`);
     }
     return 0;
   }
@@ -373,24 +373,29 @@ export const ulimit: Cmd = (c) => {
   const lim = LIMITS.find((l) => l.opt === opt)!;
   const [s, h] = limits[opt]!;
   if (value === undefined) {
-    c.out(`${shown(hard ? h : s)}\n`);
+    c.out(`${shown(showHard ? h : s)}\n`);
     return 0;
   }
-  const n = value === 'unlimited' ? -1 : /^\d+$/.test(value) ? Number(value) : NaN;
+  const words: Record<string, number> = { unlimited: -1, hard: h, soft: s };
+  const n = words[value] ?? (/^\d+$/.test(value) ? Number(value) : NaN);
   if (Number.isNaN(n)) {
     c.err(`${bash(c.s)}: ulimit: ${value}: invalid number\n`);
     return 1;
   }
   const above = (x: number, y: number) => (y < 0 ? false : x < 0 || x > y);
-  // Only root may raise a hard limit; anyone may set the soft one up to the hard one.
-  if (c.user !== 'root' && (above(n, h) || (hard && above(n, h)))) {
-    c.err(`${bash(c.s)}: ulimit: ${lim.label}: cannot modify limit: Operation not permitted\n`);
+  const newSoft = hard && !soft ? s : n;
+  const newHard = soft && !hard ? h : n;
+  // The kernel refuses a soft limit over the hard one, and only root may raise a hard limit.
+  const why = above(newSoft, newHard)
+    ? 'Invalid argument'
+    : c.user !== 'root' && above(newHard, h)
+      ? 'Operation not permitted'
+      : null;
+  if (why) {
+    c.err(`${bash(c.s)}: ulimit: ${lim.label}: cannot modify limit: ${why}\n`);
     return 1;
   }
-  sh.limits = {
-    ...(sh.limits ?? {}),
-    [opt]: hard && !soft ? [Math.min(s < 0 ? n : s, n), n] : soft && !hard ? [n, h] : [n, n],
-  };
+  sh.limits = { ...(sh.limits ?? {}), [opt]: [newSoft, newHard] };
   return 0;
 };
 

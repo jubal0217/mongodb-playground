@@ -899,7 +899,7 @@ function callGlobal(ev: Ev, name: string, args: Value[]): Value {
     case 'version':
       return MONGOSH_VERSION;
     case 'sleep':
-      ev.pg.clock += (asNumber(args[0] ?? 0) ?? 0) / 1000;
+      ev.pg.clock += Math.max(0, asNumber(args[0] ?? 0) ?? 0) / 1000;
       return UNDEFINED;
     case 'exit':
     case 'quit':

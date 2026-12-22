@@ -8,8 +8,8 @@ import { localeTime } from '../time';
 
 /**
  * rpm 4.16 (RHEL 9) queries: -q, -qa, -qi and -ql, for the MongoDB packages the lab installs.
- * RHEL's packages get only -q, and only the ones the lab knows (packages/rhel.ts). Asking about
- * any other of the image's few hundred gets a dim line instead of a wrong "not installed".
+ * RHEL's packages get only -q and -qa, and only the ones the lab knows (packages/rhel.ts). Asking
+ * about any other of the image's few hundred gets a dim line instead of a wrong "not installed".
  */
 export const rpm: Cmd = (c) => {
   let all = false;
@@ -55,7 +55,15 @@ export const rpm: Cmd = (c) => {
     );
     for (const p of installed)
       if (!glob.length || glob.some((g) => g.test(p.name) || g.test(nevra(p)))) show(p);
-    c.info("(rpm -qa lists the packages the lab installed, not the image's own)");
+    if (!info && !list) {
+      for (const n of new Set([...Object.keys(ON_IMAGE_RPMS), ...Object.keys(db)])) {
+        const p = findPackage(n) ? null : installedRhel(c.s.host as Server, n);
+        const shown = p ? rhelNevra(n, p) : '';
+        if (p && (!glob.length || glob.some((g) => g.test(n) || g.test(shown))))
+          c.out(shown + '\n');
+      }
+    }
+    c.info("(the lab's rpm -qa leaves out most of the image's own packages)");
     return 0;
   }
   if (!names.length) {
@@ -70,8 +78,7 @@ export const rpm: Cmd = (c) => {
     const rhel =
       findRhel(name) || ON_IMAGE_RPMS[name] ? installedRhel(c.s.host as Server, name) : undefined;
     if (p) show(p);
-    else if (rhel && !info && !list)
-      c.out(`${name}-${rhel.evr.replace(/^\d+:/, '')}.${rhel.arch}\n`);
+    else if (rhel && !info && !list) c.out(rhelNevra(name, rhel) + '\n');
     else if (rhel === null) {
       c.out(`package ${name} is not installed\n`);
       missing++;
@@ -88,6 +95,10 @@ export const rpm: Cmd = (c) => {
   // rpm's exit code is the number of names it couldn't find, at most 254.
   return Math.min(missing, 254);
 };
+
+/** An RHEL package's name as rpm prints it, without the epoch. */
+const rhelNevra = (name: string, p: { evr: string; arch: string }): string =>
+  `${name}-${p.evr.replace(/^\d+:/, '')}.${p.arch}`;
 
 const listText = (p: Package): string =>
   p.files.length ? p.files.map((f) => f.path + '\n').join('') : '(contains no files)\n';

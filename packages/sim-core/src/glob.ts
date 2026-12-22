@@ -1,5 +1,5 @@
 import { collate } from './collate';
-import { children, isDir } from './fs';
+import { children, isDir, resolvePath } from './fs';
 import type { Host } from './playground';
 import { allowed, R, X } from './users';
 
@@ -36,6 +36,7 @@ const unescape = (s: string) => s.replace(/\\(.)/g, '$1');
  */
 export function glob(host: Host, pattern: string, cwd: string, user: string): string[] {
   const abs = pattern.startsWith('/');
+  const at = (path: string) => (path.startsWith('/') ? path : `${cwd}/${path}`);
   let found: string[] = [abs ? '' : '.'];
   const parts = pattern.split('/').filter((p, k) => p || k === 0);
   for (const [k, part] of parts.entries()) {
@@ -43,20 +44,11 @@ export function glob(host: Host, pattern: string, cwd: string, user: string): st
     const last = k === parts.length - 1;
     const next: string[] = [];
     for (const base of found) {
-      const dir =
-        base === '.'
-          ? cwd
-          : !base
-            ? '/'
-            : base.startsWith('/')
-              ? base
-              : `${cwd === '/' ? '' : cwd}/${base}`;
+      const dir = resolvePath(host, base ? at(base) : '/', true);
       if (!hasGlob(part)) {
         const path = `${base === '.' ? '' : base}${base === '.' ? '' : '/'}${unescape(part)}`;
-        const full = path.startsWith('/') ? path : `${cwd === '/' ? '' : cwd}/${path}`;
-        if (last ? isDir(host, full) || full in host.fs.files : isDir(host, full)) {
-          next.push(path);
-        }
+        const full = resolvePath(host, at(path), !last);
+        if (isDir(host, full) || (last && full in host.fs.files)) next.push(path);
         continue;
       }
       const node = host.fs.dirs[dir];
@@ -67,8 +59,7 @@ export function glob(host: Host, pattern: string, cwd: string, user: string): st
         .sort(collate);
       for (const n of names) {
         const path = base === '.' ? n : `${base}/${n}`;
-        const full = path.startsWith('/') ? path : `${cwd === '/' ? '' : cwd}/${path}`;
-        if (last || isDir(host, full)) next.push(path);
+        if (last || isDir(host, resolvePath(host, at(path), true))) next.push(path);
       }
     }
     found = next;

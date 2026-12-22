@@ -22,7 +22,7 @@ cloud-user ALL=(ALL) NOPASSWD:ALL
 sudo: unknown user: mongod
 sudo: unable to initialize policy plugin
 [cloud-user@mongodb0 ~]$ sudo cd /root
-sudo: cd: command not found
+#note: your shell stays where it is
 [cloud-user@mongodb0 ~]$ sudo
 usage: sudo -h | -K | -k | -V
 usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]

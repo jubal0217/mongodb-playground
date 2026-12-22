@@ -16,8 +16,8 @@ mongodb0.example.net
 [cloud-user@mongodb0 ~]$ sudo hostnamectl hostname mongodb0.example.net
 [cloud-user@mongodb0 ~]$ hostnamectl set-hostname
 Too few arguments.
-[cloud-user@mongodb0 ~]$ sudo hostnamectl set-hostname 'bad name'
-Invalid static hostname 'bad name'
+[cloud-user@mongodb0 ~]$ sudo hostnamectl --static set-hostname 'bad name'
+Could not set static hostname: Invalid static hostname 'bad name'
 [cloud-user@mongodb0 ~]$ hostnamectl chassis
 (hostnamectl chassis isn't simulated yet)
 [cloud-user@mongodb0 ~]$ uname -a extra
@@ -245,7 +245,7 @@ Max file size             unlimited            unlimited            bytes
 819200
 [cloud-user@mongodb0 ~]$ ulimit -k
 -bash: ulimit: -k: invalid option
-ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPRT] [limit]
+ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPT] [limit]
 [cloud-user@mongodb0 ~]$ systemctl status NetworkManager
 ● NetworkManager.service - Network Manager
      Loaded: loaded (/usr/lib/systemd/system/NetworkManager.service; enabled; preset: enabled)

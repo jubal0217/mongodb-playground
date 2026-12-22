@@ -3,6 +3,7 @@ import type { Playground } from '@playground/sim-core';
 import { describe, expect, it } from 'vitest';
 import {
   firewallAllows,
+  goals,
   install,
   mongodStartedWith,
   nextHint,
@@ -92,6 +93,53 @@ describe('checks: the firewall and mongod', () => {
     expect(firewallAllows(pg, 0, 1, 27017)).toEqual({ ok: true });
   });
 
+  it('a rule that rejects or drops counts as shut, though the client sees "refused"', () => {
+    const rule = (action: string) =>
+      `--zone=internal --add-rich-rule='rule family=ipv4 port port=27017 protocol=tcp ${action}'`;
+    let pg = ready();
+    for (const k of [0, 1, 2]) {
+      pg = run(
+        pg,
+        k,
+        'sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24',
+        'sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp',
+        'sudo firewall-cmd -q --reload',
+      );
+    }
+    expect(firewallAllows(pg, 0, 1, 27017)).toEqual({ ok: true });
+    // In the running firewall only: a reload clears it.
+    expect(firewallAllows(run(pg, 1, `sudo firewall-cmd ${rule('reject')}`), 0, 1, 27017)).toEqual({
+      ok: false,
+      why: 'blocked',
+    });
+    for (const action of ['reject', 'drop']) {
+      const shut = run(
+        pg,
+        1,
+        `sudo firewall-cmd -q --permanent ${rule(action)}`,
+        'sudo firewall-cmd -q --reload',
+      );
+      expect(firewallAllows(shut, 0, 1, 27017)).toEqual({ ok: false, why: 'denied' });
+    }
+    pg = run(pg, 1, `sudo firewall-cmd -q --permanent ${rule('reject')}`);
+    const h = nextHint(replicaSet, pg, DOCMAP)!;
+    expect(h).toMatchObject({
+      step: 'firewall',
+      server: 1,
+      type: ['sudo firewall-cmd --permanent --zone=internal --list-rich-rules'],
+    });
+    expect(exec(typeOn(pg, 1, 'true'), h.type[0]!).output[0]!.text).toBe(
+      'rule family="ipv4" port port="27017" protocol="tcp" reject',
+    );
+    pg = run(
+      pg,
+      1,
+      `sudo firewall-cmd -q --permanent ${rule('reject').replace('--add', '--remove')}`,
+      'sudo firewall-cmd -q --reload',
+    );
+    expect(nextHint(replicaSet, pg, DOCMAP)!.step).not.toBe('firewall');
+  });
+
   it('mongod: stopped, then running with old settings, then with the new ones', () => {
     let pg = begin(replicaSet);
     pg = run(pg, 0, 'sudo systemctl stop mongod');
@@ -143,6 +191,34 @@ describe('hints: questions come first', () => {
     expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-dnf', type: ['y'] });
   });
 
+  it('dnf waiting to remove packages: n, not y', () => {
+    const pg = run(
+      begin(install),
+      0,
+      repo({}),
+      'sudo yum install -y -q mongodb-org',
+      'sudo yum remove mongodb-org',
+    );
+    const h = nextHint(install, pg, DOCMAP)!;
+    expect(h).toMatchObject({ step: 'answer-dnf', type: ['n'] });
+    expect(h.text).toMatch(/^dnf lists what it will remove/);
+  });
+
+  it('cp asking before it replaces a file', () => {
+    const pg = run(begin(install), 0, 'echo 1 > a', 'echo 2 > b', 'cp -i a b');
+    expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-overwrite', type: ['n'] });
+  });
+
+  it('ssh asking on the laptop, where no server has the terminal', () => {
+    const left = run(begin(install), 0, 'exit');
+    expect(left.at).toBeNull();
+    const step = nextHint(install, left, DOCMAP)!;
+    expect(step.server).toBe(0);
+    expect(step.text).toMatch(/^On mongodb0: /);
+    const pg = exec(left, 'ssh cloud-user@10.0.0.10').playground;
+    expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-hostkey', server: null });
+  });
+
   it('rm asking about a write-protected file', () => {
     const pg = run(begin(install), 0, 'rm /etc/hosts');
     expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-rm', type: ['n'] });
@@ -191,6 +267,37 @@ describe('hints: questions come first', () => {
     expect(back.text).toMatch(/^Leave mongosh with exit first\./);
     early = run(early, 0, ...back.type);
     expect(nextHint(install, early, DOCMAP)!.step).not.toBe('verify-installation');
+  });
+});
+
+describe('progress', () => {
+  it('keeps what was typed in a root shell after it exits', () => {
+    const pg = run(
+      begin(install),
+      0,
+      repo({}),
+      'sudo -i',
+      'yum install -y -q mongodb-org',
+      'getenforce',
+      'mongod --version',
+      'systemctl start mongod',
+      'systemctl status mongod',
+      'mongosh --quiet',
+      'exit',
+    );
+    const done = (p: Playground) =>
+      goals(install, p)
+        .filter((g) => g.status === 'done')
+        .map((g) => g.step);
+    expect(done(pg)).toEqual(
+      expect.arrayContaining([
+        'selinux-enforcement',
+        'verify-installation',
+        'verify-mongod-running',
+        'connect',
+      ]),
+    );
+    expect(done(run(pg, 0, 'exit'))).toEqual(done(pg));
   });
 });
 

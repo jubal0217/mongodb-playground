@@ -161,7 +161,7 @@ export function replLog(
   if (!path || sv.mongod?.options['systemLog.destination'] !== 'file') return;
   const f = sv.fs.files[path];
   if (!f) return;
-  const comp = `"c":"${c}",`.padEnd(12);
+  const comp = `"c":"${c}",`.padEnd(15);
   const idf = `"id":${id},`.padEnd(14);
   f.content += `{"t":{"$date":"${iso(ms)}"},"s":"I",  ${comp} ${idf}"ctx":"${ctx}","msg":"${msg}"${attr ? `,"attr":${JSON.stringify(attr)}` : ''}}\n`;
 }

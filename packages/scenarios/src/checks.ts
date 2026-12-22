@@ -28,13 +28,16 @@ export const selinuxPolicyInstalled = (pg: Playground, k: number): Verdict =>
 
 /**
  * New connections from `from` to `to` on `port` get past `to`'s firewall, now and after a
- * reload. Whether anything listens there is another step's business.
+ * reload. Whether anything listens there is another step's business. Reasons: blocked (the port
+ * isn't open), denied (it is, but a rule turns the connection away), or runtime-only.
  */
 export function firewallAllows(pg: Playground, from: number, to: number, port: number): Verdict {
-  const passes = (o: queries.ReachOutcome) => o === 'ok' || o === 'refused';
-  if (!passes(queries.reach(pg, from, to, port))) return no('blocked');
-  if (!passes(queries.reachAfterReload(pg, from, to, port))) return no('runtime-only');
-  return ok;
+  const now = queries.firewall(pg, from, to, port);
+  if (now === 'closed') return no('blocked');
+  const later = queries.firewallAfterReload(pg, from, to, port);
+  if (later === 'denied') return no('denied');
+  if (now === 'denied') return no('blocked');
+  return later === 'open' ? ok : no('runtime-only');
 }
 
 export interface MongodSettings {

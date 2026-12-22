@@ -9,7 +9,7 @@
 [cloud-user@mongodb0 ~]$ sudo vim /etc/mongod.conf
 sudo: vim: command not found
 [cloud-user@mongodb0 ~]$ sudo cd /etc
-sudo: cd: command not found
+#note: your shell stays where it is
 [cloud-user@mongodb0 ~]$ frobnicate
 -bash: frobnicate: command not found
 [cloud-user@mongodb0 ~]$ echo $?

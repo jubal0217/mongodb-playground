@@ -15,7 +15,7 @@ import type { Playground, Server } from '../playground';
 import { resolvePath, stat } from '../fs';
 import type { Call, Cmd } from '../shell/run';
 import { now } from '../time';
-import { human, opts } from './fileops';
+import { human, opts, unsupported } from './fileops';
 import { quote } from './getopt';
 
 const server = (c: Call) => c.s.host as Server;
@@ -121,10 +121,31 @@ function setHostname(c: Call, sv: Server, name: string): number {
     c.note(`Changing the hostname needs root: sudo hostnamectl set-hostname ${name}`, 'info');
     return 1;
   }
-  if (!/^[A-Za-z0-9]([A-Za-z0-9.-]{0,62})$/.test(name)) {
-    c.err(`Invalid static hostname '${name}'\n`);
+  // A name that isn't valid becomes the pretty hostname, and systemd's hostname_cleanup() makes
+  // the static one from it, as recorded: "bad name" gives badname, and mongodb_1 gives mongodb1.
+  const clean = name
+    .replace(/[^A-Za-z0-9.-]/g, '')
+    .replace(/-\.+/g, '-')
+    .replace(/\.[.-]+/g, '.')
+    .replace(/^[.-]+|[.-]+$/g, '')
+    .slice(0, 64);
+  if (clean !== name && c.argv.includes('--static')) {
+    c.err(`Could not set static hostname: Invalid static hostname '${name}'\n`);
     return 1;
   }
+  if (!clean) {
+    c.info("(the lab doesn't unset the hostname)");
+    return 1;
+  }
+  delete sv.prettyHostname;
+  if (clean !== name.replace(/\.$/, '')) {
+    sv.prettyHostname = name;
+    c.note(
+      `${name} isn't a valid hostname. systemd took out what a hostname can't have, so the server is now called ${clean}.`,
+      'info',
+    );
+  }
+  name = clean;
   sv.hostname = name;
   const f = sv.fs.files['/etc/hostname'];
   const t = now(c.s.playground);
@@ -151,6 +172,7 @@ function hostnamectlStatus(pg: Playground, sv: Server): string {
     ['Static hostname', sv.hostname === UNSET ? '(unset)' : sv.hostname],
   ];
   if (sv.hostname === UNSET) rows.push(['Transient hostname', 'localhost']);
+  if (sv.prettyHostname) rows.push(['Pretty hostname', sv.prettyHostname]);
   rows.push(
     ['Icon name', 'computer-vm'],
     ['Chassis', 'vm 🖴'],
@@ -375,6 +397,39 @@ function parseDate(s: string, base: number): number | null {
     return Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)) / 1000;
   return null;
 }
+
+/** coreutils' sleep. It moves the lab clock on instead of keeping the learner waiting. */
+export const sleep: Cmd = (c) => {
+  const stop = unsupported(c, 'sleep', ['--help', '--version']);
+  if (stop !== null) return stop;
+  const o = opts(c, 'sleep', '', {});
+  if (typeof o === 'number') return o;
+  if (!o.args.length) {
+    c.err("sleep: missing operand\nTry 'sleep --help' for more information.\n");
+    return 1;
+  }
+  const unit: Record<string, number> = { '': 1, s: 1, m: 60, h: 3600, d: 86400 };
+  let seconds = 0;
+  let bad = false;
+  for (const a of o.args) {
+    const m = /^\+?((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|inf(?:inity)?)([smhd]?)$/i.exec(a);
+    if (!m || !Object.hasOwn(unit, m[2]!)) {
+      c.err(`sleep: invalid time interval ${quote(a)}\n`);
+      bad = true;
+    } else seconds += Number(m[1]!.replace(/^inf.*/i, 'Infinity')) * unit[m[2]!]!;
+  }
+  if (bad) {
+    c.err("Try 'sleep --help' for more information.\n");
+    return 1;
+  }
+  if (seconds > MAX_SLEEP) {
+    c.info('(the lab sleeps a day at most, as nothing here could stop it earlier)');
+    return 1;
+  }
+  c.s.playground.clock += seconds;
+  return 0;
+};
+const MAX_SLEEP = 86400;
 
 export const date: Cmd = (c) => {
   const o = opts(c, 'date', 'd:s:uRI::r:', {

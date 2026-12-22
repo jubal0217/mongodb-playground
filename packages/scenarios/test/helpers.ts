@@ -11,8 +11,9 @@ export const START = Date.UTC(2026, 11, 8, 9, 0, 0) / 1000;
 
 export const begin = (sc: Scenario): Playground => sc.start(DOCMAP, { start: START });
 
-export function typeOn(pg: Playground, server: number, line: string): Playground {
-  const there = pg.at === server ? pg : focusServer(pg, server);
+/** Types a line on a server, or on the laptop when that is null and the terminal is there. */
+export function typeOn(pg: Playground, server: number | null, line: string): Playground {
+  const there = pg.at === server || server === null ? pg : focusServer(pg, server);
   return exec(there, line).playground;
 }
 
@@ -53,7 +54,8 @@ export function replay(text: string, sc: Scenario): { actual: string[]; expected
   const expected = all.slice(h).map((l) => l.trimEnd());
   const actual: string[] = [];
   let pg = begin(sc);
-  let open = false;
+  // The question or partial line on screen, with the space it ends in, or null after a newline.
+  let open: string | null = null;
   let notes: Note[] = [];
   const directives = () => {
     for (;;) {
@@ -63,7 +65,7 @@ export function replay(text: string, sc: Scenario): { actual: string[]; expected
       if (server) {
         pg = focusServer(pg, Number(server[1]));
         actual.push(line);
-        open = false;
+        open = null;
       } else if (line.startsWith(NOTE)) {
         const want = line.slice(NOTE.length);
         actual.push(notes.some((n) => n.text.includes(want)) ? line : `${NOTE}(missing) ${want}`);
@@ -78,18 +80,18 @@ export function replay(text: string, sc: Scenario): { actual: string[]; expected
   };
   directives();
   for (;;) {
-    const at = open ? actual.length - 1 : actual.length;
+    const at = open !== null ? actual.length - 1 : actual.length;
     const line = expected[at];
-    const prefix = (open ? actual[at]! : '') + prompt(pg);
+    const prefix = (open ?? '') + prompt(pg);
     if (line === undefined || !line.startsWith(prefix.trimEnd())) break;
     const input = line.slice(prefix.length);
     actual[at] = (prefix + input).trimEnd();
     const r = exec(pg, input);
     pg = r.playground;
     for (const l of r.output) actual.push(l.text.trimEnd());
-    open = r.partial;
+    open = r.partial ? r.output[r.output.length - 1]!.text : null;
     notes = r.notes;
-    if (!open) directives();
+    if (open === null) directives();
   }
   return { actual, expected };
 }

@@ -3,20 +3,22 @@ import { readFile } from './fs';
 import type { ConfigResult } from './mongod/config';
 import { readConfig } from './mongod/config';
 import { resolve } from './mongod/process';
+import { openInZone, verdict, zoneFor } from './firewalld/filter';
 import type { Outcome } from './net';
-import { connect } from './net';
+import { addressOf, connect } from './net';
 import { readRepos } from './packages/repos';
 import { ON_IMAGE_RPMS } from './packages/rhel';
-import type { Playground, Server, ShellState } from './playground';
+import type { Playground, Server } from './playground';
 import { clonePlayground, focusServer } from './playground';
 import type { MemberState } from './replset/set';
 import { running, serverFor } from './replset/set';
+import { HISTORY_FILE } from './shell/history';
 import { unitState } from './systemd/manager';
 
 /**
- * Questions about a playground, for the scenarios' checks and hints. Two of them can write to it:
- * reach() drops firewalld --timeout rules that have run out, and mongodFailed() adds mongod's
- * unit state when there is none.
+ * Questions about a playground, for the scenarios' checks and hints. Some of them can write to it:
+ * reach() and firewall() drop firewalld --timeout rules that have run out, and mongodFailed()
+ * adds mongod's unit state when there is none.
  */
 
 /** MongoDB's 9.0 repository for RHEL 9 as dnf would use it, or what's wrong with it. */
@@ -68,16 +70,41 @@ export const reach = (pg: Playground, from: number, to: number, port: number): O
   connect(pg, pg.servers[from]!, pg.servers[to]!, port);
 
 /**
- * The same connection once `to`'s firewall reloads its permanent configuration. A rule added
- * without --permanent is gone then.
+ * How a server's firewall treats new connections: `open`, `closed` (nothing opens the port), or
+ * `denied` (the zone opens it, but another rule turns the connection away). A rejecting rule
+ * looks like "Connection refused" to the client, so the connection's outcome can't tell.
  */
-export function reachAfterReload(pg: Playground, from: number, to: number, port: number): Outcome {
-  const sv = pg.servers[to]!;
-  if (!sv.firewalld) return reach(pg, from, to, port);
+export type FirewallView = 'open' | 'closed' | 'denied';
+
+export function firewall(pg: Playground, from: number, to: number, port: number): FirewallView {
+  const target = pg.servers[to]!;
+  const src = addressOf(pg, pg.servers[from]!);
+  if (from === to || verdict(target, pg.clock, src, port) === 'accept') return 'open';
+  return openInZone(target, pg.clock, src, port) ? 'denied' : 'closed';
+}
+
+/**
+ * The same once `to`'s firewall reloads its permanent configuration. A rule added without
+ * --permanent is gone then.
+ */
+export function firewallAfterReload(
+  pg: Playground,
+  from: number,
+  to: number,
+  port: number,
+): FirewallView {
+  if (!pg.servers[to]!.firewalld) return firewall(pg, from, to, port);
   let copy = focusServer(clonePlayground({ ...pg, ask: null, pending: null }), to);
   copy.servers[to]!.mongosh = undefined;
+  delete copy.servers[to]!.shell.rest;
   copy = exec(copy, 'sudo firewall-cmd -q --reload').playground;
-  return reach(copy, from, to, port);
+  return firewall(copy, from, to, port);
+}
+
+/** The firewall zone on `to` that connections from `from` belong to, or null without firewalld. */
+export function firewallZone(pg: Playground, from: number, to: number): string | null {
+  const rt = pg.servers[to]!.firewalld;
+  return rt && zoneFor(rt, addressOf(pg, pg.servers[from]!));
 }
 
 /** /etc/mongod.conf as mongod would read it at its next start. */
@@ -123,22 +150,24 @@ export function replicaSet(pg: Playground, name: string): SetView | null {
   return { name, members, primary };
 }
 
-/** The shells open on the server now: the login shell and those started inside it. */
-const shells = (sv: Server): ShellState[] => [...sv.outer, sv.shell];
-
 /**
- * Whether a command matching `re` is in the history of a shell still open on this server. A
- * shell that has exited (`sudo -i`, then `exit`) takes its history with it.
+ * Whether a line matching `re` was typed into a shell on this server, by any user: in a shell
+ * that is still open, or in one that has exited and left its lines in ~/.bash_history.
  */
 export const ranInShell = (sv: Server, re: RegExp): boolean =>
-  shells(sv).some((sh) => sh.history.some((line) => re.test(line)));
+  [...sv.outer, sv.shell].some((sh) => sh.history.some((line) => re.test(line))) ||
+  inFiles(sv, HISTORY_FILE).some((line) => re.test(line));
+
+/** The lines of every file whose path ends in `/name`. */
+const inFiles = (sv: Server, name: string): string[] =>
+  Object.entries(sv.fs.files)
+    .filter(([p]) => p.endsWith(`/${name}`))
+    .flatMap(([, f]) => f.content.split('\n'));
 
 /** Whether something matching `re` was typed into mongosh on this server, by any user. */
 export function ranInMongosh(sv: Server, re: RegExp): boolean {
   const open = sv.mongosh?.history ?? [];
-  const saved = Object.entries(sv.fs.files)
-    .filter(([p]) => p.endsWith('/.mongodb/mongosh/mongosh_repl_history'))
-    .flatMap(([, f]) => f.content.split('\n'));
+  const saved = inFiles(sv, '.mongodb/mongosh/mongosh_repl_history');
   return [...open, ...saved].some((line) => re.test(line));
 }
 
@@ -172,8 +201,6 @@ export function bindAddresses(sv: Server, options: Map<string, string>): (string
     .filter(Boolean)
     .map((n) => resolve(sv, n));
 }
-
-export type ReachOutcome = Outcome;
 
 /** mongod's service failed at its last start (a bad config, a locked data directory). */
 export const mongodFailed = (sv: Server): boolean =>

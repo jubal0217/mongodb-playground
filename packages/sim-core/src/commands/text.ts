@@ -396,7 +396,7 @@ function walkFiles(c: Call, arg: string, implicit = false): string[] {
   // Names keep the path as given: `grep -r x .` prints ./file. With no path, grep searches
   // the working directory and prints names without ./ (implicit).
   const base = implicit ? '' : arg.replace(/\/$/, '') + '/';
-  return children(host, path)
+  return children(host, resolvePath(host, arg, true))
     .sort(collate)
     .flatMap((n) => walkFiles(c, `${base}${n}`));
 }
