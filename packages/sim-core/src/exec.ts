@@ -6,7 +6,7 @@ import { LOGIN_USER } from './image';
 import { parse } from './shell/parse';
 import { loadHistory, saveHistory } from './shell/history';
 import type { Ctl, Io, Line, Note, Session } from './shell/run';
-import { Screen, bash, makeCall, runRest, runScript, wantsTerminal } from './shell/run';
+import { Screen, appendTo, bash, makeCall, runRest, runScript, wantsTerminal } from './shell/run';
 import type { Playground } from './playground';
 import { clonePlayground, currentHost, loginShell } from './playground';
 import { now } from './time';
@@ -83,10 +83,15 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
     return done();
   }
   if (playground.ask) {
-    const ask = playground.ask;
+    const { ask, askOutput: to } = playground;
     playground.ask = null;
+    delete playground.askOutput;
     tick(ANSWER_SECONDS);
-    host.shell.status = answer(makeCall(s, [], io, ctl), ask, input);
+    const file = (path?: string) => path && appendTo(host, path, host.shell.user);
+    const sinks = { ...io, out: file(to?.out) || io.out, err: file(to?.err) || io.err };
+    host.shell.status = answer(makeCall(s, [], sinks, ctl), ask, input);
+    // The next question of the same command has the same redirects.
+    if (ctl.ask && to) ctl.ask.output = to;
     return finish(s, ctl, io, done);
   }
   if (!playground.pending && !input.trim()) return done();
@@ -97,6 +102,8 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
     return done();
   }
   playground.pending = null;
+  // On the laptop, a line that waited for an ssh session is over once another line is typed.
+  delete host.shell.rest;
   tick(SECONDS_PER_COMMAND);
   // RHEL's /etc/profile sets HISTCONTROL=ignoredups.
   if (host.shell.history[host.shell.history.length - 1] !== src) host.shell.history.push(src);
@@ -124,13 +131,14 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
       handOver(s, ctl, io);
       return done();
     }
+    const left = playground.at;
     if (ctl.exit) {
       saveHistory(host, host.shell);
+      if (!ctl.quiet) io.out(host.shell.login ? 'logout\n' : 'exit\n');
       if (host.outer.length) {
-        io.out(host.shell.login ? 'logout\n' : 'exit\n');
         host.shell = host.outer.pop()!;
-      } else if (playground.at !== null) {
-        io.out(`logout\nConnection to ${playground.servers[playground.at]!.ip} closed.\n`);
+      } else if (left !== null) {
+        io.out(`Connection to ${playground.servers[left]!.ip} closed.\n`);
         playground.at = null;
         s.host = playground.laptop;
       }
@@ -139,6 +147,7 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
     // The shell the learner is back in goes on with the rest of the line it stopped at.
     const shell = s.host.shell;
     if (!shell.rest) return done();
+    if (shell.rest.server !== undefined && shell.rest.server !== left) return done();
     const rest = shell.rest;
     delete shell.rest;
     ctl = { exit: false, code: 0, terminal: true };
@@ -150,8 +159,23 @@ function finish(s: Session, ctl: Ctl, io: Io, done: () => ExecResult): ExecResul
 function handOver(s: Session, ctl: Ctl, io: Io): void {
   const { playground, host } = s;
   if (ctl.ask) {
-    playground.ask = ctl.ask.ask;
-    io.out(ctl.ask.prompt);
+    const { ask, prompt, output } = ctl.ask;
+    playground.ask = ask;
+    if (output) playground.askOutput = output;
+    // dnf asks on standard output, coreutils on standard error, ssh and su on the terminal.
+    const to =
+      ask.kind === 'dnf'
+        ? output?.out
+        : ask.kind === 'rm' || ask.kind === 'overwrite'
+          ? output?.err
+          : undefined;
+    if (to) {
+      appendTo(host, to, host.shell.user)(prompt);
+      s.notes.push({
+        kind: 'mistake',
+        text: `The command is waiting for an answer, but its question went to ${to} with the rest of its output: ${prompt.trim()}`,
+      });
+    } else io.out(prompt);
   } else if (ctl.mongosh) {
     host.mongosh = ctl.mongosh;
   } else if (ctl.enter) {
@@ -166,6 +190,8 @@ function handOver(s: Session, ctl: Ctl, io: Io): void {
     server.shell = loginShell(LOGIN_USER, `/home/${LOGIN_USER}`);
     loadHistory(server, server.shell);
     server.outer = [];
+    server.mongosh = undefined;
+    if (host.shell.rest) host.shell.rest.server = ctl.login;
     server.lastLogin = now(playground);
     assignShellPid(server, server.shell, true);
     playground.at = ctl.login!;

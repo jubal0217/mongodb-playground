@@ -376,8 +376,12 @@ export const ulimit: Cmd = (c) => {
     c.out(`${shown(showHard ? h : s)}\n`);
     return 0;
   }
-  const words: Record<string, number> = { unlimited: -1, hard: h, soft: s };
-  const n = words[value] ?? (/^\d+$/.test(value) ? Number(value) : NaN);
+  const words = new Map([
+    ['unlimited', -1],
+    ['hard', h],
+    ['soft', s],
+  ]);
+  const n = words.get(value) ?? (/^\d+$/.test(value) ? Number(value) : NaN);
   if (Number.isNaN(n)) {
     c.err(`${bash(c.s)}: ulimit: ${value}: invalid number\n`);
     return 1;

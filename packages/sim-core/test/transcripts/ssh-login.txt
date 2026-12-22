@@ -24,7 +24,6 @@ Last login: Tue Dec  8 09:00:11 2026 from 10.0.0.1
     2  exit
     3  history
 [cloud-user@mongodb0 ~]$ logout
-logout
 Connection to 10.0.0.10 closed.
 you@laptop:~$ ssh cloud-user@10.0.0.11 'whoami; pwd; echo $0; nosuch'
 The authenticity of host '10.0.0.11 (10.0.0.11)' can't be established.

@@ -1,7 +1,14 @@
 import { createPlayground, exec, focusServer, queries } from '@playground/sim-core';
 import type { Playground, Server } from '@playground/sim-core';
-import { all, firewallAllows, mongodStartedWith, ranInMongosh, replSetHealthy } from './checks';
-import type { Docmap, HintContext, Verdict } from './define';
+import {
+  all,
+  firewallAllows,
+  mongodStartedWith,
+  ranInMongosh,
+  replSetHealthy,
+  typed,
+} from './checks';
+import type { Docmap, Hint, HintContext, Verdict } from './define';
 import { commandsOf, defineScenario, no, ok } from './define';
 
 /** The deploy tutorial's names, and the lab's addresses for them. */
@@ -73,12 +80,41 @@ function bindIpInFile(pg: Playground, k: number): Verdict {
   return addrs.includes(sv.ip) ? ok : no('missing');
 }
 
+/** The port is open on this server, but something else in its firewall turns a member away. */
+function deniedHint(c: HintContext): Hint {
+  const from = [0, 1, 2].find(
+    (j) => j !== c.server && !firewallAllows(c.pg, j, c.server, 27017).ok,
+  )!;
+  const by = queries.firewallDenies(c.pg, from, c.server, 27017);
+  if (by === 'panic') {
+    return {
+      text: 'The firewall here is in panic mode, which drops every packet. Turn it off:',
+      type: ['sudo firewall-cmd --panic-off'],
+    };
+  }
+  if (by === 'other') {
+    return {
+      text: `Port 27017 is open here, but a direct rule or a policy still turns ${NAMES[from]} away. Find it in these lists, remove it with --permanent, and reload:`,
+      type: ['sudo firewall-cmd --direct --get-all-rules', 'sudo firewall-cmd --list-all-policies'],
+    };
+  }
+  return {
+    text: `Port 27017 is open in the ${by.zone} zone, but a rich rule there turns ${NAMES[from]} away. Remove the rule and reload:`,
+    type: [
+      `sudo firewall-cmd --permanent --zone=${by.zone} --remove-rich-rule='${by.rule}'`,
+      ...c.cmd('rs-firewall-reload'),
+    ],
+  };
+}
+
 /** Every other member answers on 27017 from here, and a mongosh --host command was typed here. */
 function connectionsTested(pg: Playground, k: number): Verdict {
   for (const j of [0, 1, 2]) {
     if (j !== k && queries.reach(pg, k, j, 27017) !== 'ok') return no(`unreachable:${NAMES[j]}`);
   }
-  return queries.ranInShell(server(pg, k), /^mongosh .*--host /) ? ok : no('not-tested');
+  return queries.ranInShell(server(pg, k), typed('mongosh [^;&|]*--host[= ]\\S+'))
+    ? ok
+    : no('not-tested');
 }
 
 /** rs.initiate() ran with the docs' three members. */
@@ -153,13 +189,7 @@ export const replicaSet = defineScenario({
         return ok;
       },
       hint: (c) => {
-        if (c.why === 'denied') {
-          const zone = queries.firewallZone(c.pg, c.server === 0 ? 1 : 0, c.server);
-          return {
-            text: `Port 27017 is open in the ${zone} zone, but a rule there still turns the other members away. Find the rich rule that rejects or drops them, remove it with --permanent --remove-rich-rule, and reload:`,
-            type: [`sudo firewall-cmd --permanent --zone=${zone} --list-rich-rules`],
-          };
-        }
+        if (c.why === 'denied') return deniedHint(c);
         return {
           text:
             c.why === 'runtime-only'

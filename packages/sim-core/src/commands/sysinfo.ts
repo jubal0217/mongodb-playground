@@ -16,7 +16,7 @@ import { resolvePath, stat } from '../fs';
 import type { Call, Cmd } from '../shell/run';
 import { now } from '../time';
 import { human, opts, unsupported } from './fileops';
-import { quote } from './getopt';
+import { getopt, quote } from './getopt';
 
 const server = (c: Call) => c.s.host as Server;
 const two = (n: number) => String(n).padStart(2, '0');
@@ -85,26 +85,57 @@ export const hostname: Cmd = (c) => {
 const UNSET = 'localhost.localdomain';
 
 export const hostnamectl: Cmd = (c) => {
-  const args = c.argv.slice(1).filter((a) => !a.startsWith('-'));
-  const verb = args[0] ?? 'status';
+  const p = getopt(
+    'hostnamectl',
+    c.argv.slice(1),
+    'hH:M:j',
+    {
+      help: ['h', 0],
+      version: ['version', 0],
+      transient: ['transient', 0],
+      static: ['static', 0],
+      pretty: ['pretty', 0],
+      host: ['H', 1],
+      machine: ['M', 1],
+      json: ['json', 1],
+      'no-ask-password': ['', 0],
+    },
+    false,
+  );
+  if ('error' in p) {
+    c.err(p.error);
+    return 1;
+  }
+  const which = p.opts.map(([k]) => k).filter(Boolean);
+  const other = which.find((k) => k !== 'static' && k !== 'pretty');
+  if (other) {
+    c.info(`(hostnamectl ${other.length > 1 ? '--' : '-'}${other} isn't simulated yet)`);
+    return 1;
+  }
+  const [verb = 'status', name, ...more] = p.operands;
   const sv = server(c);
+  const naming = verb === 'hostname' || verb === 'set-hostname';
+  if (more.length && naming) {
+    c.err('Too many arguments.\n');
+    return 1;
+  }
   if (verb === 'status') {
-    c.out(hostnamectlStatus(c.s.playground, sv));
+    const last = which[which.length - 1];
+    if (last === 'pretty') c.out(`${sv.prettyHostname ?? ''}\n`);
+    else if (last) c.out(sv.hostname === UNSET ? '\n' : `${sv.hostname}\n`);
+    else c.out(hostnamectlStatus(c.s.playground, sv));
     return 0;
   }
-  if (verb === 'hostname') {
-    if (args[1] === undefined) {
-      c.out(`${sv.hostname}\n`);
-      return 0;
-    }
-    return setHostname(c, sv, args[1]);
+  if (verb === 'hostname' && name === undefined) {
+    c.out(`${sv.hostname}\n`);
+    return 0;
   }
-  if (verb === 'set-hostname') {
-    if (args[1] === undefined) {
+  if (naming) {
+    if (name === undefined) {
       c.err('Too few arguments.\n');
       return 1;
     }
-    return setHostname(c, sv, args[1]);
+    return setHostname(c, sv, name, which);
   }
   if (['icon-name', 'chassis', 'deployment', 'location'].includes(verb)) {
     c.info(`(hostnamectl ${verb} isn't simulated yet)`);
@@ -114,12 +145,18 @@ export const hostnamectl: Cmd = (c) => {
   return 1;
 };
 
-function setHostname(c: Call, sv: Server, name: string): number {
+function setHostname(c: Call, sv: Server, name: string, which: string[]): number {
   if (c.user !== 'root') {
     // Over SSH with no password for cloud-user, polkit has no one to ask.
     c.err('Could not set static hostname: Interactive authentication required.\n');
     c.note(`Changing the hostname needs root: sudo hostnamectl set-hostname ${name}`, 'info');
     return 1;
+  }
+  if (which.includes('pretty') && !which.includes('static')) {
+    // Only the pretty name, which can be any text. An empty one unsets it.
+    if (name) sv.prettyHostname = name;
+    else delete sv.prettyHostname;
+    return 0;
   }
   // A name that isn't valid becomes the pretty hostname, and systemd's hostname_cleanup() makes
   // the static one from it, as recorded: "bad name" gives badname, and mongodb_1 gives mongodb1.
@@ -129,7 +166,7 @@ function setHostname(c: Call, sv: Server, name: string): number {
     .replace(/\.[.-]+/g, '.')
     .replace(/^[.-]+|[.-]+$/g, '')
     .slice(0, 64);
-  if (clean !== name && c.argv.includes('--static')) {
+  if (clean !== name && which.includes('static')) {
     c.err(`Could not set static hostname: Invalid static hostname '${name}'\n`);
     return 1;
   }
@@ -442,7 +479,7 @@ export const date: Cmd = (c) => {
     reference: ['r', 1],
   });
   if (typeof o === 'number') return o;
-  let t = now(c.s.playground);
+  let t = Math.floor(now(c.s.playground));
   const dv = o.val('d') ?? o.val('s');
   if (dv !== undefined) {
     const parsed = parseDate(dv, t);
@@ -459,7 +496,7 @@ export const date: Cmd = (c) => {
       c.err(`date: ${o.val('r')}: ${st}\n`);
       return 1;
     }
-    t = st.node.mtime ?? t;
+    t = Math.floor(st.node.mtime ?? t);
   }
   const fmtArg = o.args.find((a) => a.startsWith('+'));
   const extra = o.args.find((a) => !a.startsWith('+'));

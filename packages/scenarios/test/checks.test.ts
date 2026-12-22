@@ -121,23 +121,27 @@ describe('checks: the firewall and mongod', () => {
       );
       expect(firewallAllows(shut, 0, 1, 27017)).toEqual({ ok: false, why: 'denied' });
     }
-    pg = run(pg, 1, `sudo firewall-cmd -q --permanent ${rule('reject')}`);
-    const h = nextHint(replicaSet, pg, DOCMAP)!;
-    expect(h).toMatchObject({
-      step: 'firewall',
-      server: 1,
-      type: ['sudo firewall-cmd --permanent --zone=internal --list-rich-rules'],
-    });
-    expect(exec(typeOn(pg, 1, 'true'), h.type[0]!).output[0]!.text).toBe(
-      'rule family="ipv4" port port="27017" protocol="tcp" reject',
-    );
-    pg = run(
-      pg,
-      1,
-      `sudo firewall-cmd -q --permanent ${rule('reject').replace('--add', '--remove')}`,
-      'sudo firewall-cmd -q --reload',
-    );
-    expect(nextHint(replicaSet, pg, DOCMAP)!.step).not.toBe('firewall');
+    // What each leaves behind is what its hint takes out, or shows when the lab can't say which.
+    for (const [lines, first] of [
+      [[`--permanent ${rule('reject')}`], /--permanent --zone=internal --remove-rich-rule='rule /],
+      [['--panic-on'], /--panic-off$/],
+      [
+        [
+          '--permanent --direct --add-rule ipv4 filter INPUT 0 -p tcp --dport 27017 -j DROP',
+          '--reload',
+        ],
+        /--direct --get-all-rules$/,
+      ],
+    ] as const) {
+      // Another user's shell has no sudo, which mustn't matter to the check.
+      const shut = run(pg, 1, ...lines.map((l) => `sudo firewall-cmd ${l}`), 'sudo -u mongod -s');
+      expect(firewallAllows(shut, 0, 1, 27017)).toEqual({ ok: false, why: 'denied' });
+      const h = nextHint(replicaSet, shut, DOCMAP)!;
+      expect(h).toMatchObject({ step: 'firewall', server: 1 });
+      expect(h.type[0]).toMatch(first);
+      const after = run(shut, 1, 'exit', ...h.type);
+      expect(firewallAllows(after, 0, 1, 27017).ok).toBe(!first.test('--direct --get-all-rules'));
+    }
   });
 
   it('mongod: stopped, then running with old settings, then with the new ones', () => {
@@ -271,6 +275,18 @@ describe('hints: questions come first', () => {
 });
 
 describe('progress', () => {
+  it.each([
+    ['mongod --version', 'verify-installation'],
+    ['/usr/bin/mongod --version', 'verify-installation'],
+    ['sudo systemctl start mongod && systemctl status mongod.service', 'verify-mongod-running'],
+    ['cd; sudo /usr/sbin/getenforce', 'selinux-enforcement'],
+  ])('counts %s', (line, step) => {
+    const installed = run(begin(install), 0, repo({}), 'sudo yum install -y -q mongodb-org');
+    const status = (p: Playground) => goals(install, p).find((g) => g.step === step)!.status;
+    expect(status(run(installed, 0, 'mongod --versions', 'echo getenforce'))).toBe('todo');
+    expect(status(run(installed, 0, line))).toBe('done');
+  });
+
   it('keeps what was typed in a root shell after it exits', () => {
     const pg = run(
       begin(install),

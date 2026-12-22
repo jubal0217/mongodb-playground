@@ -1,10 +1,10 @@
 import { resolvePath, stat } from '../fs';
 import { NOT_INSTALLED } from '../image';
 import { BASH_BUILTINS, USR_BIN, USR_SBIN } from '../image-commands';
-import type { Ask, FileNode } from '../playground';
+import type { Ask, FileNode, Host } from '../playground';
 import type { Call, Cmd } from '../shell/run';
 import { bash } from '../shell/run';
-import { BUILTINS, cdProgram, echo, falseCmd, printf, pwd, trueCmd } from './builtins';
+import { BUILTINS, cdProgram, echo, falseCmd, printf, pwdProgram, trueCmd } from './builtins';
 import { answerCopy, cp, mv } from './copy';
 import { answerDnf, dnf } from './dnf';
 import { firewallCmd } from './firewall-cmd';
@@ -74,7 +74,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['setenforce', setenforce],
   ['sleep', sleep],
   ['sort', sort],
-  ['pwd', pwd],
+  ['pwd', pwdProgram],
   // Looked up when called: ssh.ts imports the shell runner, which imports this file.
   ['ssh', (c) => ssh(c)],
   ['su', su],
@@ -109,37 +109,25 @@ const PROGRAMS = new Map<string, Cmd>([
   ['yum', (c) => dnf(c)],
 ]);
 
-/** Programs from packages the image doesn't have: "command not found" until one is installed. */
-const FROM_PACKAGE: Record<string, string> = {
-  'firewall-cmd': '/usr/bin/firewall-cmd',
-  git: '/usr/bin/git',
-  make: '/usr/bin/make',
-  mongod: '/usr/bin/mongod',
-  mongosh: '/usr/bin/mongosh',
-};
-
-/** Installed with firewalld, but not acted out: one dim line instead of a false answer. */
-const FROM_PACKAGE_ONLY: Record<string, string> = {
-  'firewall-offline-cmd': '/usr/bin/firewall-offline-cmd',
-  firewalld: '/usr/sbin/firewalld',
-  ipset: '/usr/sbin/ipset',
-  iptables: '/usr/sbin/iptables-nft',
-  nft: '/usr/sbin/nft',
-};
-
-/** Whether bash runs `name` itself rather than a program. */
-export const isBuiltin = (name: string): boolean => BUILTINS.has(name);
+/**
+ * Whether the server has this program: from the image, or from a package once that is installed.
+ * nftables' iptables is a link the lab's package data has under another name.
+ */
+function has(host: Host, dir: string, name: string): boolean {
+  if ((dir === '/usr/bin' ? USR_BIN : USR_SBIN).has(name)) return true;
+  const file = name === 'iptables' ? 'iptables-nft' : name;
+  return `${dir}/${file}` in host.fs.files;
+}
 
 /** The program a path leads to (`/bin/ls`, `/usr/bin/mongod`), or what the shell says instead. */
 function programAt(c: Call, typed: string): { name: string } | { error: string } {
   const host = c.s.host;
   const path = resolvePath(host, typed, true);
-  const [, dir, name = ''] = /^(\/usr\/s?bin)\/([^/]+)$/.exec(path) ?? [];
-  if ((dir === '/usr/bin' ? USR_BIN : USR_SBIN).has(name) && dir) return { name };
+  const [, dir, name] = /^(\/usr\/s?bin)\/([^/]+)$/.exec(path) ?? [];
+  if (dir && name && has(host, dir, name)) return { name };
   const st = stat(host, path, c.user, true);
   if (typeof st === 'string') return { error: st };
   if (st.dir) return { error: 'Is a directory' };
-  if (FROM_PACKAGE[name] === path || FROM_PACKAGE_ONLY[name] === path) return { name };
   if (!((st.node as FileNode).mode & 0o111)) return { error: 'Permission denied' };
   return { name: typed };
 }
@@ -147,15 +135,15 @@ function programAt(c: Call, typed: string): { name: string } | { error: string }
 export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
   let name = c.argv[0]!;
   const builtin = from === 'shell' ? BUILTINS.get(name) : undefined;
+  c.s.ran = { name: name.replace(/.*\//, ''), builtin: !!builtin };
   if (builtin) return builtin(c);
   if (c.s.host === c.s.playground.laptop) return onLaptop(c, name);
   const prefix = from === 'sudo' ? 'sudo: ' : `${bash(c.s)}: `;
   if (name.includes('/')) {
     const at = programAt(c, name);
     if ('error' in at) {
-      const missing = /^(No such file|Not a directory)/.test(at.error);
       c.err(`${prefix}${name}: ${from === 'sudo' ? 'command not found' : at.error}\n`);
-      return from === 'sudo' ? 1 : missing ? 127 : 126;
+      return from === 'sudo' ? 1 : at.error.startsWith('No such file') ? 127 : 126;
     }
     if (at.name.includes('/')) {
       c.info("(the lab doesn't run scripts or programs of your own)");
@@ -164,18 +152,11 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
     name = at.name;
     c = { ...c, argv: [name, ...c.argv.slice(1)] };
   }
-  const prog = PROGRAMS.get(name);
-  const binary = FROM_PACKAGE[name];
-  if (prog && (!binary || c.s.host.fs.files[binary])) return prog(c);
-
-  const only = FROM_PACKAGE_ONLY[name];
-  if (
-    USR_BIN.has(name) ||
-    USR_SBIN.has(name) ||
-    (from === 'shell' && BASH_BUILTINS.has(name)) ||
-    (only && c.s.host.fs.files[only])
-  ) {
-    c.info(`(${name} is on RHEL 9, but the lab doesn't act it out yet)`);
+  const installed = has(c.s.host, '/usr/bin', name) || has(c.s.host, '/usr/sbin', name);
+  const prog = installed && PROGRAMS.get(name);
+  if (prog) return prog(c);
+  if (installed || (from === 'shell' && BASH_BUILTINS.has(name))) {
+    c.info(`(${name} is on this server, but the lab doesn't act it out yet)`);
     return 1;
   }
   c.err(`${prefix}${name}: command not found\n`);
@@ -203,6 +184,7 @@ export function answer(c: Call, ask: Ask, input: string): number {
 }
 
 function onLaptop(c: Call, name: string): number {
+  name = name.replace(/^(\/usr)?\/bin\//, '');
   if (name === 'clear') return clear(c);
   if (name === 'ssh') return ssh(c);
   if (PROGRAMS.has(name) || USR_BIN.has(name) || USR_SBIN.has(name) || BASH_BUILTINS.has(name)) {

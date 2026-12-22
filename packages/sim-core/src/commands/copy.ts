@@ -4,12 +4,15 @@ import {
   canChange,
   children,
   fileNow,
+  isLink,
+  newDirPath,
   parentOf,
   readFile,
   resolvePath,
   stat,
   stickyBlocks,
   touchDir,
+  writeFile,
 } from '../fs';
 import { umaskFor } from '../image';
 import type { Ask, CopyState, DirNode, FileNode } from '../playground';
@@ -19,7 +22,7 @@ import { create, mtime, opts, permissions, shq } from './fileops';
 
 /**
  * coreutils 8.32's cp and mv. Their questions were recorded on a terminal
- * (fixtures/reference/rhel-9.8-everyday/questions.txt).
+ * (questions.txt, locked.txt and names.txt in fixtures/reference/rhel-9.8-everyday).
  */
 export const cp: Cmd = (c) => copyOrMove(c, 'cp');
 export const mv: Cmd = (c) => copyOrMove(c, 'mv');
@@ -66,10 +69,14 @@ function copyOrMove(c: Call, prog: 'cp' | 'mv'): number {
   const intoDir = typeof dst !== 'string' && dst.dir && !o.has('T');
   if (args.length > 2 && !intoDir) {
     c.err(
-      typeof dst === 'string'
-        ? `${prog}: target ${shq(destArg)}: ${dst}\n`
+      typeof dst === 'string' && dst !== 'No such file or directory'
+        ? `${prog}: failed to access ${shq(destArg)}: ${dst}\n`
         : `${prog}: target ${shq(destArg)} is not a directory\n`,
     );
+    return 1;
+  }
+  if (typeof dst === 'string' && dst !== 'No such file or directory') {
+    c.err(`${prog}: failed to access ${shq(destArg)}: ${dst}\n`);
     return 1;
   }
   const dir = resolvePath(host, destArg, true);
@@ -84,12 +91,17 @@ function copyOrMove(c: Call, prog: 'cp' | 'mv'): number {
         src,
         shown: arg,
         to: intoDir ? `${dir === '/' ? '' : dir}/${name}` : dest,
-        toShown: intoDir ? `${destArg.replace(/\/$/, '')}/${name}` : destArg,
+        toShown: intoDir ? `${destArg.replace(/\/+$/, '')}/${name}` : destArg,
+        operand: true,
       };
     }),
+    written: [],
+    copied: [],
     existing: ({ i: 'ask', n: 'skip', f: 'replace' } as const)[last?.[0] ?? ''] ?? 'default',
     recursive: o.has('r') || o.has('R') || o.has('a'),
     preserve: o.has('p') || o.has('a'),
+    // Copying directories, or with -P or -d, cp copies a link itself.
+    links: prog === 'cp' && ['r', 'R', 'a', 'P', 'd'].some(o.has) && !o.has('L'),
     force: o.has('f'),
     verbose: o.has('v'),
     user: c.user,
@@ -116,26 +128,38 @@ type Outcome = 'done' | 'skipped' | 'failed' | { question: string } | { next: Ta
 /** Copies or moves what's left, up to the next question. `answer` is for the first one. */
 function work(c: Call, s: CopyState, answer?: boolean): number {
   const todo = [...s.todo];
+  const written = [...s.written];
+  const copied = [...s.copied];
   let status = s.status;
   while (todo.length) {
     const t = todo.shift()!;
-    const r = s.prog === 'cp' ? copy(c, t, s, answer) : move(c, t, s, answer);
+    const st: CopyState = { ...s, written, copied };
+    const r = s.prog === 'cp' ? copy(c, t, st, answer) : move(c, t, st, answer);
     answer = undefined;
     if (r === 'failed') status = 1;
     else if (r === 'done') {
-      if (s.verbose) {
-        c.out(`${s.prog === 'mv' ? 'renamed ' : ''}${shq(t.shown)} -> ${shq(t.toShown)}\n`);
+      if (t.operand) {
+        written.push(t.to);
+        copied.push(t.src);
       }
-    } else if (r !== 'skipped' && 'next' in r) todo.unshift(...r.next);
-    else if (r !== 'skipped') {
+    } else if (r !== 'skipped' && 'next' in r) {
+      todo.unshift(...r.next);
+    } else if (r !== 'skipped') {
       c.ctl.ask = {
-        ask: { kind: 'overwrite', ...s, todo: [t, ...todo], status },
+        ask: { kind: 'overwrite', ...s, todo: [t, ...todo], written, copied, status },
         prompt: `${s.prog}: ${r.question}? `,
       };
       return status;
     }
   }
   return status;
+}
+
+/** A file one of the earlier operands was just copied or moved to isn't written again. */
+function justWritten(c: Call, s: CopyState, t: Task): boolean {
+  if (!t.operand || !s.written.includes(t.to)) return false;
+  c.err(`${s.prog}: will not overwrite just-created ${shq(t.toShown)} with ${shq(t.shown)}\n`);
+  return true;
 }
 
 /** What to do about a file that is already there: go on, leave it, or ask about it. */
@@ -165,13 +189,15 @@ function existing(
 }
 
 function copy(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
-  const { src, shown, to, toShown } = t;
+  const { src, shown, toShown } = t;
   const host = c.s.host;
+  const st = stat(host, src, c.user, !f.links);
+  // A directory may be copied to a name typed with a slash at its end.
+  const to = typeof st !== 'string' && st.dir ? newDirPath(t.to) : t.to;
   if (t.end) {
     if (f.preserve) host.fs.dirs[to]!.mtime = t.end;
     return 'skipped';
   }
-  const st = stat(host, src, c.user, true);
   if (typeof st === 'string') {
     c.err(`cp: cannot stat ${shq(shown)}: ${st}\n`);
     return 'failed';
@@ -180,21 +206,24 @@ function copy(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
     c.err(`cp: ${shq(shown)} and ${shq(toShown)} are the same file\n`);
     return 'failed';
   }
+  if (t.operand && !st.dir && f.copied.includes(src)) {
+    c.err(`cp: warning: source file ${shq(shown)} specified more than once\n`);
+    return 'skipped';
+  }
   const dst = stat(host, to, c.user, true);
+  if (typeof dst === 'string' && dst !== 'No such file or directory' && !to.endsWith('/')) {
+    c.err(`cp: cannot stat ${shq(toShown)}: ${dst}\n`);
+    return 'failed';
+  }
   if (st.dir) {
     if (!f.recursive) {
       c.err(`cp: -r not specified; omitting directory ${shq(shown)}\n`);
       return 'failed';
     }
-    if (to.startsWith(src + '/')) {
-      // cp makes the new directory before it notices, so an empty one is left there.
-      const parent = parentOf(to);
-      if (typeof dst === 'string' && canChange(host, parent, c.user)) {
-        host.fs.dirs[to] = { ...(st.node as DirNode), owner: c.user, mtime: fileNow() };
-        delete host.fs.dirs[to]!.context;
-        touchDir(host, parent);
-      }
-      c.err(`cp: cannot copy a directory, ${shq(shown)}, into itself, ${shq(toShown)}\n`);
+    // cp goes through the whole directory, and stops only where it meets the copy inside it.
+    const top = t.top ?? { to, shown, toShown };
+    if (src === top.to) {
+      c.err(`cp: cannot copy a directory, ${shq(top.shown)}, into itself, ${shq(top.toShown)}\n`);
       return 'failed';
     }
     if (!allowed(host, st.node, c.user, R)) {
@@ -229,7 +258,8 @@ function copy(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
     const next = children(host, src)
       .sort(collate)
       .map((name) => ({
-        src: `${src}/${name}`,
+        top,
+        src: `${src === '/' ? '' : src}/${name}`,
         shown: `${shown.replace(/\/$/, '')}/${name}`,
         to: `${to}/${name}`,
         toShown: `${toShown}/${name}`,
@@ -240,12 +270,15 @@ function copy(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
   if (typeof dst !== 'string') {
     const go = existing(c, f, dst.node, toShown, answer);
     if (go !== 'go') return go;
+    if (justWritten(c, f, t)) return 'failed';
     if (dst.dir) {
       c.err(`cp: cannot overwrite directory ${shq(toShown)} with non-directory\n`);
       return 'failed';
     }
   }
-  const r = readFile(host, src, c.user);
+  if (f.verbose) c.out(`${shq(shown)} -> ${shq(toShown)}\n`);
+  const link = (st.node as FileNode).link;
+  const r = link === undefined ? readFile(host, src, c.user) : { content: '' };
   if ('error' in r) {
     c.err(`cp: cannot open ${shq(shown)} for reading: ${r.error}\n`);
     return 'failed';
@@ -253,11 +286,16 @@ function copy(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
   const node = st.node as FileNode;
   // cp -f removes a file it can't open, then makes a new one.
   const replace =
-    f.force &&
     typeof dst !== 'string' &&
-    !allowed(host, dst.node, c.user, W) &&
-    canChange(host, parentOf(to), c.user) &&
-    !stickyBlocks(host, parentOf(to), dst.node.owner, c.user);
+    (link !== undefined || (f.force && !allowed(host, dst.node, c.user, W)));
+  if (
+    replace &&
+    (!canChange(host, parentOf(to), c.user) ||
+      stickyBlocks(host, parentOf(to), dst.node.owner, c.user))
+  ) {
+    c.err(`cp: cannot remove ${shq(toShown)}: Permission denied\n`);
+    return 'failed';
+  }
   if (replace) delete host.fs.files[to];
   if (replace && f.verbose) c.out(`removed ${shq(toShown)}\n`);
   if (typeof dst !== 'string' && !replace) {
@@ -266,10 +304,13 @@ function copy(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
       return 'failed';
     }
     const out = dst.node as FileNode;
-    out.content = r.content;
-    out.size = node.size;
-    out.mtime = f.preserve ? mtime(node) : fileNow();
-    if (f.preserve) out.mode = node.mode;
+    const e = writeFile(host, resolvePath(host, to, true), r.content, false, c.user);
+    if (e) {
+      c.err(`cp: error writing ${shq(toShown)}: ${e}\n`);
+      return 'failed';
+    }
+    if (node.size !== undefined) out.size = node.size;
+    if (f.preserve) preserve(c, out, node);
     return 'done';
   }
   const e = create(c, to, r.content, node.mode);
@@ -279,21 +320,24 @@ function copy(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
   }
   const out = host.fs.files[to]!;
   if (node.size !== undefined) out.size = node.size;
-  if (f.preserve) {
-    out.mode = node.mode;
-    out.mtime = mtime(node);
-    if (c.user === 'root') {
-      out.owner = node.owner;
-      out.group = node.group;
-    }
-  }
+  if (link !== undefined) Object.assign(out, { link, mode: 0o777 });
+  if (f.preserve) preserve(c, out, node);
   return 'done';
 }
 
+/** cp -p: the mode and time, and for root the owner. */
+function preserve(c: Call, to: FileNode, from: FileNode): void {
+  to.mode = from.mode;
+  to.mtime = mtime(from);
+  if (c.user === 'root') Object.assign(to, { owner: from.owner, group: from.group });
+}
+
 function move(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
-  const { src, shown, to, toShown } = t;
+  const { src, shown, toShown } = t;
   const host = c.s.host;
   const st = stat(host, src, c.user);
+  // A directory may be moved to a name typed with a slash at its end.
+  const to = typeof st !== 'string' && st.dir ? newDirPath(t.to) : t.to;
   if (typeof st === 'string') {
     c.err(`mv: cannot stat ${shq(shown)}: ${st}\n`);
     return 'failed';
@@ -302,14 +346,23 @@ function move(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
     c.err(`mv: ${shq(shown)} and ${shq(toShown)} are the same file\n`);
     return 'failed';
   }
-  if (st.dir && (to + '/').startsWith(src + '/')) {
+  if (shown.endsWith('/') && isLink(host, shown)) {
+    c.err(`mv: cannot move ${shq(shown)} to ${shq(toShown)}: Not a directory\n`);
+    return 'failed';
+  }
+  if (st.dir && (to + '/').startsWith(src === '/' ? '/' : src + '/')) {
     c.err(`mv: cannot move ${shq(shown)} to a subdirectory of itself, ${shq(toShown)}\n`);
     return 'failed';
   }
   const dst = stat(host, to, c.user);
+  if (typeof dst === 'string' && dst !== 'No such file or directory' && !to.endsWith('/')) {
+    c.err(`mv: cannot stat ${shq(toShown)}: ${dst}\n`);
+    return 'failed';
+  }
   if (typeof dst !== 'string') {
     const go = existing(c, f, dst.node, toShown, answer);
     if (go !== 'go') return go;
+    if (!st.dir && justWritten(c, f, t)) return 'failed';
     if (dst.dir && !st.dir) {
       c.err(`mv: cannot overwrite directory ${shq(toShown)} with non-directory\n`);
       return 'failed';
@@ -325,7 +378,11 @@ function move(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
   }
   const from = parentOf(src);
   const into = parentOf(to);
-  const ist = stat(host, into, c.user, true);
+  const ist = !to
+    ? 'No such file or directory'
+    : to.endsWith('/')
+      ? 'Not a directory'
+      : stat(host, into, c.user, true);
   if (typeof ist === 'string' || !ist.dir) {
     const why = typeof ist === 'string' ? ist : 'Not a directory';
     c.err(`mv: cannot move ${shq(shown)} to ${shq(toShown)}: ${why}\n`);
@@ -368,5 +425,6 @@ function move(c: Call, t: Task, f: CopyState, answer?: boolean): Outcome {
   }
   touchDir(host, from);
   touchDir(host, into);
+  if (f.verbose) c.out(`renamed ${shq(shown)} -> ${shq(toShown)}\n`);
   return 'done';
 }

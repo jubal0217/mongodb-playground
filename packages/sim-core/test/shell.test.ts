@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { exec, prompt, queries } from '../src';
+import { exec, focusServer, prompt, queries } from '../src';
 import type { Playground } from '../src';
 import { PLAYGROUNDS } from './playgrounds';
 
@@ -54,9 +55,34 @@ describe('the rest of the line', () => {
     );
   });
 
+  it('on the laptop, waits for the session it opened, not for another terminal', () => {
+    const { pg } = type({ ...ready(), at: null }, 'ssh cloud-user@10.0.0.10; echo back', 'yes');
+    const other = type(focusServer(pg, 1), 'exit');
+    expect(other.last).not.toContain('back');
+    // The next line typed there takes the terminal, so the old one is over.
+    expect(
+      type(other.pg, 'ssh -o StrictHostKeyChecking=no cloud-user@10.0.0.11', 'exit').out,
+    ).not.toContain('back');
+  });
+
   it('ends with the shell when the rest is exit', () => {
     const { pg } = type(one(), 'sudo -i; exit', 'exit');
     expect(pg.at).toBeNull();
+  });
+});
+
+describe('a question from a command with redirects', () => {
+  it('writes what follows the answer to the same files', () => {
+    const { last } = type(one(), 'touch a; rm -iv a > log', 'y', 'cat log');
+    expect(last).toEqual(["removed 'a'"]);
+    expect(type(one(), 'touch a; rm -iv a > log', 'y').last).toEqual([]);
+  });
+
+  it("notes where a question went when it isn't on the screen", () => {
+    const r = exec(one(), 'touch a; rm -i a 2> err');
+    expect(r.output).toEqual([]);
+    expect(r.notes[0]!.text).toContain('went to /home/cloud-user/err');
+    expect(type(r.playground, 'y', 'cat err; ls').last[0]).toMatch(/^rm: remove .*'a'\? err$/);
   });
 });
 
@@ -105,7 +131,11 @@ describe('cp and mv ask about a file the user cannot write', () => {
     pg.servers[0]!.fs.files['/home/cloud-user/b']!.mode = 0o444;
     return pg;
   };
-  // Recorded on RHEL 9.8 with a file chmod made 0444; the lab has no chmod.
+  // The recording made b read-only with chmod, which the lab doesn't have.
+  const recorded = readFileSync(
+    new URL('../fixtures/reference/rhel-9.8-everyday/locked.txt', import.meta.url),
+    'utf8',
+  );
   const mode = "'b', overriding mode 0444 (r--r--r--)? ";
   it.each([
     ['mv a b', `mv: replace ${mode}`],
@@ -114,6 +144,7 @@ describe('cp and mv ask about a file the user cannot write', () => {
   ])('%s', (line, question) => {
     const { pg, last } = type(locked(), line);
     expect(last).toEqual([question]);
+    expect(recorded).toContain(`$ ${line}\n${question}`);
     const done = type(pg, 'y', 'cat b');
     expect(done.out).toEqual(
       line.startsWith('mv')
@@ -133,6 +164,29 @@ describe('cp and mv ask about a file the user cannot write', () => {
 });
 
 describe('symbolic links on the way', () => {
+  it('rm -r LINK/ empties the directory, and mv LINK/ is refused', () => {
+    const pg = type(one(), 'mkdir d; touch d/x').pg;
+    pg.servers[0]!.fs.files['/home/cloud-user/l'] = {
+      content: '',
+      link: 'd',
+      owner: 'cloud-user',
+      group: 'cloud-user',
+      mode: 0o777,
+    };
+    // Recorded on RHEL 9.8, 2026-12-22.
+    expect(type(pg, 'mv l/ m; rm l/; rm -r l/; echo $?; ls . d').last).toEqual([
+      "mv: cannot move 'l/' to 'm': Not a directory",
+      "rm: cannot remove 'l/': Is a directory",
+      "rm: cannot remove 'l/': Not a directory",
+      '1',
+      '.:',
+      'd  l',
+      '',
+      'd:',
+    ]);
+    expect(type(pg, 'rm -rf l/; echo $?; ls d').last).toEqual(['0']);
+  });
+
   it('a file is written through a link to it', () => {
     const { last } = type(
       one(),
@@ -170,8 +224,8 @@ describe('symbolic links on the way', () => {
 });
 
 describe('commands the lab does not act out', () => {
-  it('every command on the image is known, and nothing else', () => {
-    const onImage = (n: string) => `(${n} is on RHEL 9, but the lab doesn't act it out yet)`;
+  it('knows what is on the image, and what a package installed', () => {
+    const onImage = (n: string) => `(${n} is on this server, but the lab doesn't act it out yet)`;
     for (const name of ['test', 'seq', 'umask', 'subscription-manager', 'fdisk']) {
       expect(type(one(), name).last).toEqual([onImage(name)]);
     }
@@ -186,6 +240,10 @@ describe('commands the lab does not act out', () => {
       '-bash: /usr/bin/mongod: No such file or directory',
     ]);
     expect(type(ready(), '/usr/bin/mongod --version').last[0]).toMatch(/^db version v9\./);
+    expect(type(one(), 'mongodump').last).toEqual(['-bash: mongodump: command not found']);
+    for (const line of ['mongodump', '/usr/bin/mongodump', 'iptables', '/usr/sbin/iptables -L']) {
+      expect(type(ready(), line).last).toEqual([onImage(line.replace(/^.*\/| .*$/g, ''))]);
+    }
   });
 
   it.each([
@@ -198,6 +256,15 @@ describe('commands the lab does not act out', () => {
     expect(type(one(), line).last).toEqual([`(the lab doesn't run ${what})`]);
   });
 
+  it.each([
+    ['echo ${x:-y}', '${...} with more than a name in it'],
+    ['echo $((1 + 1))', 'arithmetic'],
+    ['cat <<< x', 'here strings'],
+    ['echo "[$(if true; then echo a; fi)]"', 'if statements'],
+  ])('%s', (line, what) => {
+    expect(type(one(), line).last[0]).toBe(`(the lab doesn't run ${what})`);
+  });
+
   it('a reserved word is an ordinary word anywhere else', () => {
     expect(type(one(), 'echo for if; "for" x').last).toEqual([
       'for if',
@@ -207,6 +274,11 @@ describe('commands the lab does not act out', () => {
 });
 
 describe('sleep', () => {
+  it('leaves whole seconds in date and file times', () => {
+    const { last } = type(one(), 'sleep 0.5; date +%s; touch a; date -r a +%s');
+    expect(last.every((l) => /^\d+$/.test(l))).toBe(true);
+  });
+
   it('moves the lab clock on, at most a day at a time', () => {
     const start = type(one(), 'true').pg;
     const cost = type(start, 'true').pg.clock - start.clock;
@@ -238,9 +310,60 @@ describe('history', () => {
     const { out } = type({ ...pg, at: null }, 'ssh cloud-user@10.0.0.10', 'yes', 'history');
     expect(out.slice(-3)).toEqual(['    1  echo first', '    2  sudo -i', '    3  history']);
     expect(pg.servers[0]!.fs.files['/root/.bash_history']).toBeUndefined();
+    const closed = type({ ...pg, at: null }, 'ssh cloud-user@10.0.0.10', 'yes').pg;
+    expect(closed.servers[0]!.fs.files['/root/.bash_history']!.content).toBe('echo second\n');
     expect(type(pg, 'exit').pg.servers[0]!.fs.files['/root/.bash_history']!.content).toBe(
       'echo second\nexit\n',
     );
+  });
+});
+
+describe('odd lines that once broke the lab', () => {
+  it.each([
+    ['sudo sed -i s/x/y/ /proc/version', /^sed: couldn't open temporary file \/proc\/sed/],
+    ['sudo sed -i s/x/y/ /dev/null', /^sed: couldn't edit \/dev\/null: not a regular file$/],
+    ['sudo mv / /tmp/x', /^mv: cannot move '\/' to a subdirectory of itself/],
+    ['ulimit -n constructor', /^-bash: ulimit: constructor: invalid number$/],
+    [
+      'sudo cp /etc/hosts /sys/kernel/mm/transparent_hugepage/enabled',
+      /^cp: error writing .*: Invalid argument$/,
+    ],
+  ])('%s', (line, said) => {
+    const r = type(one(), line);
+    expect(r.last[0]).toMatch(said);
+    expect(JSON.parse(JSON.stringify(r.pg))).toEqual(r.pg);
+  });
+
+  it('mkdir -p names each directory as far as it was typed', () => {
+    const { last } = type(
+      one(),
+      "mkdir -pv p/q; touch f; mkdir -p f/x; mkdir -p ''; mkdir -p /lib",
+    );
+    expect(last).toEqual([
+      "mkdir: created directory 'p'",
+      "mkdir: created directory 'p/q'",
+      'mkdir: cannot create directory ‘f’: Not a directory',
+      'mkdir: cannot create directory ‘’: No such file or directory',
+    ]);
+  });
+
+  it('a copy into something deep inside itself ends', () => {
+    const { last } = type(one(), 'mkdir -p a/b; cp -r a a/b/c; ls a/b/c; ls a/b/c/b');
+    expect(last).toEqual(["cp: cannot copy a directory, 'a', into itself, 'a/b/c'", 'b']);
+  });
+
+  it.each(['x=5 | top -bn1', '> f | ps', 'sudo rm -rf /usr/lib; sudo firewall-cmd --reload'])(
+    '%s',
+    (line) => {
+      expect(() => type(ready(), line, 'ls')).not.toThrow();
+    },
+  );
+
+  it('a log the lab adds to has its real size', () => {
+    const { last } = type(ready(), 'sudo cat /var/log/mongodb/mongod.log | wc -c');
+    const { last: ls } = type(ready(), 'sudo ls -l /var/log/mongodb/mongod.log');
+    expect(ls[0]!.split(/ +/)[4]).toBe(last[0]);
+    expect(Number(last[0])).toBeGreaterThan(1000);
   });
 });
 

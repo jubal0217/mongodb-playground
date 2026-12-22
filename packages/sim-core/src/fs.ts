@@ -24,8 +24,12 @@ const MAX_LINKS = 40;
  * The path the kernel ends up at for `path`, seen from the shell's working directory: symbolic
  * links on the way are followed, and `..` leaves the directory a link led to. A link at the very
  * end stays itself, as lstat(2) sees it, unless `path` ends in a slash or `last` is set.
+ *
+ * Only a directory's name may end in a slash, so a path typed with one keeps it when no directory
+ * is there: nothing is found under it, and the errors say why. The empty path stays empty.
  */
 export function resolvePath(host: Host, path: string, last = false): string {
+  if (!path) return '';
   const full = path.startsWith('/') ? path : `${host.shell.cwd}/${path}`;
   const todo = full.split('/').filter(Boolean);
   const done: string[] = [];
@@ -41,8 +45,12 @@ export function resolvePath(host: Host, path: string, last = false): string {
     if (link.startsWith('/')) done.length = 0;
     todo.unshift(...link.split('/').filter(Boolean));
   }
-  return '/' + done.join('/');
+  const found = '/' + done.join('/');
+  return full.endsWith('/') && !isDir(host, found) ? `${found}/` : found;
 }
+
+/** A path from resolvePath() for a directory about to be made, where a slash at the end is fine. */
+export const newDirPath = (path: string): string => path.replace(/(.)\/$/, '$1');
 
 /**
  * `path` made absolute by its text alone, as bash keeps `$PWD`: `cd /lib` leaves it at /lib,
@@ -64,6 +72,10 @@ export function parentOf(path: string): string {
 export const isDir = (host: Host, path: string): boolean => path in host.fs.dirs;
 export const isFile = (host: Host, path: string): boolean => path in host.fs.files;
 
+/** Whether the name itself is a symbolic link, slash at the end or not. */
+export const isLink = (host: Host, path: string): boolean =>
+  host.fs.files[resolvePath(host, path.replace(/\/+$/, ''))]?.link !== undefined;
+
 export type FsError =
   | 'No such file or directory'
   | 'Is a directory'
@@ -78,6 +90,7 @@ export type FsError =
  * resolvePath(), so a symbolic link still on the way is one it gave up on.
  */
 function walk(host: Host, path: string, user: string): FsError | null {
+  if (!path) return 'No such file or directory';
   const parts = path.split('/').filter(Boolean);
   let dir = '';
   for (let k = 0; k < parts.length - 1; k++) {
@@ -89,6 +102,8 @@ function walk(host: Host, path: string, user: string): FsError | null {
   }
   if (parts.length && !allowed(host, host.fs.dirs[dir || '/']!, user, X))
     return 'Permission denied';
+  if (path.endsWith('/') && isFile(host, `${dir}/${parts[parts.length - 1]}`))
+    return 'Not a directory';
   return null;
 }
 
@@ -130,6 +145,13 @@ export function readFile(
 }
 
 const KERNEL = /^\/(proc|sys)\//;
+/** The error for a new file or directory where only the kernel makes them, root included. */
+export const kernelOnly = (path: string): FsError | null =>
+  path.startsWith('/proc/')
+    ? 'No such file or directory'
+    : path.startsWith('/sys/')
+      ? 'Permission denied'
+      : null;
 
 /** Writes or appends as `user`. Returns the error open(2) or write(2) would give, or null. */
 export function writeFile(
@@ -141,9 +163,9 @@ export function writeFile(
 ): FsError | null {
   if (path === '/dev/null') return null;
   if (host.fs.files[path]?.link !== undefined) path = resolvePath(host, path, true);
-  const e = walk(host, path, user);
+  const e = walk(host, newDirPath(path), user);
   if (e) return e;
-  if (isDir(host, path)) return 'Is a directory';
+  if (isDir(host, path) || path.endsWith('/')) return 'Is a directory';
   const f = host.fs.files[path];
   if (f?.link !== undefined) return 'Too many levels of symbolic links';
   if (f) {
@@ -160,12 +182,10 @@ export function writeFile(
     f.mtime = fileNow();
     return null;
   }
-  // The kernel makes these files. Nobody can add one, root included.
-  if (path.startsWith('/proc/')) {
-    if (procFiles(host, path) === undefined) return 'No such file or directory';
+  if (path.startsWith('/proc/') && procFiles(host, path) !== undefined)
     return user !== 'root' ? 'Permission denied' : content ? 'Input/output error' : null;
-  }
-  if (path.startsWith('/sys/')) return 'Permission denied';
+  const fixed = kernelOnly(path);
+  if (fixed) return fixed;
   if (!allowed(host, host.fs.dirs[parentOf(path)]!, user, W)) return 'Permission denied';
   host.fs.files[path] = {
     content,

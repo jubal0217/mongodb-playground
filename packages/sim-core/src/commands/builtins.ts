@@ -150,13 +150,24 @@ export const printf: Cmd = (c) => {
   return status;
 };
 
-export const pwd: Cmd = (c) => {
+const pwd: Cmd = (c) => {
   const physical =
     c.argv
       .slice(1)
       .filter((a) => /^-[LP]$/.test(a))
       .pop() === '-P';
   c.out((physical ? resolvePath(c.s.host, '.') : c.s.host.shell.cwd) + '\n');
+  return 0;
+};
+
+/** /usr/bin/pwd, which sudo runs. Unlike the builtin, it leaves symbolic links out. */
+export const pwdProgram: Cmd = (c) => {
+  const logical =
+    c.argv
+      .slice(1)
+      .filter((a) => /^-[LP]$/.test(a))
+      .pop() === '-L';
+  c.out((logical ? c.s.host.shell.cwd : resolvePath(c.s.host, '.')) + '\n');
   return 0;
 };
 
@@ -232,6 +243,13 @@ const exit: Cmd = (c) => {
     return 1;
   }
   const arg = c.argv[1];
+  if (c.argv.length > 2 && /^[+-]?\d+$/.test(arg!)) {
+    // bash says what it's leaving first, then stays, and forgets the rest of the line.
+    if (c.argv[0] === 'exit') c.out(c.s.host.shell.login ? 'logout\n' : 'exit\n');
+    c.err(`${bash(c.s)}: ${c.argv[0]}: too many arguments\n`);
+    c.ctl.drop = true;
+    return 1;
+  }
   let code = c.s.host.shell.status;
   if (arg !== undefined) {
     if (/^[+-]?\d+$/.test(arg)) code = ((Number(arg) % 256) + 256) % 256;
@@ -242,11 +260,32 @@ const exit: Cmd = (c) => {
   }
   c.ctl.exit = true;
   c.ctl.code = code;
+  c.ctl.quiet = c.argv[0] === 'logout';
   return code;
 };
 
 const history: Cmd = (c) => {
-  c.s.host.shell.history.forEach((h, k) => c.out(`${String(k + 1).padStart(5)}  ${h}\n`));
+  const lines = c.s.host.shell.history;
+  const arg = c.argv[1];
+  if (arg?.startsWith('-') && !/^-[cdanrwps]/.test(arg)) {
+    c.err(
+      `${bash(c.s)}: history: ${arg.slice(0, 2)}: invalid option\n` +
+        'history: usage: history [-c] [-d offset] [n] or history -anrw [filename] or history -ps arg [arg...]\n',
+    );
+    return 2;
+  }
+  if (arg?.startsWith('-')) {
+    c.info(`(history ${arg} isn't simulated yet)`);
+    return 1;
+  }
+  if (arg !== undefined && !/^\d+$/.test(arg)) {
+    c.err(`${bash(c.s)}: history: ${arg}: numeric argument required\n`);
+    return 1;
+  }
+  const skip = arg === undefined ? 0 : Math.max(0, lines.length - Number(arg));
+  lines.forEach((h, k) => {
+    if (k >= skip) c.out(`${String(k + 1).padStart(5)}  ${h}\n`);
+  });
   return 0;
 };
 

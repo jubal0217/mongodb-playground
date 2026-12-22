@@ -3,13 +3,13 @@ import { readFile } from './fs';
 import type { ConfigResult } from './mongod/config';
 import { readConfig } from './mongod/config';
 import { resolve } from './mongod/process';
-import { openInZone, verdict, zoneFor } from './firewalld/filter';
+import { denyingRule, openInZone, verdict } from './firewalld/filter';
 import type { Outcome } from './net';
 import { addressOf, connect } from './net';
 import { readRepos } from './packages/repos';
 import { ON_IMAGE_RPMS } from './packages/rhel';
 import type { Playground, Server } from './playground';
-import { clonePlayground, focusServer } from './playground';
+import { clonePlayground, focusServer, makeShell } from './playground';
 import type { MemberState } from './replset/set';
 import { running, serverFor } from './replset/set';
 import { HISTORY_FILE } from './shell/history';
@@ -83,28 +83,40 @@ export function firewall(pg: Playground, from: number, to: number, port: number)
   return openInZone(target, pg.clock, src, port) ? 'denied' : 'closed';
 }
 
+/** The playground once `to`'s firewall has reloaded, as root would do it there. */
+function reloaded(pg: Playground, to: number): Playground {
+  const copy = focusServer(clonePlayground({ ...pg, ask: null, pending: null }), to);
+  const sv = copy.servers[to]!;
+  if (!sv.firewalld) return copy;
+  Object.assign(sv, { shell: makeShell('root', '/root', '/usr/sbin:/usr/bin'), outer: [] });
+  sv.mongosh = undefined;
+  return exec(copy, 'firewall-cmd -q --reload').playground;
+}
+
 /**
  * The same once `to`'s firewall reloads its permanent configuration. A rule added without
  * --permanent is gone then.
  */
-export function firewallAfterReload(
+export const firewallAfterReload = (
   pg: Playground,
   from: number,
   to: number,
   port: number,
-): FirewallView {
-  if (!pg.servers[to]!.firewalld) return firewall(pg, from, to, port);
-  let copy = focusServer(clonePlayground({ ...pg, ask: null, pending: null }), to);
-  copy.servers[to]!.mongosh = undefined;
-  delete copy.servers[to]!.shell.rest;
-  copy = exec(copy, 'sudo firewall-cmd -q --reload').playground;
-  return firewall(copy, from, to, port);
-}
+): FirewallView => firewall(reloaded(pg, to), from, to, port);
 
-/** The firewall zone on `to` that connections from `from` belong to, or null without firewalld. */
-export function firewallZone(pg: Playground, from: number, to: number): string | null {
-  const rt = pg.servers[to]!.firewalld;
-  return rt && zoneFor(rt, addressOf(pg, pg.servers[from]!));
+/**
+ * What still denies the connection after a reload: a rich rule in its zone, panic mode, or
+ * something else (a policy or a direct rule).
+ */
+export function firewallDenies(
+  pg: Playground,
+  from: number,
+  to: number,
+  port: number,
+): { zone: string; rule: string } | 'panic' | 'other' {
+  const sv = reloaded(pg, to).servers[to]!;
+  if (sv.firewalld?.panic) return 'panic';
+  return denyingRule(sv, pg.clock, addressOf(pg, pg.servers[from]!), port) ?? 'other';
 }
 
 /** /etc/mongod.conf as mongod would read it at its next start. */

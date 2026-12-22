@@ -1,14 +1,15 @@
 /**
- * The part of bash's grammar the lab needs: words with quotes and expansions, pipes, `&&`, `||`,
- * `;`, redirects and heredocs. Input that bash would keep reading (an open quote, a trailing pipe,
- * a heredoc without its end line) comes back as `incomplete`, so the terminal can show `> `.
+ * The part of bash's grammar the lab needs: words with quotes, braces and expansions, pipes, `&&`,
+ * `||`, `;`, redirects and heredocs. Input that bash would keep reading (an open quote, a trailing
+ * pipe, a heredoc without its end line) comes back as `incomplete`, so the terminal can show `> `.
  */
 
 export type Part =
   | { t: 'lit'; v: string; q: boolean }
   | { t: 'var'; name: string; q: boolean }
   | { t: 'sub'; src: string; q: boolean }
-  | { t: 'tilde' };
+  /** `~`, or `~USER`. */
+  | { t: 'tilde'; user?: string };
 export type Word = Part[];
 
 export interface Redirect {
@@ -47,9 +48,27 @@ class Unsupported {
 
 type Token = { k: 'word'; w: Word } | { k: 'op'; v: string } | { k: 'nl' } | { k: 'eof' };
 
-const OPS = ['&&', '||', '<<-', '<<', '>>', '>&', '&>>', '&>', '|', '&', ';', '<', '>', '(', ')'];
+const OPS = [
+  '&&',
+  '||',
+  '<<<',
+  '<<-',
+  '<<',
+  '>>',
+  '>&',
+  '&>>',
+  '&>',
+  '|',
+  '&',
+  ';',
+  '<',
+  '>',
+  '(',
+  ')',
+];
 const META = new Set([' ', '\t', '\n', '|', '&', ';', '<', '>', '(', ')']);
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*/;
+const TILDE = /^~([a-z_][a-z0-9_-]*)?(?=[/\s|&;<>()]|$)/;
 
 /** Words that start a compound command when they come first, unquoted. The lab runs none. */
 const RESERVED: Record<string, string> = {
@@ -104,6 +123,7 @@ class Lexer {
     }
     const op = OPS.find((o) => s.startsWith(o, this.i));
     if (op) {
+      if (op === '<<<') throw new Unsupported('here strings');
       this.i += op.length;
       return { k: 'op', v: op };
     }
@@ -134,9 +154,12 @@ class Lexer {
         this.i += 2;
       } else if (c === '$') {
         this.dollar(parts, lit, false);
-      } else if (c === '~' && parts.length === 0 && /^(\/|$)/.test(this.peekTilde())) {
-        parts.push({ t: 'tilde' });
-        this.i++;
+      } else if (c === '`') {
+        this.backquoted(parts, false);
+      } else if (c === '~' && parts.length === 0 && TILDE.test(s.slice(this.i))) {
+        const user = TILDE.exec(s.slice(this.i))![1];
+        parts.push(user ? { t: 'tilde', user } : { t: 'tilde' });
+        this.i += 1 + (user?.length ?? 0);
       } else {
         lit(c, false);
         this.i++;
@@ -145,9 +168,12 @@ class Lexer {
     return parts;
   }
 
-  private peekTilde(): string {
-    const c = this.src[this.i + 1];
-    return c === undefined || META.has(c) ? '' : c;
+  /** `...` with backquotes: `$(...)` in its older form, where a backslash escapes ` $ and \. */
+  backquoted(parts: Word, q: boolean): void {
+    const m = /^`((?:[^`\\]|\\[^])*)`/.exec(this.src.slice(this.i));
+    if (!m) throw new Incomplete();
+    parts.push({ t: 'sub', src: m[1]!.replace(/\\([`$\\])/g, '$1'), q });
+    this.i += m[0].length;
   }
 
   private doubleQuoted(parts: Word, lit: (v: string, q: boolean) => void): void {
@@ -165,6 +191,8 @@ class Lexer {
         this.i += 2;
       } else if (c === '$') {
         this.dollar(parts, lit, true);
+      } else if (c === '`') {
+        this.backquoted(parts, true);
       } else {
         lit(c, true);
         this.i++;
@@ -176,14 +204,18 @@ class Lexer {
   dollar(parts: Word, lit: (v: string, q: boolean) => void, q: boolean): void {
     const s = this.src;
     const rest = s.slice(this.i + 1);
-    if (rest.startsWith('(') && !rest.startsWith('((')) {
+    if (rest.startsWith('((')) throw new Unsupported('arithmetic');
+    if (rest.startsWith('(')) {
       const end = matchParen(s, this.i + 2);
       parts.push({ t: 'sub', src: s.slice(this.i + 2, end), q });
       this.i = end + 1;
     } else if (rest.startsWith('{')) {
       const end = s.indexOf('}', this.i);
       if (end < 0) throw new Incomplete();
-      parts.push({ t: 'var', name: s.slice(this.i + 2, end), q });
+      const name = s.slice(this.i + 2, end);
+      if (!/^([A-Za-z_][A-Za-z0-9_]*|[?$#@*0-9])$/.test(name))
+        throw new Unsupported('${...} with more than a name in it');
+      parts.push({ t: 'var', name, q });
       this.i = end + 1;
     } else if (NAME.test(rest)) {
       const name = NAME.exec(rest)![0];
@@ -250,12 +282,66 @@ function heredocWord(body: string): Word {
       if (body[lx.i + 1] !== '\n') lit(body[lx.i + 1]!);
       lx.i += 2;
     } else if (c === '$') lx.dollar(parts, lit, true);
+    else if (c === '`') lx.backquoted(parts, true);
     else {
       lit(c);
       lx.i++;
     }
   }
   return parts;
+}
+
+/** An expansion as it was typed. */
+export function source(p: Exclude<Part, { t: 'lit' }>): string {
+  if (p.t === 'tilde') return `~${p.user ?? ''}`;
+  return p.t === 'var' ? `$${p.name}` : `$(${p.src})`;
+}
+
+/**
+ * bash's brace expansion, which comes before every other one: `a{b,c}` is `ab ac`, and `{1..3}` is
+ * `1 2 3`. Braces that are quoted, or hold neither a comma nor a range, stay as they are.
+ */
+function braces(word: Word): Word[] {
+  // One entry per unquoted character; every other part stays whole.
+  const items = word.flatMap((p): (string | Part)[] => (p.t === 'lit' && !p.q ? [...p.v] : [p]));
+  const join = (xs: (string | Part)[]): Word => {
+    const out: Word = [];
+    for (const x of xs) {
+      const last = out[out.length - 1];
+      if (typeof x !== 'string') out.push(x);
+      else if (last?.t === 'lit' && !last.q) last.v += x;
+      else out.push({ t: 'lit', v: x, q: false });
+    }
+    return out;
+  };
+  for (let open = items.indexOf('{'); open >= 0; open = items.indexOf('{', open + 1)) {
+    const cuts = [open];
+    let depth = 0;
+    let close = open + 1;
+    for (; close < items.length && !(items[close] === '}' && depth === 0); close++) {
+      if (items[close] === '{') depth++;
+      else if (items[close] === '}') depth--;
+      else if (items[close] === ',' && depth === 0) cuts.push(close);
+    }
+    if (close >= items.length) continue;
+    const inside = items.slice(open + 1, close);
+    const range = inside.every((x) => typeof x === 'string')
+      ? /^(-?\d{1,4})\.\.(-?\d{1,4})$/.exec(inside.join(''))
+      : null;
+    let alts: (string | Part)[][];
+    if (cuts.length > 1) alts = cuts.map((c, k) => items.slice(c + 1, cuts[k + 1] ?? close));
+    else if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])];
+      const step = from <= to ? 1 : -1;
+      alts = Array.from({ length: Math.abs(to - from) + 1 }, (_, k) => [String(from + k * step)]);
+    } else continue;
+    const words = alts.flatMap((alt) =>
+      braces(join([...items.slice(0, open), ...alt, ...items.slice(close + 1)])),
+    );
+    if (words.length > 1000) throw new Unsupported('a brace expansion this long');
+    return words;
+  }
+  return [word];
 }
 
 class Parser {
@@ -342,7 +428,7 @@ class Parser {
             const what = Object.hasOwn(RESERVED, first.v) ? RESERVED[first.v] : undefined;
             if (what) throw new Unsupported(what);
           }
-          cmd.words.push(t.w);
+          cmd.words.push(...braces(t.w));
         }
       } else if (t.k === 'op' && /^(\d+|<|>|>>|>&|<<-?|&>>?)$/.test(t.v)) {
         this.redirect(cmd);
@@ -364,9 +450,7 @@ class Parser {
     const w = target.w;
     if (t.v.startsWith('<<')) {
       const r: Redirect = { fd: fd ?? 0, op: '<<', target: [] };
-      const delim = w
-        .map((p) => (p.t === 'lit' ? p.v : p.t === 'var' ? `$${p.name}` : '~'))
-        .join('');
+      const delim = w.map((p) => (p.t === 'lit' ? p.v : source(p))).join('');
       // Registered before reading on, so the next newline knows a body follows.
       this.lx.heredocs.push({
         redirect: r,

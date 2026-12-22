@@ -5,6 +5,8 @@ import {
   canChange,
   children,
   fileNow,
+  kernelOnly,
+  newDirPath,
   parentOf,
   resolvePath,
   stat,
@@ -44,6 +46,11 @@ export function opts(
     }
   | number {
   const p = getopt(prog, c.argv.slice(1), short, long, false);
+  const meta = c.argv.slice(1).find((a) => a === '--help' || a === '--version');
+  if (meta) {
+    c.info(`(${prog} ${meta} isn't simulated yet)`);
+    return 1;
+  }
   if ('error' in p) {
     c.err(`${p.error}Try '${prog} --help' for more information.\n`);
     return status;
@@ -88,15 +95,19 @@ export const mkdir: Cmd = (c) => {
   const host = c.s.host;
   let status = 0;
   for (const arg of o.args) {
-    const path = resolvePath(host, arg);
-    const steps = o.has('p') ? ancestors(path) : [path];
-    for (const step of steps) {
-      const last = step === path;
-      const shown = last ? arg : step;
-      const st = stat(host, step, c.user);
+    // With -p, each directory on the way too, named as far as it was typed.
+    const steps =
+      o.has('p') && arg
+        ? [...arg.matchAll(/[^/]+/g)].map((m) => arg.slice(0, m.index + m[0].length))
+        : [arg];
+    for (const [k, shown] of steps.entries()) {
+      const last = k === steps.length - 1;
+      const step = newDirPath(resolvePath(host, shown));
+      const st = stat(host, step, c.user, o.has('p'));
       if (typeof st !== 'string') {
         if (st.dir && o.has('p')) continue;
-        c.err(`mkdir: cannot create directory ${quote(shown)}: File exists\n`);
+        const why = last ? 'File exists' : 'Not a directory';
+        c.err(`mkdir: cannot create directory ${quote(shown)}: ${why}\n`);
         status = 1;
         break;
       }
@@ -106,7 +117,7 @@ export const mkdir: Cmd = (c) => {
         break;
       }
       const parent = parentOf(step);
-      const pst = stat(host, parent, c.user, true);
+      const pst = step ? stat(host, parent, c.user, true) : st;
       if (typeof pst === 'string' || !pst.dir) {
         const why = typeof pst === 'string' ? pst : 'Not a directory';
         c.err(`mkdir: cannot create directory ${quote(shown)}: ${why}\n`);
@@ -176,11 +187,6 @@ export const rmdir: Cmd = (c) => {
   return status;
 };
 
-function ancestors(path: string): string[] {
-  const parts = path.split('/').filter(Boolean);
-  return parts.map((_, k) => '/' + parts.slice(0, k + 1).join('/'));
-}
-
 export const touch: Cmd = (c) => {
   const o = opts(c, 'touch', 'acmd:r:t:h', {
     'no-create': ['c', 0],
@@ -210,7 +216,13 @@ export const touch: Cmd = (c) => {
       continue;
     }
     if (o.has('c')) continue;
-    const e = create(c, path, '');
+    if (st === 'No such file or directory' && path.endsWith('/')) {
+      c.err(`touch: setting times of ${shq(arg)}: ${st}\n`);
+      status = 1;
+      continue;
+    }
+    const e =
+      typeof st === 'string' && st !== 'No such file or directory' ? st : create(c, path, '');
     if (e) {
       c.err(`touch: cannot touch ${shq(arg)}: ${e}\n`);
       status = 1;
@@ -222,10 +234,14 @@ export const touch: Cmd = (c) => {
 /** Creates a regular file as the caller; returns the error open(O_CREAT) would give, or null. */
 export function create(c: Call, path: string, content: string, mode = 0o666): string | null {
   const host = c.s.host;
+  if (!path) return 'No such file or directory';
+  if (path.endsWith('/')) return 'Not a directory';
   const parent = parentOf(path);
   const pst = stat(host, parent, c.user, true);
   if (typeof pst === 'string') return pst;
   if (!pst.dir) return 'Not a directory';
+  const fixed = kernelOnly(path);
+  if (fixed) return fixed;
   if (!canChange(host, parent, c.user)) return 'Permission denied';
   host.fs.files[path] = {
     content,
@@ -345,7 +361,7 @@ export const ls: Cmd = (c) => {
       continue;
     }
     if (out.length) out.push('\n');
-    if (headers) out.push(`${d.name}:\n`);
+    if (headers) out.push(`${c.tty ? quoteIfNeeded(d.name) : d.name}:\n`);
     const entries: Entry[] = children(host, d.path)
       .filter((n) => flags.all || flags.almost || !n.startsWith('.'))
       .map((n) => {
@@ -484,12 +500,16 @@ export function lsDate(t: number, now: number): string {
   return `${day}  ${d.getUTCFullYear()}`;
 }
 
+const PLAIN = /^[\p{L}\p{N}_%+,./:@\]-][\p{L}\p{N}_%+,./:@\]{}#~-]*$/u;
+/** A name as cat and wc show it in a message: quoted only if the shell would need it. */
+export const quoteIfNeeded = (n: string): string => (PLAIN.test(n) ? n : shq(n));
+
 /**
  * Names as ls shows them on a terminal: quoted for the shell if they need it. In a long listing
  * or in columns, the others then move over by one, so that the names line up.
  */
 function lsNames(names: string[], f: LsFlags): string[] {
-  const plain = (n: string) => !f.tty || /^[\w%+,./:@\]{}-][\w%+,./:@\]{}#~-]*$/.test(n);
+  const plain = (n: string) => !f.tty || PLAIN.test(n);
   const shift = (f.long || !f.one) && !names.every(plain);
   return names.map((n) => (plain(n) ? (shift ? ` ${n}` : n) : shq(n)));
 }

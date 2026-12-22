@@ -164,6 +164,7 @@ export function replLog(
   const comp = `"c":"${c}",`.padEnd(15);
   const idf = `"id":${id},`.padEnd(14);
   f.content += `{"t":{"$date":"${iso(ms)}"},"s":"I",  ${comp} ${idf}"ctx":"${ctx}","msg":"${msg}"${attr ? `,"attr":${JSON.stringify(attr)}` : ''}}\n`;
+  delete f.size;
 }
 
 export function transition(sv: Server, ms: number, from: string, to: MemberState): void {

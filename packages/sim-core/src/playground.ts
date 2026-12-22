@@ -60,6 +60,8 @@ export interface ShellState {
   vars: Record<string, string>;
   /** `$?` */
   status: number;
+  /** `$0` when it isn't the usual `-bash` or `bash`. */
+  arg0?: string;
   /** Its process ID, for a server's login shell and the shells started inside it, else unset. */
   pid?: number;
   /** Limits set with ulimit, by option letter: [soft, hard], -1 for unlimited. */
@@ -75,6 +77,8 @@ export interface ShellState {
 export interface Rest {
   list: AndOr['rest'];
   script: Script;
+  /** On the laptop, the server whose ssh session it waits for. */
+  server?: number;
 }
 
 /**
@@ -164,6 +168,12 @@ export type Ask =
       rhel?: boolean;
     };
 
+/** The files a waiting command's output goes to, when its line redirected it. */
+export interface AskOutput {
+  out?: string;
+  err?: string;
+}
+
 /** rm between questions. */
 export interface RmState {
   /** What is left to do. The first one is what rm asks about, unless it asks about `all`. */
@@ -173,6 +183,8 @@ export interface RmState {
     shown: string;
     /** One of rm's operands, or a directory whose contents have had their turn. */
     at?: 'operand' | 'end';
+    /** Typed as `LINK/`: the directory's contents can go, but not what the name stands for. */
+    link?: boolean;
   }[];
   /** rm -I's one question, for all of them. */
   all?: boolean;
@@ -196,11 +208,26 @@ export interface CopyState {
    * What is left to copy or move, with the paths as shown. The first one is what the question is
    * about. `end` is a copied directory's time, set for -p once its contents are there.
    */
-  todo: { src: string; shown: string; to: string; toShown: string; end?: number }[];
+  todo: {
+    src: string;
+    shown: string;
+    to: string;
+    toShown: string;
+    /** One of the sources typed, not something inside one. */
+    operand?: boolean;
+    /** For something inside one: where that source is being copied to. */
+    top?: { to: string; shown: string; toShown: string };
+    end?: number;
+  }[];
+  /** Where the sources typed went so far, and which ones were done. */
+  written: string[];
+  copied: string[];
   /** What to do about a file that is already there: -i asks, -n skips it, mv -f never asks. */
   existing: 'ask' | 'skip' | 'replace' | 'default';
   recursive: boolean;
   preserve: boolean;
+  /** A symbolic link is copied as a link. */
+  links: boolean;
   force: boolean;
   verbose: boolean;
   user: string;
@@ -226,6 +253,7 @@ export interface Playground {
   /** Lines typed so far of a command that isn't finished (open quote, heredoc, trailing pipe). */
   pending: string[] | null;
   ask: Ask | null;
+  askOutput?: AskOutput;
   laptop: Host;
   servers: Server[];
   replsets?: Record<string, SetRuntime>;

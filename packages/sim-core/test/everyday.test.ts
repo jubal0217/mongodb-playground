@@ -66,6 +66,8 @@ describe('everyday commands: recorded terminal sessions', () => {
   // [recording, the server it ran on]
   for (const [name, at] of [
     ['questions.txt', 0],
+    ['names.txt', 2],
+    ['root.txt', 1],
     ['settings.txt', 1],
     ['shell.txt', 2],
   ] as const) {

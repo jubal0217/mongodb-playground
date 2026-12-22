@@ -337,6 +337,7 @@ function writeLog(
   const f = server.fs.files[path];
   if (f) {
     f.content = append ? f.content + text : text;
+    delete f.size;
     f.mtime = fileNow();
   } else {
     server.fs.files[path] = {

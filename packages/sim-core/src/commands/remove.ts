@@ -1,6 +1,14 @@
 import { collate } from '../collate';
-import type { Node } from '../fs';
-import { canChange, children, parentOf, resolvePath, stat, stickyBlocks, touchDir } from '../fs';
+import {
+  canChange,
+  children,
+  isLink,
+  parentOf,
+  resolvePath,
+  stat,
+  stickyBlocks,
+  touchDir,
+} from '../fs';
 import type { Ask, FileNode, RmState } from '../playground';
 import type { Call, Cmd } from '../shell/run';
 import { allowed, R, W, X } from '../users';
@@ -8,7 +16,7 @@ import { opts, shq } from './fileops';
 
 /**
  * coreutils 8.32's rm. Its questions were recorded on a terminal
- * (fixtures/reference/rhel-9.8-everyday/questions.txt).
+ * (questions.txt, locked.txt and names.txt in fixtures/reference/rhel-9.8-everyday).
  */
 
 const WHEN: Record<string, 'never' | 'once' | 'always'> = {
@@ -62,7 +70,12 @@ export const rm: Cmd = (c) => {
   const recursive = o.has('r') || o.has('R');
   const n = o.args.length;
   const state: RmState = {
-    todo: o.args.map((a) => ({ path: resolvePath(c.s.host, a), shown: a, at: 'operand' })),
+    todo: o.args.map((a) => ({
+      path: resolvePath(c.s.host, a),
+      shown: a,
+      at: 'operand',
+      link: a.endsWith('/') && isLink(c.s.host, a),
+    })),
     ask,
     ignoreMissing,
     recursive,
@@ -106,9 +119,7 @@ function work(c: Call, s: RmState, answer?: boolean): number {
     const t = todo.shift()!;
     const said = answer;
     answer = undefined;
-    let st: Node | string = stat(host, t.path, c.user);
-    if (!t.shown) st = 'No such file or directory';
-    else if (typeof st !== 'string' && !st.dir && t.shown.endsWith('/')) st = 'Not a directory';
+    const st = stat(host, t.path, c.user);
     if (typeof st === 'string') {
       if (!s.ignoreMissing || !/^(No such file|Not a directory)/.test(st)) fail(t, st);
       continue;
@@ -172,6 +183,10 @@ function work(c: Call, s: RmState, answer?: boolean): number {
       continue;
     }
 
+    if (t.link) {
+      if (!s.ignoreMissing) fail(t, 'Not a directory');
+      continue;
+    }
     const parent = parentOf(t.path);
     if (!canChange(host, parent, c.user) || stickyBlocks(host, parent, file.owner, c.user)) {
       fail(t, 'Permission denied');

@@ -28,8 +28,9 @@ export const selinuxPolicyInstalled = (pg: Playground, k: number): Verdict =>
 
 /**
  * New connections from `from` to `to` on `port` get past `to`'s firewall, now and after a
- * reload. Whether anything listens there is another step's business. Reasons: blocked (the port
- * isn't open), denied (it is, but a rule turns the connection away), or runtime-only.
+ * reload. Whether anything listens there is another step's business. Reasons: blocked (reloading
+ * after opening the port helps), denied (the port is open, but something in the permanent
+ * configuration turns the connection away), or runtime-only.
  */
 export function firewallAllows(pg: Playground, from: number, to: number, port: number): Verdict {
   const now = queries.firewall(pg, from, to, port);
@@ -81,10 +82,19 @@ export function replSetHealthy(pg: Playground, name: string, n: number): Verdict
   return healthy.length >= n ? ok : no('syncing');
 }
 
+/**
+ * A command typed anywhere on a line, by its name or its full path, with sudo or without. The
+ * command is a regular expression's source.
+ */
+export const typed = (command: string): RegExp =>
+  new RegExp(
+    `(?:^|[;&|(]\\s*)(?:sudo\\s+(?:-\\S+\\s+)*)?(?:(?:/usr)?/s?bin/)?${command}(?![\\w-])`,
+  );
+
 export const ranInShell =
-  (re: RegExp) =>
+  (command: string) =>
   (pg: Playground, k: number): Verdict =>
-    queries.ranInShell(sv(pg, k), re) ? ok : no('not-run');
+    queries.ranInShell(sv(pg, k), typed(command)) ? ok : no('not-run');
 
 export const ranInMongosh =
   (re: RegExp) =>

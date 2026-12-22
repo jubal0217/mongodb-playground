@@ -1,5 +1,5 @@
 import upstream from '../../../../content/upstream/mongodb-selinux.json';
-import { parentOf, resolvePath } from '../fs';
+import { newDirPath, parentOf, resolvePath } from '../fs';
 import { umaskFor } from '../image';
 import type { Cmd } from '../shell/run';
 import { allowed, primaryGroup, W, X } from '../users';
@@ -35,7 +35,7 @@ export const git: Cmd = (c) => {
   }
   const host = c.s.host;
   const name = dirArg ?? 'mongodb-selinux';
-  const dir = resolvePath(host, name);
+  const dir = newDirPath(resolvePath(host, name));
   const taken =
     host.fs.dirs[dir] &&
     Object.keys({ ...host.fs.files, ...host.fs.dirs }).some((p) => p.startsWith(dir + '/'));

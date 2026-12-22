@@ -173,7 +173,9 @@ export function verdict(sv: Server, now: number, src: string, port: number): Ver
   const direct = directVerdict(rt, src, port);
   if (direct) return direct;
   const zone = zoneFor(rt, src);
-  const z: Zone = rt.zones[zone]!;
+  const z: Zone | undefined = rt.zones[zone];
+  // The zone's files are gone from /usr/lib/firewalld: nothing opens the port.
+  if (!z) return 'reject-host';
   const policies = policiesFor(rt, zone);
   const packet = { src, dst: sv.ip, port };
   for (const [, p] of policies.filter(([, x]) => x.priority < 0)) {
@@ -194,7 +196,26 @@ export function verdict(sv: Server, now: number, src: string, port: number): Ver
 /** Whether the zone `src` falls in has `port` open, whatever another rule does about it. */
 export function openInZone(sv: Server, now: number, src: string, port: number): boolean {
   const rt = runtime(sv, now);
-  return !rt || allows(rt.zones[zoneFor(rt, src)]!, port);
+  const zone = rt?.zones[zoneFor(rt, src)];
+  return !rt || (!!zone && allows(zone, port));
+}
+
+/** The first rich rule in the zone `src` falls in that rejects or drops this connection. */
+export function denyingRule(
+  sv: Server,
+  now: number,
+  src: string,
+  port: number,
+): { zone: string; rule: string } | null {
+  const rt = runtime(sv, now);
+  if (!rt) return null;
+  const zone = zoneFor(rt, src);
+  const rule = rt.zones[zone]?.rules.find((text) => {
+    const r = parseRich(text);
+    const v = richMatches(r, { src, dst: sv.ip, port }) && richVerdict(r);
+    return v && v !== 'accept';
+  });
+  return rule ? { zone, rule } : null;
 }
 
 /**

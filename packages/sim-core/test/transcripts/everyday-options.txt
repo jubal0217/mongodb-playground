@@ -47,7 +47,7 @@ lsblk: unknown column: COLOR
 vda  252:0    0  20G  0 disk
 [cloud-user@mongodb0 ~]$ df -t xfs
 Filesystem     1K-blocks    Used Available Use% Mounted on
-/dev/vda4       19651584 2664647  16986937  14% /
+/dev/vda4       19651584 2664683  16986901  14% /
 /dev/vda3         983040  239520    743520  25% /boot
 [cloud-user@mongodb0 ~]$ df -x tmpfs -h
 Filesystem      Size  Used Avail Use% Mounted on

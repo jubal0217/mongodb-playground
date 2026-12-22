@@ -1,5 +1,6 @@
 import { readFile, resolvePath, writeFile } from '../fs';
 import type { Cmd } from '../shell/run';
+import { quoteIfNeeded } from './fileops';
 
 export const cat: Cmd = (c) => {
   const files = c.argv.slice(1);
@@ -30,7 +31,7 @@ export const cat: Cmd = (c) => {
     }
     const r = readFile(c.s.host, resolvePath(c.s.host, f), c.user);
     if ('error' in r) {
-      c.err(`cat: ${f}: ${r.error}\n`);
+      c.err(`cat: ${quoteIfNeeded(f)}: ${r.error}\n`);
       if (r.error === 'Permission denied') {
         c.note(`${c.user} can't read ${f}. Read it as root: sudo cat ${f}`, 'info');
       }
