@@ -1,0 +1,253 @@
+import { createPlayground, queries } from '@playground/sim-core';
+import type { Playground, Server } from '@playground/sim-core';
+import {
+  all,
+  mongodStartedWith,
+  packageInstalled,
+  ranInMongosh,
+  ranInShell,
+  repoConfigured,
+  selinuxPolicyInstalled,
+} from './checks';
+import type { Docmap, Hint, HintContext } from './define';
+import { defineScenario, no, ok } from './define';
+
+/** The build packages the SELinux policy page lists under Before You Begin. */
+const POLICY_BUILD = ['git', 'make', 'checkpolicy', 'policycoreutils', 'selinux-policy-devel'];
+
+const server = (pg: Playground, k: number): Server => pg.servers[k]!;
+
+/** Where the policy's clone is, if anywhere: the directory that holds mongodb-selinux. */
+function clone(pg: Playground, k: number): string | null {
+  const make = Object.keys(server(pg, k).fs.files).find((p) =>
+    p.endsWith('/mongodb-selinux/Makefile'),
+  );
+  return make ? make.slice(0, -'/Makefile'.length) : null;
+}
+const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
+/** A path as the learner would type it: ~ for the home directory. */
+const short = (pg: Playground, k: number, path: string) => {
+  const home = server(pg, k).shell.home;
+  return path === home ? '~' : path.startsWith(home + '/') ? `~${path.slice(home.length)}` : path;
+};
+
+function repoHint(c: HintContext): Hint {
+  const write = c.cmd('configure-repository');
+  const found = queries.mongodbRepo(server(c.pg, c.server));
+  const file = !found.ok && found.file ? found.file : '/etc/yum.repos.d/mongodb-org-9.0.repo';
+  switch (c.why) {
+    case 'rhel10':
+      return {
+        text: `${file} has the RHEL 10 baseurl: the page opens on the RHEL 10 tab, and this server runs RHEL 9. Write the RHEL 9 tab's file over it:`,
+        type: write,
+      };
+    case 'other-release':
+      return {
+        text: `${file} points at another MongoDB release. Write the 9.0 file for RHEL 9:`,
+        type: write,
+      };
+    case 'gpgkey':
+      return {
+        text: `The gpgkey line in ${file} names ${!found.ok && found.gpgkey ? found.gpgkey : 'another key'}. MongoDB 9.0's key is server-9.asc. Write the file again:`,
+        type: write,
+      };
+    case 'disabled':
+      return {
+        text: `${file} sets enabled=0, so dnf skips it. Write the file again:`,
+        type: write,
+      };
+    case 'no-gpgcheck':
+      return {
+        text: `${file} turns gpgcheck off. The docs keep it on. Write the file again:`,
+        type: write,
+      };
+    default:
+      return {
+        text: "Add MongoDB's repository. The page has you paste its RHEL 9 tab into the file with an editor. The lab's terminal has no editor, so printf and sudo tee write the same text:",
+        type: write,
+      };
+  }
+}
+
+export const install = defineScenario({
+  id: 'install',
+  title: 'Install MongoDB Community on RHEL 9',
+  version: '9.0',
+  docmap: 'install.yaml',
+  nodes: [{ name: 'mongodb0', ip: '10.0.0.10', hostname: 'mongodb0.example.net' }],
+  start: (_docmap: Docmap, at = { start: 0 }) =>
+    createPlayground({
+      servers: [{ name: 'mongodb0', ip: '10.0.0.10', hostname: 'mongodb0.example.net' }],
+      at: 0,
+      start: at.start,
+      seed: at.seed,
+    }),
+  steps: [
+    {
+      id: 'check-platform',
+      title: 'Check the platform',
+      docs: ['platform-support', 'supported-platforms-linux'],
+      read: true,
+    },
+    {
+      id: 'about-this-task',
+      title: 'Localhost binding and ulimit',
+      docs: ['localhost-binding', 'review-ulimit'],
+      read: true,
+    },
+    {
+      id: 'configure-repository',
+      title: 'Configure the repository',
+      docs: ['configure-repository'],
+      check: repoConfigured,
+      hint: repoHint,
+    },
+    {
+      id: 'install-mongodb',
+      title: 'Install MongoDB Community Server',
+      docs: ['install-mongodb-org'],
+      check: packageInstalled('mongodb-org'),
+      hint: (c) => ({
+        text: "Install MongoDB's packages with yum:",
+        type: c.cmd('install-mongodb-org'),
+      }),
+    },
+    {
+      id: 'default-directories',
+      title: 'Where the data and logs go',
+      docs: ['default-directories'],
+      read: true,
+    },
+    {
+      id: 'selinux-enforcement',
+      title: 'Check that SELinux enforces',
+      docs: ['selinux-enforcement', 'configure-selinux'],
+      optional: true,
+      check: ranInShell(/^(sudo )?getenforce\b/),
+      hint: (c) => ({ text: 'See which mode SELinux is in:', type: c.cmd('selinux-enforcement') }),
+    },
+    {
+      id: 'selinux-prerequisites',
+      title: "Install the policy's build packages",
+      docs: ['selinux-prerequisites', 'configure-selinux'],
+      optional: true,
+      check: packageInstalled(...POLICY_BUILD),
+      hint: (c) => ({
+        text: 'The SELinux policy is built on the server. Install what the build needs:',
+        type: c.cmd('selinux-prerequisites'),
+      }),
+    },
+    {
+      id: 'selinux-download',
+      title: 'Download the policy',
+      docs: ['selinux-download'],
+      optional: true,
+      check: (pg, k) => (clone(pg, k) ? ok : no('not-cloned')),
+      hint: (c) => ({
+        text: 'Clone the policy into your home directory:',
+        type: ['cd', ...c.cmd('selinux-download')],
+      }),
+    },
+    {
+      id: 'selinux-build',
+      title: 'Build the policy',
+      docs: ['selinux-build'],
+      optional: true,
+      check: (pg, k) => (queries.policyBuilt(server(pg, k)) ? ok : no('not-built')),
+      hint: (c) => {
+        const dir = clone(c.pg, c.server);
+        return {
+          text: 'Build the policy in the clone:',
+          type: [
+            `cd ${dir ? short(c.pg, c.server, parentOf(dir)) : '~'}`,
+            ...c.cmd('selinux-build'),
+          ],
+        };
+      },
+    },
+    {
+      id: 'selinux-apply',
+      title: 'Apply the policy',
+      docs: ['selinux-apply'],
+      optional: true,
+      check: selinuxPolicyInstalled,
+      hint: (c) => {
+        const dir = clone(c.pg, c.server);
+        return {
+          text: 'Install the built policy. semodule needs root, so it runs with sudo:',
+          type: [
+            `cd ${dir ? short(c.pg, c.server, dir) : '~/mongodb-selinux'}`,
+            ...c.cmd('selinux-apply'),
+          ],
+        };
+      },
+    },
+    {
+      id: 'verify-installation',
+      title: 'Check the installed version',
+      docs: ['verify-installation'],
+      check: ranInShell(/^mongod --version\b/),
+      hint: (c) => ({
+        text: 'Ask mongod which version is installed:',
+        type: c.cmd('verify-installation'),
+      }),
+    },
+    {
+      id: 'start-mongod',
+      title: 'Start MongoDB',
+      docs: ['start-mongod'],
+      check: (pg, k) => mongodStartedWith(pg, k),
+      hint: (c) =>
+        c.why === 'failed'
+          ? {
+              text: "mongod's last start failed, and it says why in the journal. Fix what it names, then start it again:",
+              type: ['systemctl status mongod', ...c.cmd('start-mongod')],
+            }
+          : { text: 'Start the mongod service:', type: c.cmd('start-mongod') },
+    },
+    {
+      id: 'verify-mongod-running',
+      title: 'Check that it runs',
+      docs: ['verify-mongod-running'],
+      check: all(ranInShell(/^(sudo )?systemctl status mongod(\.service)?\b/), (pg, k) =>
+        mongodStartedWith(pg, k),
+      ),
+      hint: (c) => ({ text: "Check the service's status:", type: c.cmd('verify-mongod-running') }),
+    },
+    {
+      id: 'enable-on-boot',
+      title: 'Start it at boot',
+      docs: ['enable-mongod-on-boot'],
+      check: (pg, k) =>
+        queries.unitEnabled(server(pg, k), 'mongod.service') ? ok : no('disabled'),
+      hint: (c) => ({
+        text: 'Have systemd start mongod when the server boots:',
+        type: c.cmd('enable-mongod-on-boot'),
+      }),
+    },
+    {
+      id: 'connect',
+      title: 'Connect with mongosh',
+      docs: ['begin-using-mongodb'],
+      check: (pg, k) =>
+        server(pg, k).mongosh || queries.ranInShell(server(pg, k), /^mongosh\b/)
+          ? ok
+          : no('not-connected'),
+      hint: (c) => ({
+        text: 'Connect to mongod on this server:',
+        type: c.cmd('begin-using-mongodb'),
+      }),
+    },
+    {
+      id: 'check-server-status',
+      title: 'Check the server status',
+      docs: ['check-server-status'],
+      check: ranInMongosh(/serverStatus/),
+      hint: (c) => ({
+        text: 'Ask mongod for its status. none: 1 leaves out the long sections:',
+        type: c.cmd('check-server-status'),
+        where: 'mongosh',
+      }),
+    },
+  ],
+});

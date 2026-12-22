@@ -1,7 +1,12 @@
-export interface Scenario {
-  id: string;
-  title: string;
-  docmapVersion: string;
-}
+import type { Scenario } from './define';
+import { install } from './install';
+import { replicaSet } from './replica-set';
 
-export const scenarios: Scenario[] = [];
+export * from './checks';
+export { commandsOf, defineScenario, no, ok, serversOf } from './define';
+export type { Docmap, Hint, HintContext, Scenario, Step, Verdict, Where } from './define';
+export { finished, goals, nextHint } from './progress';
+export type { Goal, NextHint } from './progress';
+export { install, replicaSet };
+
+export const scenarios: Scenario[] = [install, replicaSet];

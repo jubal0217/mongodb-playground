@@ -48,8 +48,11 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   if (now !== undefined) {
     playground.clock = Math.max(playground.clock, Math.floor(now) - playground.start);
   }
+  // Replica sets catch up with the clock before the line runs, so what it prints is as of now.
   const tick = (step: number) => {
-    if (now === undefined) playground.clock += step;
+    if (now !== undefined) return;
+    playground.clock += step;
+    settle(playground, (playground.start + playground.clock) * 1000);
   };
   setFileClock(() => playground.start + playground.clock);
   setProcFiles((h, path) => procFile(playground, h, path));

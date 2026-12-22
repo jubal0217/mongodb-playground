@@ -1,0 +1,265 @@
+#playground: three-servers-replset-ready
+# More options of the system, disk, network, process and settings commands, with the lab's
+# own values for the KVM guest (illustrative). Their formats follow the recordings in
+# fixtures/reference/rhel-9.8-everyday; the messages are the tools' own.
+[cloud-user@mongodb0 ~]$ hostname -d
+example.net
+[cloud-user@mongodb0 ~]$ hostname -i
+10.0.0.10
+[cloud-user@mongodb0 ~]$ sudo hostname mongodb0
+[cloud-user@mongodb0 ~]$ hostname
+mongodb0
+[cloud-user@mongodb0 ~]$ sudo hostname mongodb0.example.net
+[cloud-user@mongodb0 ~]$ hostnamectl hostname
+mongodb0.example.net
+[cloud-user@mongodb0 ~]$ sudo hostnamectl hostname mongodb0.example.net
+[cloud-user@mongodb0 ~]$ hostnamectl set-hostname
+Too few arguments.
+[cloud-user@mongodb0 ~]$ sudo hostnamectl set-hostname 'bad name'
+Invalid static hostname 'bad name'
+[cloud-user@mongodb0 ~]$ hostnamectl chassis
+(hostnamectl chassis isn't simulated yet)
+[cloud-user@mongodb0 ~]$ uname -a extra
+uname: extra operand ‘extra’
+Try 'uname --help' for more information.
+[cloud-user@mongodb0 ~]$ uptime -s
+2026-12-08 08:58:25
+[cloud-user@mongodb0 ~]$ who -b
+         system boot  2026-12-08 08:58
+[cloud-user@mongodb0 ~]$ lsblk -p
+NAME        MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+/dev/vda    252:0    0   20G  0 disk
+├─/dev/vda1 252:1    0    1M  0 part
+├─/dev/vda2 252:2    0  200M  0 part /boot/efi
+├─/dev/vda3 252:3    0    1G  0 part /boot
+└─/dev/vda4 252:4    0 18.8G  0 part /
+[cloud-user@mongodb0 ~]$ lsblk -l -o NAME,FSTYPE,MOUNTPOINT
+NAME FSTYPE MOUNTPOINT
+vda
+vda1
+vda2 vfat   /boot/efi
+vda3 xfs    /boot
+vda4 xfs    /
+[cloud-user@mongodb0 ~]$ lsblk -o NAME,COLOR
+lsblk: unknown column: COLOR
+[cloud-user@mongodb0 ~]$ lsblk -dn
+vda  252:0    0  20G  0 disk
+[cloud-user@mongodb0 ~]$ df -t xfs
+Filesystem     1K-blocks    Used Available Use% Mounted on
+/dev/vda4       19651584 2664647  16986937  14% /
+/dev/vda3         983040  239520    743520  25% /boot
+[cloud-user@mongodb0 ~]$ df -x tmpfs -h
+Filesystem      Size  Used Avail Use% Mounted on
+devtmpfs        4.0M     0  4.0M   0% /dev
+/dev/vda4        19G  2.6G   17G  14% /
+/dev/vda3       960M  234M  727M  25% /boot
+/dev/vda2       200M  7.1M  193M   4% /boot/efi
+[cloud-user@mongodb0 ~]$ free -t -m
+               total        used        free      shared  buff/cache   available
+Mem:            3735         521        2575          16         637        3157
+Swap:              0           0           0
+Total:          3735         521        2575
+[cloud-user@mongodb0 ~]$ free -b
+               total        used        free      shared  buff/cache   available
+Mem:      3916431360   546816000  2700738560    17305600   668876800  3311042560
+Swap:              0           0           0
+[cloud-user@mongodb0 ~]$ nproc --ignore=1
+1
+[cloud-user@mongodb0 ~]$ ip -6 a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    inet6 fe80::5054:ff:fe5c:a251/64 scope link noprefixroute
+       valid_lft forever preferred_lft forever
+[cloud-user@mongodb0 ~]$ ip -4 -br a
+lo               UNKNOWN        127.0.0.1/8
+eth0             UP             10.0.0.10/24
+[cloud-user@mongodb0 ~]$ ip -o link
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 1000\    link/ether 52:54:00:5c:a2:51 brd ff:ff:ff:ff:ff:ff
+[cloud-user@mongodb0 ~]$ ip -o -4 a
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+2: eth0    inet 10.0.0.10/24 brd 10.0.0.255 scope global dynamic noprefixroute eth0\       valid_lft 85900sec preferred_lft 85900sec
+[cloud-user@mongodb0 ~]$ ip -6 route
+fe80::/64 dev eth0 proto kernel metric 1024 pref medium
+[cloud-user@mongodb0 ~]$ ip neigh
+10.0.0.1 dev eth0 lladdr 52:54:00:4e:2d:11 REACHABLE
+[cloud-user@mongodb0 ~]$ ip addr add 10.0.0.50/24 dev eth0
+RTNETLINK answers: Operation not permitted
+[cloud-user@mongodb0 ~]$ sudo ip link set eth0 down
+(ip link set isn't simulated yet; the lab's network stays as the cloud set it up)
+[cloud-user@mongodb0 ~]$ ip -x a
+Option "-x" is unknown, try "ip -help".
+[cloud-user@mongodb0 ~]$ ss -s
+(that ss view isn't simulated yet; ss -tlnp lists what listens)
+[cloud-user@mongodb0 ~]$ ss -6 -tln
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port
+LISTEN    0         128                   [::]:22                  [::]:*
+[cloud-user@mongodb0 ~]$ ss -ta
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port
+LISTEN    0         128                0.0.0.0:22               0.0.0.0:*
+LISTEN    0         4096             127.0.0.1:27017            0.0.0.0:*
+LISTEN    0         4096             10.0.0.10:27017            0.0.0.0:*
+LISTEN    0         128                   [::]:22                  [::]:*
+ESTAB     0         0                10.0.0.10:22              10.0.0.1:50536
+[cloud-user@mongodb0 ~]$ getent hosts
+127.0.0.1       localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1             localhost localhost.localdomain localhost6 localhost6.localdomain6
+10.0.0.10       mongodb0.example.net
+10.0.0.11       mongodb1.example.net
+10.0.0.12       mongodb2.example.net
+[cloud-user@mongodb0 ~]$ getent group
+root:x:0:
+bin:x:1:
+daemon:x:2:
+sys:x:3:
+adm:x:4:cloud-user
+tty:x:5:
+disk:x:6:
+lp:x:7:
+mem:x:8:
+kmem:x:9:
+wheel:x:10:
+cdrom:x:11:
+mail:x:12:
+man:x:15:
+dialout:x:18:
+floppy:x:19:
+games:x:20:
+tape:x:33:
+video:x:39:
+ftp:x:50:
+lock:x:54:
+audio:x:63:
+users:x:100:
+nobody:x:65534:
+tss:x:59:
+utmp:x:22:
+utempter:x:35:
+input:x:104:
+kvm:x:36:
+render:x:105:
+sgx:x:106:
+systemd-journal:x:190:cloud-user
+systemd-coredump:x:999:
+dbus:x:81:
+polkitd:x:998:
+ssh_keys:x:101:
+setroubleshoot:x:997:
+rpc:x:32:
+sssd:x:996:
+rpcuser:x:29:
+sshd:x:74:
+chrony:x:995:
+cloud-user:x:1000:
+mongod:x:994:
+[cloud-user@mongodb0 ~]$ getent passwd nosuch
+[cloud-user@mongodb0 ~]$ getent hosts mongodb0.example.net
+10.0.0.10       mongodb0.example.net
+[cloud-user@mongodb0 ~]$ ping -c 1 8.8.8.8
+(the lab's servers ping each other; it doesn't send pings to the internet)
+[cloud-user@mongodb0 ~]$ ping -c 1 www.mongodb.com
+(the lab's servers ping each other; it doesn't send pings to the internet)
+[cloud-user@mongodb0 ~]$ ping -c 1 -q mongodb1.example.net
+PING mongodb1.example.net (10.0.0.11) 56(84) bytes of data.
+
+--- mongodb1.example.net ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.789/0.789/0.789/0.000 ms
+[cloud-user@mongodb0 ~]$ sudo ps -o pid,ppid,user,comm,rss,vsz,%mem,%cpu,stat,tty,etime,args -C mongod
+    PID    PPID USER     COMMAND   RSS    VSZ %MEM %CPU STAT TT           ELAPSE
+   1819       1 mongod   mongod  170718 2961504  4.5  0.1 Ssl  ?              07
+[cloud-user@mongodb0 ~]$ ps -o pid,bogus
+error: unknown user-defined format specifier "bogus"
+[cloud-user@mongodb0 ~]$ ps -u chrony
+    PID TTY          TIME CMD
+    733 ?        00:00:00 chronyd
+[cloud-user@mongodb0 ~]$ ps -p 1,733
+    PID TTY          TIME CMD
+      1 ?        00:00:01 systemd
+    733 ?        00:00:00 chronyd
+[cloud-user@mongodb0 ~]$ pgrep -c sshd
+3
+[cloud-user@mongodb0 ~]$ pgrep -n -l sshd
+1817 sshd-session
+[cloud-user@mongodb0 ~]$ pgrep '('
+pgrep: Unmatched ( or \(
+[cloud-user@mongodb0 ~]$ top | head -3
+top - 09:09:31 up 11 min,  1 user,  load average: 0.03, 0.01, 0.00
+Tasks:  51 total,   1 running,  50 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+[cloud-user@mongodb0 ~]$ sysctl -a | head -5
+fs.file-max = 9223372036854775807
+fs.nr_open = 1048576
+kernel.hostname = mongodb0.example.net
+kernel.numa_balancing = 0
+kernel.pid_max = 4194304
+[cloud-user@mongodb0 ~]$ sysctl -N vm.swappiness
+vm.swappiness
+[cloud-user@mongodb0 ~]$ sysctl -e nosuch.key
+[cloud-user@mongodb0 ~]$ sysctl -q -w vm.swappiness=1
+sysctl: permission denied on key "vm.swappiness"
+[cloud-user@mongodb0 ~]$ sysctl -z
+sysctl: invalid option -- 'z'
+Usage:
+ sysctl [options] [variable[=value] ...]
+[cloud-user@mongodb0 ~]$ sysctl -w kernel.hostname=x
+sysctl: permission denied on key "kernel.hostname"
+[cloud-user@mongodb0 ~]$ echo 'vm.swappiness = 1' | sudo tee /etc/sysctl.d/90-mongodb.conf
+vm.swappiness = 1
+[cloud-user@mongodb0 ~]$ sudo sysctl -p /etc/sysctl.d/90-mongodb.conf
+vm.swappiness = 1
+[cloud-user@mongodb0 ~]$ sudo sysctl --system
+* Applying /etc/sysctl.d/90-mongodb.conf ...
+vm.swappiness = 1
+* Applying /etc/sysctl.d/99-sysctl.conf ...
+* Applying /etc/sysctl.conf ...
+(the image's own files in /usr/lib/sysctl.d are left out)
+[cloud-user@mongodb0 ~]$ sysctl -p /etc/nosuch.conf
+sysctl: cannot open "/etc/nosuch.conf": No such file or directory
+[cloud-user@mongodb0 ~]$ sysctl swappiness
+sysctl: cannot stat /proc/sys/swappiness: No such file or directory
+[cloud-user@mongodb0 ~]$ cat /proc/cpuinfo | grep -c processor
+2
+[cloud-user@mongodb0 ~]$ cat /proc/loadavg
+0.03 0.01 0.01 1/89 1837
+[cloud-user@mongodb0 ~]$ cat /proc/uptime
+764.00 1482.16
+[cloud-user@mongodb0 ~]$ cat /proc/version
+Linux version 5.14.0-687.5.1.el9_8.x86_64 (mockbuild@x86-64-01.build.eng.rdu2.redhat.com) (gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-11.el9), GNU ld version 2.35.2-69.el9) #1 SMP PREEMPT_DYNAMIC Tue Apr 14 09:31:27 EDT 2026
+[cloud-user@mongodb0 ~]$ cat /proc/sys/kernel/hostname
+mongodb0.example.net
+[cloud-user@mongodb0 ~]$ cat /proc/1/limits | head -3
+Limit                     Soft Limit           Hard Limit           Units
+Max cpu time              unlimited            unlimited            seconds
+Max file size             unlimited            unlimited            bytes
+[cloud-user@mongodb0 ~]$ ulimit -S -n
+1024
+[cloud-user@mongodb0 ~]$ ulimit -H -n 600000
+-bash: ulimit: open files: cannot modify limit: Operation not permitted
+[cloud-user@mongodb0 ~]$ ulimit -n lots
+-bash: ulimit: lots: invalid number
+[cloud-user@mongodb0 ~]$ ulimit -q
+819200
+[cloud-user@mongodb0 ~]$ ulimit -k
+-bash: ulimit: -k: invalid option
+ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPRT] [limit]
+[cloud-user@mongodb0 ~]$ systemctl status NetworkManager
+● NetworkManager.service - Network Manager
+     Loaded: loaded (/usr/lib/systemd/system/NetworkManager.service; enabled; preset: enabled)
+     Active: active (running) since Tue 2026-12-08 08:58:29 UTC; 13min ago
+       Docs: man:NetworkManager(8)
+   Main PID: 762 (NetworkManager)
+     Memory: 10.5M
+        CPU: 247ms
+     CGroup: /system.slice/NetworkManager.service
+             └─762 /usr/sbin/NetworkManager --no-daemon
+
+Dec 08 08:58:29 mongodb0.example.net systemd[1]: Starting Network Manager...
+Dec 08 08:58:29 mongodb0.example.net NetworkManager[762]: <info>  [1796720309…5)
+Dec 08 08:58:29 mongodb0.example.net systemd[1]: Started Network Manager.
+Dec 08 08:58:30 mongodb0.example.net NetworkManager[762]: <info>  [1796720310…')
+Dec 08 08:58:30 mongodb0.example.net NetworkManager[762]: <info>  [1796720310…d.
+Dec 08 08:58:30 mongodb0.example.net NetworkManager[762]: <info>  [1796720310…te
+Hint: Some lines were ellipsized, use -l to show in full.

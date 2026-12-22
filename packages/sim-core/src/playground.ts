@@ -133,13 +133,17 @@ export type Ask =
       command: string | null;
     }
   | { kind: 'password'; user: string }
-  /** rm asking before it removes a file the user can't write; the first operand is the one asked about. */
+  /**
+   * rm asking before it removes a file (with -i, or one the user can't write); the first operand
+   * is the one asked about.
+   */
   | {
       kind: 'rm';
       operands: string[];
       recursive: boolean;
       verbose: boolean;
       dir: boolean;
+      interactive?: boolean;
       status: number;
     }
   /** polkit's text agent asking for root's password, for systemctl run without sudo. */
@@ -315,8 +319,9 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
   spec.servers.forEach((s, k) => {
     if (s.firewalld) bootWithFirewalld(pg, pg.servers[k]!, (pg.start - BOOT_LEAD + 6) * 1000);
   });
-  // The learner logged in just before the lab started: its PIDs are among those already used.
-  if (pg.at !== null) pg.servers[pg.at]!.shell.pid = pg.servers[pg.at]!.systemd.nextPid - 1;
+  // Each server's login (a scenario opens a terminal on each) came just before the lab started:
+  // its PIDs are among those already used.
+  for (const sv of pg.servers) sv.shell.pid = sv.systemd.nextPid - 1;
   return pg;
 }
 
@@ -349,6 +354,18 @@ function hostKey(pg: Playground): { hostKey: string; fingerprint: string } {
   const name = [...'ssh-ed25519'].map((ch) => ch.charCodeAt(0));
   const blob = [0, 0, 0, name.length, ...name, 0, 0, 0, 32, ...random(32)];
   return { hostKey: base64(blob), fingerprint: base64(random(32)) };
+}
+
+/**
+ * Moves the terminal to another server's login, as the lab's tabs do: each server keeps its own
+ * shell. Returns the playground unchanged while a question or an unfinished line is open, or for
+ * a server that doesn't exist.
+ */
+export function focusServer(playground: Playground, server: number): Playground {
+  if (playground.ask || playground.pending || !playground.servers[server]) return playground;
+  const next = clonePlayground(playground);
+  next.at = server;
+  return next;
 }
 
 /** The host the learner is typing on. */

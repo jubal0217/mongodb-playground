@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { exec } from '../src';
+import { createPlayground, exec, SECONDS_PER_COMMAND } from '../src';
 import type { Playground, Server } from '../src';
 import { collate } from '../src/collate';
 import { columns } from '../src/commands/fileops';
@@ -27,12 +27,17 @@ function recording(name: string): Run[] {
   const runs: Run[] = [];
   let cur: Run | null = null;
   for (const line of readFileSync(new URL(name, dir), 'utf8').split('\n')) {
+    // Output with no newline at its end runs into the status: `# for[0]`.
+    const glued = /^(.+)\[(\d+)\]$/.exec(line);
     if (line.startsWith('$ ') && (!cur || cur.status >= 0)) {
       cur = { cmd: line.slice(2), out: [], status: -1 };
       runs.push(cur);
     } else if (cur && /^\[\d+\]$/.test(line) && cur.status < 0)
       cur.status = Number(line.slice(1, -1));
-    else if (cur && cur.status < 0) cur.out.push(line);
+    else if (cur && glued && cur.status < 0) {
+      cur.out.push(glued[1]!);
+      cur.status = Number(glued[2]);
+    } else if (cur && cur.status < 0) cur.out.push(line);
   }
   return runs;
 }
@@ -117,6 +122,40 @@ describe('everyday commands: text tools on the recorded files', () => {
     );
     expect(got.status).toBe(r.status);
   });
+});
+
+describe('everyday commands: options of the file and text tools', () => {
+  // Recorded after text.txt, on the same mongod.conf and /etc/hosts, with umask 0002 as a login
+  // has. Left out: long listings (SELinux, XFS sizes and dates are the VM's, not a container's),
+  // colours (a terminal shows them, the lab doesn't), the container home's own dotfiles, and
+  // rm -i, which read end-of-input as its answers.
+  const runs = recording('options.txt');
+  const texts = recording('text.txt');
+  const conf = find(texts, 'cat -n mongod.conf').out.map((l) => l.replace(/^ +\d+\t/, ''));
+  const both = find(texts, 'head mongod.conf /etc/hosts').out;
+  const hosts = both.slice(both.indexOf('==> /etc/hosts <==') + 1);
+  const skip = /^(ls -l|ls -ld|ls -lh|ls -lS|ls -1A|ls --color|grep --color|rm -i)/;
+  let pg = PLAYGROUNDS['one-server']!();
+  const sv = pg.servers[0]! as Server;
+  sv.fs.files['/etc/mongod.conf'] = {
+    content: conf.join('\n') + '\n',
+    owner: 'root',
+    group: 'root',
+    mode: 0o644,
+  };
+  sv.fs.files['/etc/hosts']!.content = hosts.join('\n') + '\n';
+  const seen = new Map<string, number>();
+  for (const r of runs) {
+    const got = run(pg, r.cmd);
+    pg = got.pg;
+    const n = (seen.get(r.cmd) ?? 0) + 1;
+    seen.set(r.cmd, n);
+    if (skip.test(r.cmd)) continue;
+    it(n > 1 ? `${r.cmd} (${n})` : r.cmd, () => {
+      expect(got.out).toEqual(trim(r.out));
+      expect(got.status).toBe(r.status);
+    });
+  }
 });
 
 describe('everyday commands: files', () => {
@@ -295,6 +334,26 @@ describe('everyday commands: messages, headers and layout', () => {
     expect(run(lab(), 'uptime').out[0]).toMatch(shape);
     expect(run(lab(), 'uptime -p').out[0]).toMatch(/^up \d+ minutes?$/);
   });
+});
+
+describe('everyday commands: date, at the moment it was recorded', () => {
+  // date +%s printed 1797781068 during the recording; the lab starts there, less the time one
+  // line takes, and every date line must then print what the container printed.
+  const runs = recording('system.txt');
+  const at = Number(find(runs, 'date +%s').out[0]);
+  const lab = () =>
+    createPlayground({
+      servers: [{ name: 'mongodb0', ip: '10.0.0.10', hostname: 'mongodb0.example.net' }],
+      at: 0,
+      start: at - SECONDS_PER_COMMAND,
+    });
+  for (const r of runs.filter((x) => /^date( |$)/.test(x.cmd))) {
+    it(r.cmd, () => {
+      const got = run(lab(), r.cmd);
+      expect(got.out).toEqual(trim(r.out));
+      expect(got.status).toBe(r.status);
+    });
+  }
 });
 
 describe('everyday commands: layout and order', () => {

@@ -1,0 +1,42 @@
+#scenario: replica-set
+# The Connectivity step skipped on mongodb1: its firewall rejects 27017, so mongosh gives up
+# with EHOSTUNREACH after 30 seconds of server selection, and rs.initiate() fails its quorum
+# check with No route to host. The hint points at mongodb1 until its firewall lets the others in.
+[cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb0.example.net
+[cloud-user@mongodb0 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+#server: 1
+[cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb1.example.net
+[cloud-user@mongodb1 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
+[cloud-user@mongodb1 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@mongodb1 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' /etc/mongod.conf
+[cloud-user@mongodb1 ~]$ sudo systemctl restart mongod
+#server: 2
+[cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb2.example.net
+[cloud-user@mongodb2 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
+[cloud-user@mongodb2 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@mongodb2 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
+[cloud-user@mongodb2 ~]$ sudo systemctl restart mongod
+#server: 0
+#hint: On mongodb1: The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID:	6b17c79077e7d9a39f1931b7
+Connecting to:		mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
+MongoServerSelectionError: connect EHOSTUNREACH 10.0.0.11:27017
+#note: mongodb1's firewall rejected the connection: port 27017 isn't open for this server's address there. mongosh kept trying until server selection gave up after 30 seconds.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb1.example.net:27017 failed with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: No route to host
+#note: mongodb1.example.net's firewall turned mongod away. The tutorial's Connectivity step opens port 27017 to the other members on every server, then reloads firewalld.
+test> exit
+#hint: On mongodb1: The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:
+#server: 1
+[cloud-user@mongodb1 ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
+#server: 0
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017 --quiet
+test> exit
+#hint: On mongodb1: From this member, connect to each of the others. Leave each mongosh with exit:

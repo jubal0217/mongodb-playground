@@ -39,12 +39,14 @@ export const ip: Cmd = (c) => {
   const args = c.argv.slice(1);
   let family: 4 | 6 | null = null;
   let brief = false;
+  let oneline = false;
   while (args[0]?.startsWith('-')) {
     const a = args.shift()!;
     if (a === '-4') family = 4;
     else if (a === '-6') family = 6;
     else if (a === '-br' || a === '-brief') brief = true;
-    else if (/^-c(olor)?(=.*)?$/.test(a) || a === '-o' || a === '-oneline') continue;
+    else if (a === '-o' || a === '-oneline') oneline = true;
+    else if (/^-c(olor)?(=.*)?$/.test(a)) continue;
     else {
       c.err(`Option "${a}" is unknown, try "ip -help".\n`);
       return 255;
@@ -149,6 +151,18 @@ export const ip: Cmd = (c) => {
       continue;
     }
     const mode = kind === 'link' ? ' mode DEFAULT' : '';
+    if (oneline) {
+      // -o: one line each, continuation lines joined with a backslash.
+      if (kind === 'link') {
+        c.out(
+          `${i.n}: ${i.name}: ${i.flags} ${i.head}${mode} group default${i.qlen}\\    ${i.link}\n`,
+        );
+        continue;
+      }
+      if (family !== 6) c.out(`${i.n}: ${i.name}    ${i.v4[0]}\\       ${i.v4[1]}\n`);
+      if (family !== 4) c.out(`${i.n}: ${i.name}    ${i.v6[0]}\\       ${i.v6[1]}\n`);
+      continue;
+    }
     c.out(`${i.n}: ${i.name}: ${i.flags} ${i.head}${mode} group default${i.qlen}\n`);
     if (kind === 'link' || family === null) c.out(`    ${i.link}\n`);
     if (kind === 'link') continue;

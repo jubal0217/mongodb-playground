@@ -1,0 +1,8 @@
+! mongodb0: systemctl start mongod
+# sleep 8
+> mongosh --quiet
+> db.runCommand( { serverStatus: 1, none: 1, mem: 1 } )
+> db.runCommand( { serverStatus: 1 } ).ok
+> db.version()
+> exit
+> mongod --version

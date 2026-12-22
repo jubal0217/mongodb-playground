@@ -1,0 +1,337 @@
+#scenario: install
+# The install page's steps on RHEL 9.8, following the hints, with the optional SELinux policy:
+# the repository file, yum install, the policy's build packages (dnf asks, since the page's
+# command has no -y), clone, make, sudo make install, mongod --version, start, status, then
+# mongosh and the server status. The package enables mongod at boot, so that step is done.
+[cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/$basearch/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo
+[mongodb-org-9.0]
+name=MongoDB Repository
+baseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/$basearch/
+gpgcheck=1
+enabled=1
+gpgkey=https://pgp.mongodb.com/server-9.asc
+[cloud-user@mongodb0 ~]$ sudo yum install -y mongodb-org
+Updating Subscription Management repositories.
+MongoDB Repository                               53 kB/s |  20 kB     00:00
+Dependencies resolved.
+================================================================================
+ Package                           Arch    Version       Repository        Size
+================================================================================
+Installing:
+ mongodb-org                       x86_64  9.0.9-1.el9   mongodb-org-9.0  9.3 k
+Installing dependencies:
+ mongodb-database-tools            x86_64  100.20.1-1    mongodb-org-9.0   36 M
+ mongodb-mongosh                   x86_64  2.14.3-1.el8  mongodb-org-9.0   64 M
+ mongodb-org-database              x86_64  9.0.9-1.el9   mongodb-org-9.0  9.4 k
+ mongodb-org-database-tools-extra  x86_64  9.0.9-1.el9   mongodb-org-9.0   14 k
+ mongodb-org-mongos                x86_64  9.0.9-1.el9   mongodb-org-9.0   45 M
+ mongodb-org-server                x86_64  9.0.9-1.el9   mongodb-org-9.0   63 M
+ mongodb-org-tools                 x86_64  9.0.9-1.el9   mongodb-org-9.0  9.3 k
+
+Transaction Summary
+================================================================================
+Install  8 Packages
+
+Total download size: 209 M
+Installed size: 936 M
+Downloading Packages:
+(1/8): mongodb-org-tools-9.0.9-1.el9.x86_64.rpm 9.3 kB/s | 9.3 kB     00:01
+(2/8): mongodb-org-9.0.9-1.el9.x86_64.rpm       9.3 kB/s | 9.3 kB     00:01
+(3/8): mongodb-org-database-9.0.9-1.el9.x86_64. 9.4 kB/s | 9.4 kB     00:01
+(4/8): mongodb-org-database-tools-extra-9.0.9-1  14 kB/s |  14 kB     00:01
+(5/8): mongodb-database-tools-100.20.1-1.x86_64  36 MB/s |  36 MB     00:01
+(6/8): mongodb-org-mongos-9.0.9-1.el9.x86_64.rp  45 MB/s |  45 MB     00:01
+(7/8): mongodb-org-server-9.0.9-1.el9.x86_64.rp  63 MB/s |  63 MB     00:01
+(8/8): mongodb-mongosh-2.14.3.x86_64.rpm         64 MB/s |  64 MB     00:01
+--------------------------------------------------------------------------------
+Total                                            70 MB/s | 209 MB     00:03
+MongoDB Repository                              9.1 kB/s | 3.3 kB     00:00
+Importing GPG key 0x602E502D:
+ Userid     : "MongoDB 9 Release Signing Key <packaging@mongodb.com>"
+ Fingerprint: B3B4 2B6C 39E5 CDDE C0A2 7E3C F366 D55B 602E 502D
+ From       : https://pgp.mongodb.com/server-9.asc
+Key imported successfully
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1
+  Running scriptlet: mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Installing       : mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Running scriptlet: mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Installing       : mongodb-mongosh-2.14.3-1.el8.x86_64                    2/8
+  Installing       : mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64    3/8
+  Installing       : mongodb-org-mongos-9.0.9-1.el9.x86_64                  4/8
+  Running scriptlet: mongodb-org-server-9.0.9-1.el9.x86_64                  5/8
+  Installing       : mongodb-org-server-9.0.9-1.el9.x86_64                  5/8
+  Running scriptlet: mongodb-org-server-9.0.9-1.el9.x86_64                  5/8
+Created symlink /etc/systemd/system/multi-user.target.wants/mongod.service → /usr/lib/systemd/system/mongod.service.
+
+  Installing       : mongodb-org-database-9.0.9-1.el9.x86_64                6/8
+  Installing       : mongodb-org-tools-9.0.9-1.el9.x86_64                   7/8
+  Installing       : mongodb-org-9.0.9-1.el9.x86_64                         8/8
+  Running scriptlet: mongodb-org-9.0.9-1.el9.x86_64                         8/8
+  Verifying        : mongodb-database-tools-100.20.1-1.x86_64               1/8
+  Verifying        : mongodb-mongosh-2.14.3-1.el8.x86_64                    2/8
+  Verifying        : mongodb-org-9.0.9-1.el9.x86_64                         3/8
+  Verifying        : mongodb-org-database-9.0.9-1.el9.x86_64                4/8
+  Verifying        : mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64    5/8
+  Verifying        : mongodb-org-mongos-9.0.9-1.el9.x86_64                  6/8
+  Verifying        : mongodb-org-server-9.0.9-1.el9.x86_64                  7/8
+  Verifying        : mongodb-org-tools-9.0.9-1.el9.x86_64                   8/8
+
+Installed:
+  mongodb-database-tools-100.20.1-1.x86_64
+  mongodb-mongosh-2.14.3-1.el8.x86_64
+  mongodb-org-9.0.9-1.el9.x86_64
+  mongodb-org-database-9.0.9-1.el9.x86_64
+  mongodb-org-database-tools-extra-9.0.9-1.el9.x86_64
+  mongodb-org-mongos-9.0.9-1.el9.x86_64
+  mongodb-org-server-9.0.9-1.el9.x86_64
+  mongodb-org-tools-9.0.9-1.el9.x86_64
+
+Complete!
+[cloud-user@mongodb0 ~]$ getenforce
+Enforcing
+[cloud-user@mongodb0 ~]$ sudo dnf install git make checkpolicy policycoreutils \
+>    selinux-policy-devel
+Updating Subscription Management repositories.
+Last metadata expiration check: 0:00:32 ago on Tue 08 Dec 2026 09:00:15 AM UTC.
+Package checkpolicy-3.6-1.el9.x86_64 is already installed.
+Package policycoreutils-3.6-5.el9.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package          Arch   Version         Repository                        Size
+================================================================================
+Installing:
+ git              x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  39 k
+ make             x86_64 1:4.3-8.el9     rhel-9-for-x86_64-baseos-rpms    530 k
+ selinux-policy-devel
+                  noarch 38.1.86-1.el9   rhel-9-for-x86_64-appstream-rpms 1.2 M
+Upgrading:
+ policycoreutils  x86_64 3.6-9.el9       rhel-9-for-x86_64-baseos-rpms    205 k
+ policycoreutils-python-utils
+                  noarch 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms  70 k
+ python3-policycoreutils
+                  noarch 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms 2.0 M
+ selinux-policy   noarch 38.1.86-1.el9   rhel-9-for-x86_64-baseos-rpms     41 k
+ selinux-policy-targeted
+                  noarch 38.1.86-1.el9   rhel-9-for-x86_64-baseos-rpms    6.6 M
+Installing dependencies:
+ git-core         x86_64 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 5.0 M
+ git-core-doc     noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms 2.9 M
+ m4               x86_64 1.4.19-1.el9    rhel-9-for-x86_64-appstream-rpms 294 k
+ perl-DynaLoader  x86_64 1.47-484.el9_8  rhel-9-for-x86_64-appstream-rpms  24 k
+ perl-Error       noarch 1:0.17029-7.el9 rhel-9-for-x86_64-appstream-rpms  41 k
+ perl-Git         noarch 2.52.1-1.el9_9  rhel-9-for-x86_64-appstream-rpms  37 k
+ perl-TermReadKey x86_64 2.38-11.el9     rhel-9-for-x86_64-appstream-rpms  36 k
+ perl-lib         x86_64 0.65-484.el9_8  rhel-9-for-x86_64-appstream-rpms  14 k
+ policycoreutils-devel
+                  x86_64 3.6-9.el9       rhel-9-for-x86_64-appstream-rpms 142 k
+
+Transaction Summary
+================================================================================
+Install  12 Packages
+Upgrade   5 Packages
+
+Total download size: 19 M
+Is this ok [y/N]: y
+Downloading Packages:
+(1/17): git-2.52.1-1.el9_9.x86_64.rpm            39 kB/s |  39 kB     00:01
+(2/17): make-4.3-8.el9.x86_64.rpm               530 kB/s | 530 kB     00:01
+(3/17): git-core-doc-2.52.1-1.el9_9.noarch.rpm  2.9 MB/s | 2.9 MB     00:01
+(4/17): m4-1.4.19-1.el9.x86_64.rpm              294 kB/s | 294 kB     00:01
+(5/17): perl-Error-0.17029-7.el9.noarch.rpm      41 kB/s |  41 kB     00:01
+(6/17): perl-DynaLoader-1.47-484.el9_8.x86_64.r  24 kB/s |  24 kB     00:01
+(7/17): perl-Git-2.52.1-1.el9_9.noarch.rpm       37 kB/s |  37 kB     00:01
+(8/17): perl-TermReadKey-2.38-11.el9.x86_64.rpm  36 kB/s |  36 kB     00:01
+(9/17): perl-lib-0.65-484.el9_8.x86_64.rpm       14 kB/s |  14 kB     00:01
+(10/17): policycoreutils-devel-3.6-9.el9.x86_64 142 kB/s | 142 kB     00:01
+(11/17): policycoreutils-3.6-9.el9.x86_64.rpm   205 kB/s | 205 kB     00:01
+(12/17): selinux-policy-devel-38.1.86-1.el9.noa 1.2 MB/s | 1.2 MB     00:01
+(13/17): selinux-policy-38.1.86-1.el9.noarch.rp  41 kB/s |  41 kB     00:01
+(14/17): git-core-2.52.1-1.el9_9.x86_64.rpm     5.0 MB/s | 5.0 MB     00:01
+(15/17): selinux-policy-targeted-38.1.86-1.el9. 6.6 MB/s | 6.6 MB     00:01
+(16/17): policycoreutils-python-utils-3.6-9.el9  70 kB/s |  70 kB     00:01
+(17/17): python3-policycoreutils-3.6-9.el9.noar 2.0 MB/s | 2.0 MB     00:01
+--------------------------------------------------------------------------------
+Total                                           9.5 MB/s |  19 MB     00:02
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch           1/1
+  Preparing        :                                                        1/1
+  Upgrading        : policycoreutils-3.6-9.el9.x86_64                      1/22
+  Running scriptlet: policycoreutils-3.6-9.el9.x86_64                      1/22
+  Upgrading        : selinux-policy-38.1.86-1.el9.noarch                   2/22
+  Running scriptlet: selinux-policy-38.1.86-1.el9.noarch                   2/22
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch          3/22
+  Upgrading        : selinux-policy-targeted-38.1.86-1.el9.noarch          3/22
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch          3/22
+  Installing       : git-core-2.52.1-1.el9_9.x86_64                        4/22
+  Installing       : make-1:4.3-8.el9.x86_64                               5/22
+  Installing       : git-core-doc-2.52.1-1.el9_9.noarch                    6/22
+  Upgrading        : python3-policycoreutils-3.6-9.el9.noarch              7/22
+  Upgrading        : policycoreutils-python-utils-3.6-9.el9.noarch         8/22
+  Installing       : perl-lib-0.65-484.el9_8.x86_64                        9/22
+  Installing       : perl-Error-1:0.17029-7.el9.noarch                    10/22
+  Installing       : perl-DynaLoader-1.47-484.el9_8.x86_64                11/22
+  Installing       : perl-TermReadKey-2.38-11.el9.x86_64                  12/22
+  Installing       : perl-Git-2.52.1-1.el9_9.noarch                       13/22
+  Installing       : git-2.52.1-1.el9_9.x86_64                            14/22
+  Installing       : m4-1.4.19-1.el9.x86_64                               15/22
+  Installing       : policycoreutils-devel-3.6-9.el9.x86_64               16/22
+  Installing       : selinux-policy-devel-38.1.86-1.el9.noarch            17/22
+  Running scriptlet: selinux-policy-devel-38.1.86-1.el9.noarch            17/22
+  Running scriptlet: selinux-policy-38.1.75-2.el9_8.noarch                18/22
+  Cleanup          : selinux-policy-38.1.75-2.el9_8.noarch                18/22
+  Running scriptlet: selinux-policy-38.1.75-2.el9_8.noarch                18/22
+  Cleanup          : selinux-policy-targeted-38.1.75-2.el9_8.noarch       19/22
+  Running scriptlet: selinux-policy-targeted-38.1.75-2.el9_8.noarch       19/22
+  Cleanup          : policycoreutils-python-utils-3.6-5.el9.noarch        20/22
+  Cleanup          : python3-policycoreutils-3.6-5.el9.noarch             21/22
+  Running scriptlet: policycoreutils-3.6-5.el9.x86_64                     22/22
+  Cleanup          : policycoreutils-3.6-5.el9.x86_64                     22/22
+  Running scriptlet: selinux-policy-targeted-38.1.86-1.el9.noarch         22/22
+  Running scriptlet: policycoreutils-3.6-5.el9.x86_64                     22/22
+  Verifying        : make-1:4.3-8.el9.x86_64                               1/22
+  Verifying        : git-2.52.1-1.el9_9.x86_64                             2/22
+  Verifying        : git-core-2.52.1-1.el9_9.x86_64                        3/22
+  Verifying        : git-core-doc-2.52.1-1.el9_9.noarch                    4/22
+  Verifying        : m4-1.4.19-1.el9.x86_64                                5/22
+  Verifying        : perl-DynaLoader-1.47-484.el9_8.x86_64                 6/22
+  Verifying        : perl-Error-1:0.17029-7.el9.noarch                     7/22
+  Verifying        : perl-Git-2.52.1-1.el9_9.noarch                        8/22
+  Verifying        : perl-TermReadKey-2.38-11.el9.x86_64                   9/22
+  Verifying        : perl-lib-0.65-484.el9_8.x86_64                       10/22
+  Verifying        : policycoreutils-devel-3.6-9.el9.x86_64               11/22
+  Verifying        : selinux-policy-devel-38.1.86-1.el9.noarch            12/22
+  Verifying        : policycoreutils-3.6-9.el9.x86_64                     13/22
+  Verifying        : policycoreutils-3.6-5.el9.x86_64                     14/22
+  Verifying        : selinux-policy-38.1.86-1.el9.noarch                  15/22
+  Verifying        : selinux-policy-38.1.75-2.el9_8.noarch                16/22
+  Verifying        : selinux-policy-targeted-38.1.86-1.el9.noarch         17/22
+  Verifying        : selinux-policy-targeted-38.1.75-2.el9_8.noarch       18/22
+  Verifying        : policycoreutils-python-utils-3.6-9.el9.noarch        19/22
+  Verifying        : policycoreutils-python-utils-3.6-5.el9.noarch        20/22
+  Verifying        : python3-policycoreutils-3.6-9.el9.noarch             21/22
+  Verifying        : python3-policycoreutils-3.6-5.el9.noarch             22/22
+
+Upgraded:
+  policycoreutils-3.6-9.el9.x86_64
+  policycoreutils-python-utils-3.6-9.el9.noarch
+  python3-policycoreutils-3.6-9.el9.noarch
+  selinux-policy-38.1.86-1.el9.noarch
+  selinux-policy-targeted-38.1.86-1.el9.noarch
+Installed:
+  git-2.52.1-1.el9_9.x86_64
+  git-core-2.52.1-1.el9_9.x86_64
+  git-core-doc-2.52.1-1.el9_9.noarch
+  m4-1.4.19-1.el9.x86_64
+  make-1:4.3-8.el9.x86_64
+  perl-DynaLoader-1.47-484.el9_8.x86_64
+  perl-Error-1:0.17029-7.el9.noarch
+  perl-Git-2.52.1-1.el9_9.noarch
+  perl-TermReadKey-2.38-11.el9.x86_64
+  perl-lib-0.65-484.el9_8.x86_64
+  policycoreutils-devel-3.6-9.el9.x86_64
+  selinux-policy-devel-38.1.86-1.el9.noarch
+
+Complete!
+[cloud-user@mongodb0 ~]$ cd
+[cloud-user@mongodb0 ~]$ git clone https://github.com/mongodb/mongodb-selinux
+Cloning into 'mongodb-selinux'...
+remote: Enumerating objects: 56, done.
+remote: Counting objects: 100% (56/56), done.
+remote: Compressing objects: 100% (44/44), done.
+remote: Total 56 (delta 23), reused 33 (delta 10), pack-reused 0 (from 0)
+Receiving objects: 100% (56/56), 23.44 KiB | 23.44 MiB/s, done.
+Resolving deltas: 100% (23/23), done.
+[cloud-user@mongodb0 ~]$ cd ~
+[cloud-user@mongodb0 ~]$ cd mongodb-selinux
+[cloud-user@mongodb0 mongodb-selinux]$ make
+(cd selinux; make -f /usr/share/selinux/devel/Makefile)
+make[1]: Entering directory '/home/cloud-user/mongodb-selinux/selinux'
+Compiling targeted mongodb module
+Creating targeted mongodb.pp policy package
+rm tmp/mongodb.mod.fc tmp/mongodb.mod
+make[1]: Leaving directory '/home/cloud-user/mongodb-selinux/selinux'
+mkdir -p build/targeted
+mv selinux/mongodb.pp build/targeted/
+[cloud-user@mongodb0 mongodb-selinux]$ cd ~/mongodb-selinux
+[cloud-user@mongodb0 mongodb-selinux]$ sudo make install
+cp build/targeted/mongodb.pp /usr/share/selinux/targeted/mongodb.pp
+/usr/sbin/semodule --priority 200 --store targeted --install /usr/share/selinux/targeted/mongodb.pp
+libsemanage.semanage_direct_install_info: Overriding mongodb module at lower priority 100 with module at priority 200.
+/sbin/fixfiles -R mongodb-enterprise-server restore || true
+mongodb-enterprise-server not found
+
+/sbin/fixfiles -R mongodb-org-server restore || true
+
+/sbin/restorecon -R /var/lib/mongo || true
+/sbin/restorecon -R /run/mongodb || true
+[cloud-user@mongodb0 mongodb-selinux]$ mongod --version
+db version v9.0.9
+Build Info: {
+    "version": "9.0.9",
+    "gitVersion": "3c0ef9430ed5f00da8d56f89630cacfa5a37ae0d",
+    "openSSLVersion": "OpenSSL 3.5.8 25 Aug 2026",
+    "modules": [],
+    "allocator": "tcmalloc-google",
+    "javascriptEngine": "mozjs-wasm",
+    "environment": {
+        "distmod": "rhel93",
+        "distarch": "x86_64",
+        "target_arch": "x86_64"
+    }
+}
+[cloud-user@mongodb0 mongodb-selinux]$ sudo systemctl start mongod
+[cloud-user@mongodb0 mongodb-selinux]$ systemctl status mongod
+● mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: active (running) since Tue 2026-12-08 09:03:00 UTC; 7s ago
+       Docs: https://docs.mongodb.org/manual
+   Main PID: 1947 (mongod)
+     Memory: 165.0M
+        CPU: 655ms
+     CGroup: /system.slice/mongod.service
+             └─1947 /usr/bin/mongod -f /etc/mongod.conf
+
+Dec 08 09:03:00 mongodb0.example.net systemd[1]: Started MongoDB Database Se…er.
+Dec 08 09:03:00 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…1}}
+Dec 08 09:03:00 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…e"}
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 mongodb-selinux]$ mongosh
+Current Mongosh Log ID:	6b17c7d270259f6986619a80
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:03:00.072+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:03:00.072+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:03:00.072+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> db.runCommand( { serverStatus: 1, none: 1, mem: 1 } )
+{
+  host: 'mongodb0.example.net',
+  version: '9.0.9',
+  process: 'mongod',
+  pid: Long('1947'),
+  uptime: 21,
+  uptimeMillis: Long('21000'),
+  uptimeEstimate: Long('21'),
+  localTime: ISODate('2026-12-08T09:03:21.000Z'),
+  ok: 1
+}

@@ -25,6 +25,11 @@ export interface Obj {
   keys: string[];
   props: Record<string, Value>;
   server?: boolean;
+  /**
+   * Only part of what the server sent (serverStatus without none: 1): fields can be read from
+   * it, but printed whole it gets the lab's dim line instead, naming what's left out.
+   */
+  abridged?: string;
 }
 
 export interface Arr {

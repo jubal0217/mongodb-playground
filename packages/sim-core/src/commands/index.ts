@@ -6,7 +6,7 @@ import { dnf } from './dnf';
 import { firewallCmd } from './firewall-cmd';
 import { rpm } from './rpm';
 import { cat, clear, tee } from './files';
-import { cp, ls, mkdir, mv, rm, touch } from './fileops';
+import { cp, ls, mkdir, mv, rm, rmdir, touch } from './fileops';
 import { grep, head, sed, sort, tail, wc } from './text';
 import { getent, ip, ping, ss } from './netinfo';
 import { pgrep, ps, top } from './procs';
@@ -30,6 +30,7 @@ import { su, sudo } from './sudo';
 import { git } from './git';
 import { journalctl } from './journalctl';
 import { make } from './make';
+import { mongod } from './mongod';
 import { mongosh } from './mongosh';
 import { getenforce, semodule, sestatus, setenforce } from './selinux';
 import { systemctl } from './systemctl';
@@ -53,10 +54,12 @@ const PROGRAMS = new Map<string, Cmd>([
   ['ls', ls],
   ['make', make],
   ['mkdir', mkdir],
+  ['mongod', mongod],
   ['mongosh', mongosh],
   ['mv', mv],
   ['printf', printf],
   ['rm', rm],
+  ['rmdir', rmdir],
   ['rpm', rpm],
   ['sed', sed],
   ['semodule', semodule],
@@ -103,6 +106,7 @@ const FROM_PACKAGE: Record<string, string> = {
   'firewall-cmd': '/usr/bin/firewall-cmd',
   git: '/usr/bin/git',
   make: '/usr/bin/make',
+  mongod: '/usr/bin/mongod',
   mongosh: '/usr/bin/mongosh',
 };
 

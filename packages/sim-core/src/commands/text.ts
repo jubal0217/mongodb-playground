@@ -190,7 +190,11 @@ export const sort: Cmd = (c) => {
   let key: { from: number; to: number | null; n: boolean } | null = null;
   if (keyArg !== undefined) {
     const m = /^(\d+)(?:\.\d+)?([a-zA-Z]*)(?:,(\d+)(?:\.\d+)?([a-zA-Z]*))?$/.exec(keyArg);
-    if (!m || m[1] === '0') {
+    if (m?.[1] === '0' || /^0[.,]/.test(keyArg)) {
+      c.err(`sort: field number is zero: invalid field specification ${quote(keyArg)}\n`);
+      return 2;
+    }
+    if (!m) {
       c.err(`sort: invalid number at field start: invalid count at start of ${quote(keyArg)}\n`);
       return 2;
     }
@@ -323,7 +327,7 @@ export const grep: Cmd = (c) => {
 
   const recursive = o.has('r') || o.has('R');
   let files = args.length ? args : recursive ? ['.'] : ['-'];
-  if (recursive) files = files.flatMap((f) => walkFiles(c, f));
+  if (recursive) files = files.flatMap((f) => walkFiles(c, f, !args.length));
   const named = o.has('H') || (!o.has('h') && (files.length > 1 || recursive));
   let status = 1;
   let errors = false;
@@ -392,19 +396,19 @@ const prefix2 = (named: boolean, name: string, num: boolean, j: number) =>
   `${named ? name + '-' : ''}${num ? `${j + 1}-` : ''}`;
 
 /** grep -r: the files under a path, or a "\0message" entry for one it can't read. */
-function walkFiles(c: Call, arg: string): string[] {
+function walkFiles(c: Call, arg: string, implicit = false): string[] {
   const host = c.s.host;
   const path = resolvePath(host, arg);
   const st = stat(host, path, c.user, true);
   if (typeof st === 'string') return [`\0${arg}: ${st}`];
   if (!st.dir) return [arg];
   if (!allowed(host, st.node, c.user, 4)) return [`\0${arg}: Permission denied`];
-  const base = arg === '.' ? '' : arg.replace(/\/$/, '') + '/';
+  // Names keep the path as given: `grep -r x .` prints ./file. With no path, grep searches
+  // the working directory and prints names without ./ (implicit).
+  const base = implicit ? '' : arg.replace(/\/$/, '') + '/';
   return children(host, path)
     .sort(collate)
-    .flatMap((n) =>
-      walkFiles(c, `${base}${n}`).map((p) => (arg === '.' ? p.replace(/^\.\//, '') : p)),
-    );
+    .flatMap((n) => walkFiles(c, `${base}${n}`));
 }
 
 // ---------------------------------------------------------------------------------------------
