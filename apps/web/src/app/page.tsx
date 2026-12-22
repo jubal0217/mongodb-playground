@@ -11,7 +11,10 @@ export default function HomePage() {
           Practice installing MongoDB 9.0 and deploying a replica set. You follow the official docs
           step by step in a simulated terminal.
         </p>
-        <p className="note">The playground is being built.</p>
+        <p className="note">
+          The playground is being built. You can follow the work on{' '}
+          <a href={siteConfig.repository}>GitHub</a>.
+        </p>
       </section>
 
       <section aria-labelledby="h-how">
@@ -29,7 +32,7 @@ export default function HomePage() {
           </li>
           <li>
             <h3>Check where a command comes from</h3>
-            <ul className="keys" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            <ul className="keys" role="list">
               <li>
                 <ProvIcon kind="official" showLabel />
               </li>

@@ -20,9 +20,10 @@ describe('site config', () => {
 
   it('feeds the footer', () => {
     const html = renderToStaticMarkup(<Footer />);
-    expect(html).toContain('mongodb-playground is an independent, unofficial community project.');
+    const text = html.replace(/<[^>]+>/g, '');
+    expect(text).toContain('mongodb-playground is an independent, unofficial community project.');
     expect(html).toContain(`href="${siteConfig.licenseUrl}"`);
-    expect(html).toContain(footerRedHat);
+    expect(text).toContain(footerRedHat);
     expect(html).toContain(siteConfig.repository);
   });
 });

@@ -62,7 +62,7 @@ Copy this list into your pull request and tick each item.
 - [ ] Conflicting doc pages are shown in a Docs note that quotes both.
 - [ ] New terminal output has proof (a doc quote, the tool's own source or documentation, or Red Hat's published image data), or is marked illustrative.
 - [ ] Prose files are read through for AI-sounding wording, and Vale passes.
-- [ ] UI changes are checked on the preview URL: phone and desktop, keyboard only, light and dark.
+- [ ] UI changes are checked on the preview URL: laptop size, keyboard only, light and dark.
 - [ ] Nothing from the "What never goes in the repository" list is in the diff.
 - [ ] If AI helped, the PR says so.
 
@@ -120,7 +120,7 @@ Install Vale from [vale.sh](https://vale.sh/docs/install). If a project word is 
 UI changes get a pass with [Impeccable](https://github.com/pbakaus/impeccable), a design checker with a command line tool. Run it on the site source:
 
 ```sh
-npx impeccable detect apps/web/src
+DO_NOT_TRACK=1 npx impeccable@4.13.16 detect apps/web/src
 ```
 
-CI runs the same command on pull requests and reports findings without blocking the merge. Fix what you agree with. If a finding does not apply, say why in the PR. To waive a rule for one file, use the comment syntax in Impeccable's documentation and explain the reason.
+CI runs the same command, and any finding fails the check. The scan compares colours, fonts, font sizes and corner radii with `docs/design.md`, the design system. A new value goes into `docs/design.md` and `apps/web/src/styles/tokens.css` first, in the same pull request. If a finding does not apply, waive that rule for the one file with the comment syntax in Impeccable's documentation, and say why in the comment.

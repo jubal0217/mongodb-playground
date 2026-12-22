@@ -100,6 +100,10 @@ export default tseslint.config(
   {
     files: webFiles,
     settings: { next: { rootDir: 'apps/web' } },
-    rules: jsxA11y.flatConfigs.recommended.rules,
+    rules: {
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // Safari drops list semantics from a list styled with list-style: none, unless it has role="list".
+      'jsx-a11y/no-redundant-roles': ['error', { ul: ['list'], ol: ['list'] }],
+    },
   },
 );
