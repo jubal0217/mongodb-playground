@@ -1,7 +1,8 @@
 /**
- * systemd 252's text helpers (RHEL 9.8 ships 252-67.el9_8), ported from src/basic/time-util.c,
- * src/basic/format-util.c and src/basic/string-util.c of redhat-plumbers/systemd-rhel9 v252-67.6.
- * Times here are in milliseconds since 1970, UTC; the lab's servers run in UTC.
+ * systemd 252's text helpers (RHEL 9.8 ships 252-67.el9_8.6), ported from
+ * src/basic/time-util.c, src/basic/format-util.c and src/basic/string-util.c of
+ * redhat-plumbers/systemd-rhel9 v252-67.6. Timestamps here are in milliseconds since 1970, UTC;
+ * the lab's servers run in UTC.
  */
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

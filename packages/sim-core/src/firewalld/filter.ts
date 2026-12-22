@@ -11,7 +11,7 @@ import { parseRich } from './rich';
  * (firewalld 1.3.4): iptables-nft's own INPUT chain (direct rules) first, then policies with a
  * negative priority, then the zone the connection belongs to (its source, else its interface),
  * then policies with a positive priority, then the default reject. The outcomes were recorded
- * between two RHEL 9.8 machines:
+ * between containers running firewalld 1.3.4-20.el9_8 (fixtures/reference/firewalld-1.3.4):
  *
  * - `reject-host`: the default and REJECT targets, and `reject type="icmp-host-prohibited"`.
  *   The client gets "No route to host" (EHOSTUNREACH) after about a second.
@@ -48,7 +48,10 @@ const tcpPort = (ports: string[], port: number) =>
     return proto === 'tcp' && portInRange(String(port), range!);
   });
 
-/** Whether a rich rule's matches (family, source, element) take this connection. */
+/**
+ * Whether a rich rule's matches (family, source, element) take this connection. A rule with a
+ * destination never does.
+ */
 function richMatches(r: RichRule, src: string, port: number): boolean {
   if (r.family === 'ipv6') return false;
   if (r.source) {
@@ -76,7 +79,6 @@ function richVerdict(r: RichRule): Verdict | null {
 
 const rules = (o: Common) => o.rules.map((s) => parseRich(s));
 
-/** A zone's or policy's own allow rules: services and ports. */
 const allows = (o: Common, port: number) =>
   tcpPort(
     o.ports.map(([p, proto]) => `${p}/${proto}`),
@@ -157,7 +159,6 @@ function directVerdict(rt: FwRuntime, src: string, port: number): Verdict | null
   return null;
 }
 
-/** A new TCP connection from `src` to `port` on this server. */
 export function verdict(sv: Server, now: number, src: string, port: number): Verdict {
   const rt = runtime(sv, now);
   if (!rt) return 'accept';
@@ -186,7 +187,8 @@ export function verdict(sv: Server, now: number, src: string, port: number): Ver
  * A packet of a connection that is already open. firewalld accepts established traffic before
  * its zones and policies, so only panic mode and direct rules (iptables-nft's own chain) still
  * stop it, as recorded: taking a source out of the zone left an open mongosh session working,
- * a direct DROP rule broke it.
+ * a direct DROP rule broke it. The lab also drops it while the reload bug leaves firewalld
+ * broken.
  */
 export function established(sv: Server, now: number, src: string, port: number): Verdict {
   const rt = runtime(sv, now);
