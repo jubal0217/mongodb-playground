@@ -2,9 +2,8 @@ import type { DirNode, FileNode } from './playground';
 
 /**
  * SELinux file contexts, as `ls -Z` shows them. The rules are the targeted policy's
- * (selinux-policy 38.1.75, the RHEL 9.8 version) for the paths the lab has, most specific
- * first. A file someone creates takes its directory's type, and the creator's SELinux user
- * (unconfined_u for a login); `mv` keeps a file's context, `cp` gives the copy a new one.
+ * (selinux-policy 38.1.75, the RHEL 9.8 version) for most of the paths the lab has, most
+ * specific first.
  */
 const RULES: [RegExp, string][] = [
   [/^\/home\/[^/]+$/, 'unconfined_u:object_r:user_home_dir_t:s0'],

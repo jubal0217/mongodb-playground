@@ -12,14 +12,14 @@ import { now } from './time';
  * no swap. Sizes in use, memory use, load and process sizes are illustrative.
  */
 export const CPUS = 2;
-/** MemTotal: 4 GiB less what the kernel keeps. mongod's cache size is worked out from it. */
+/** MemTotal: 4 GiB less what the kernel keeps. mongod/process.ts has its own copy of the number. */
 export const MEM_TOTAL_MB = 3735;
 export const MEM_TOTAL_KB = MEM_TOTAL_MB * 1024;
 
 export const bootTime = (pg: Playground): number => pg.start - BOOT_LEAD;
 export const uptimeSeconds = (pg: Playground): number => now(pg) - bootTime(pg);
 
-/** A made-up but stable hex string for a server: its machine ID or boot ID. */
+/** A made-up hex string, always the same for one `seed`, such as a server's machine ID. */
 export function hexId(seed: string, n = 32): string {
   let h = 2166136261;
   let out = '';
@@ -36,7 +36,7 @@ export const PROC_VERSION =
   `Linux version ${KERNEL} (mockbuild@x86-64-01.build.eng.rdu2.redhat.com) ` +
   `(gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-11.el9), GNU ld version 2.35.2-69.el9) ${KERNEL_BUILD}\n`;
 
-/** Load averages: near idle, a little higher while mongod runs. Stable for each minute. */
+/** Load averages, stable for each minute. */
 export function loadAverage(pg: Playground, sv: Server): [number, number, number] {
   const minute = Math.floor(now(pg) / 60);
   const wobble = (k: number) =>
@@ -45,7 +45,6 @@ export function loadAverage(pg: Playground, sv: Server): [number, number, number
   return [base + wobble(0), base / 2 + wobble(1) / 2, wobble(2) / 4];
 }
 
-// ---------------------------------------------------------------------------------------------
 // Memory, in kB.
 
 export interface Memory {
@@ -70,7 +69,6 @@ export function memory(sv: Server): Memory {
   return { total, free, used, shared, buffers, cache, available: free + cache - 52_000 };
 }
 
-// ---------------------------------------------------------------------------------------------
 // Disk: sizes in 1 KiB blocks.
 
 export interface Mount {
@@ -204,9 +202,6 @@ export const DISK = {
   ],
 };
 
-// ---------------------------------------------------------------------------------------------
-// Processes.
-
 export interface Proc {
   pid: number;
   ppid: number;
@@ -226,7 +221,7 @@ export interface Proc {
 }
 
 /**
- * What runs on the image after boot (D14): kernel threads and services. PIDs follow the boot
+ * What runs on the image after boot: kernel threads and services. PIDs follow the boot
  * order of a RHEL 9 guest; sizes are illustrative.
  */
 const IMAGE_PROCS: [number, number, string, number, string, string, number, number, number][] = [
@@ -386,7 +381,10 @@ export function loginPids(sv: Server): {
   return { priv: bash - 13, systemd: bash - 10, user: bash - 1, bash };
 }
 
-/** Gives a new shell its PID, after the ones sshd and systemd --user took for the login. */
+/**
+ * Gives a new shell its PID unless it has one. An SSH login's comes after the PIDs sshd and
+ * systemd --user take; a shell started inside it (sudo -i, su) gets the PID after its sudo or su.
+ */
 export function assignShellPid(sv: Server, shell: ShellState, login: boolean): void {
   if (shell.pid !== undefined) return;
   const step = login ? 14 : 3;

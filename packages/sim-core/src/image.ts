@@ -1,7 +1,7 @@
 import { rfc2822 } from './time';
 
 /**
- * Facts about the lab's server image: Red Hat's RHEL 9.8 KVM Guest Image (D14, D15).
+ * Facts about the lab's server image: Red Hat's RHEL 9.8 KVM Guest Image.
  * Sources: the UBI 9.8 image for /etc/os-release (redhat-release-9.8-1.0.el9), the RHEL 9 qcow2
  * image definition in osbuild/images (data/distrodefs/rhel-9/imagetypes.yaml) for what is and
  * isn't installed, and cloud-init's RHEL defaults for the login user.
@@ -165,15 +165,15 @@ export const SELINUX_CONFIG =
 /**
  * Kernel settings the lab reads and the docs change. RHEL 9's kernel enables transparent huge
  * pages for everything (CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS), and the tuned profile a KVM guest
- * gets (virtual-guest, from throughput-performance) keeps it at always. The others are the
- * kernel's defaults.
+ * gets (virtual-guest, from throughput-performance) keeps it at always.
  */
 export const KERNEL_SETTINGS: Record<string, string> = {
   '/sys/kernel/mm/transparent_hugepage/enabled': '[always] madvise never\n',
   '/sys/kernel/mm/transparent_hugepage/defrag': 'always defer defer+madvise [madvise] never\n',
   '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': '511\n',
   '/proc/sys/vm/overcommit_memory': '0\n',
-  // virtual-guest sets these two; the rest are the kernel's defaults for a 4 GiB VM.
+  // virtual-guest sets these two. The rest are the kernel's defaults for a 4 GiB VM, except
+  // file-max, which systemd raises at boot, and pid_max (below).
   '/proc/sys/vm/swappiness': '30\n',
   '/proc/sys/vm/dirty_ratio': '30\n',
   '/proc/sys/vm/dirty_background_ratio': '10\n',
@@ -196,7 +196,7 @@ export const KERNEL_SETTINGS: Record<string, string> = {
 /** /etc/sysctl.conf from systemd-udev 252: comments only. */
 export const SYSCTL_CONF =
   '# sysctl settings are defined through files in\n# /usr/lib/sysctl.d/, /run/sysctl.d/, and /etc/sysctl.d/.\n#\n# Vendors settings live in /usr/lib/sysctl.d/.\n# To override a whole file, create a new file with the same in\n# /etc/sysctl.d/ and put new settings there. To override\n# only specific settings, add a file with a lexically later\n# name in /etc/sysctl.d/ and put new settings there.\n#\n# For more information, see sysctl.conf(5) and sysctl.d(5).\n';
-/** The usrmerge links at the top of the tree. */
+/** The usrmerge links at the top of the tree, and sysctl.d's link to /etc/sysctl.conf. */
 export const BASE_LINKS: Record<string, string> = {
   '/etc/sysctl.d/99-sysctl.conf': '../sysctl.conf',
   '/bin': 'usr/bin',
@@ -227,7 +227,6 @@ export const KERNEL = '5.14.0-687.5.1.el9_8.x86_64';
 /** `id` on SELinux in enforcing mode, for a user who logged in over SSH. */
 export const SELINUX_CONTEXT = 'unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023';
 
-/** Directories every server starts with, and their modes. */
 export const BASE_DIRS: [string, number][] = [
   ['/', 0o555],
   ['/afs', 0o555],
@@ -278,9 +277,9 @@ export const BASE_DIRS: [string, number][] = [
 ];
 
 /**
- * Not on the image. The real shell says "command not found", and a lab note names the RHEL 9 way.
- * Checked against the qcow2 package set and the @core group: net-tools, bind-utils, vim-enhanced,
- * nano, wget and lsof are in neither.
+ * Not on the image. The real shell says "command not found"; the lab adds a note that it isn't
+ * installed, with the tip here when there is one. Checked against the qcow2 package set and the
+ * @core group: net-tools, bind-utils, vim-enhanced, nano, wget and lsof are in neither.
  */
 export const NOT_INSTALLED: Record<string, string> = {
   netstat: 'RHEL 9 uses ss instead: ss -tlnp',
@@ -311,9 +310,8 @@ export const NOT_INSTALLED: Record<string, string> = {
 };
 
 /**
- * Commands that ship with the image. The ones the sim doesn't act out yet answer with one dim
- * line instead of a false "command not found". Each later piece of the engine moves its commands
- * from here into the command registry.
+ * Commands that ship with the image but that the sim doesn't act out. Each answers with one dim
+ * line instead of a false "command not found".
  */
 export const ON_IMAGE = new Set(
   (

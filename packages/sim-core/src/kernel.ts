@@ -38,7 +38,7 @@ export function writeSetting(path: string, content: string): string | 'Invalid a
     if (!/^\d+$/.test(value) || +value < range[0] || +value > range[1]) return 'Invalid argument';
     return `${+value}\n`;
   }
-  // Any other number under /proc/sys: the kernel parses integers and refuses anything else.
+  // The other files under /proc/sys the lab has hold integers; the kernel refuses anything else.
   if (path.startsWith('/proc/sys/')) {
     const nums = value.split(/\s+/);
     if (!nums.every((n) => /^-?\d+$/.test(n))) return 'Invalid argument';

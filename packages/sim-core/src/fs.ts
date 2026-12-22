@@ -4,10 +4,7 @@ import { writeSetting } from './kernel';
 import type { DirNode, FileNode, Host } from './playground';
 import { allowed, primaryGroup, R, W, X } from './users';
 
-/**
- * The lab clock, for file times: exec() points it at the playground's clock for each line typed,
- * so the files a command writes get the time the lab is at, not the machine's.
- */
+/** The lab clock, for file times. exec() points it at the playground's clock for each line. */
 let clock: () => number = () => 0;
 export function setFileClock(now: () => number): void {
   clock = now;
@@ -47,7 +44,10 @@ export type FsError =
   | 'Too many levels of symbolic links'
   | 'Invalid argument';
 
-/** Path lookup as the kernel does it: every directory on the way must exist and be searchable. */
+/**
+ * Path lookup: every directory on the way must exist and be searchable. Unlike the kernel, it
+ * doesn't follow a symbolic link on the way (`ls /bin/ls` says "Not a directory").
+ */
 function walk(host: Host, path: string, user: string): FsError | null {
   const parts = path.split('/').filter(Boolean);
   let dir = '';
@@ -62,7 +62,7 @@ function walk(host: Host, path: string, user: string): FsError | null {
   return null;
 }
 
-/** Whether `cd` into `path` works for `user`. */
+/** The error `cd` into `path` gives `user`, or null. */
 export function enterDir(host: Host, path: string, user: string): FsError | null {
   const e = walk(host, path, user);
   if (e) return e;
@@ -97,7 +97,6 @@ export function readFile(
   return allowed(host, f, user, R) ? { content: f.content } : { error: 'Permission denied' };
 }
 
-/** Removes `.`, `..` and repeated slashes from an absolute path. */
 function normalize(path: string): string {
   const parts: string[] = [];
   for (const p of path.split('/')) {
@@ -108,7 +107,7 @@ function normalize(path: string): string {
   return '/' + parts.join('/');
 }
 
-/** Writes or appends as `user`. Returns the error a real open(2) would give, or null. */
+/** Writes or appends as `user`. Returns the error open(2) or write(2) would give, or null. */
 export function writeFile(
   host: Host,
   path: string,

@@ -14,8 +14,9 @@ import { running, serverFor } from './replset/set';
 import { unitState } from './systemd/manager';
 
 /**
- * Read-only questions about a playground, for the scenarios' checks and hints. None of them
- * changes the playground they're given.
+ * Questions about a playground, for the scenarios' checks and hints. Two of them can write to it:
+ * reach() drops firewalld --timeout rules that have run out, and mongodFailed() adds mongod's
+ * unit state when there is none.
  */
 
 /** MongoDB's 9.0 repository for RHEL 9 as dnf would use it, or what's wrong with it. */
@@ -55,7 +56,7 @@ export function mongodbRepo(sv: Server): RepoCheck {
   return { ok: true, file: where ?? '' };
 }
 
-/** Installed from a repository, or one of the image's own packages (rpm -q finds both). */
+/** Installed from a repository, or one of the image packages in ON_IMAGE_RPMS. */
 export const installed = (sv: Server, name: string): boolean =>
   Object.hasOwn(sv.rpm, name) || Object.hasOwn(ON_IMAGE_RPMS, name);
 
@@ -63,13 +64,12 @@ export const installed = (sv: Server, name: string): boolean =>
 export const selinuxPolicyInstalled = (sv: Server): boolean =>
   sv.selinux.modules.mongodb?.includes(200) ?? false;
 
-/** A new TCP connection from server `from` to server `to` on `port`, as the network decides. */
 export const reach = (pg: Playground, from: number, to: number, port: number): Outcome =>
   connect(pg, pg.servers[from]!, pg.servers[to]!, port);
 
 /**
- * The same connection once `to`'s firewall reloads its permanent configuration: what a reboot
- * would leave. A rule added without --permanent is gone then.
+ * The same connection once `to`'s firewall reloads its permanent configuration. A rule added
+ * without --permanent is gone then.
  */
 export function reachAfterReload(pg: Playground, from: number, to: number, port: number): Outcome {
   const sv = pg.servers[to]!;
@@ -100,7 +100,6 @@ export interface SetView {
   primary: string | null;
 }
 
-/** A replica set as the servers see it now: its members and which one is primary. */
 export function replicaSet(pg: Playground, name: string): SetView | null {
   const set = pg.replsets?.[name];
   if (!set) return null;
@@ -124,10 +123,13 @@ export function replicaSet(pg: Playground, name: string): SetView | null {
   return { name, members, primary };
 }
 
-/** Every shell on the server the learner has typed into: the login shell and those under it. */
+/** The shells open on the server now: the login shell and those started inside it. */
 const shells = (sv: Server): ShellState[] => [...sv.outer, sv.shell];
 
-/** Whether a command matching `re` was typed at a bash prompt on this server. */
+/**
+ * Whether a command matching `re` is in the history of a shell still open on this server. A
+ * shell that has exited (`sudo -i`, then `exit`) takes its history with it.
+ */
 export const ranInShell = (sv: Server, re: RegExp): boolean =>
   shells(sv).some((sh) => sh.history.some((line) => re.test(line)));
 
@@ -149,7 +151,6 @@ export function hostsEntry(sv: Server, name: string): string[] {
   });
 }
 
-/** The clone of MongoDB's policy repository, and its built package, wherever they are. */
 export const policyCloned = (sv: Server): boolean =>
   Object.keys(sv.fs.files).some((p) => p.endsWith('/mongodb-selinux/Makefile'));
 export const policyBuilt = (sv: Server): boolean =>
