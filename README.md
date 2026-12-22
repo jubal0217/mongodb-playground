@@ -4,7 +4,7 @@ An unofficial practice lab for MongoDB Community 9.0. You work through the insta
 
 <!-- vale off -->
 
-> mongodb-playground is an independent, unofficial community project. It is not produced, sponsored or endorsed by MongoDB, Inc., and is not affiliated with it. MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc. Commands, file contents and config values are copied or adapted from the MongoDB documentation, (c) MongoDB, Inc. 2008-2025, used under CC BY-NC-SA 3.0 US. Adapted blocks say what changed. Each step links to its source page.
+> mongodb-playground is an independent, unofficial community project. It is not produced, sponsored or endorsed by MongoDB, Inc., and is not affiliated with it. MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc. Commands, file contents and config values are copied or adapted from the MongoDB documentation, (c) 2026 MongoDB, Inc., used under CC BY-NC-SA 3.0 US. Adapted blocks say what changed. Each step links to its source page.
 >
 > Red Hat and Red Hat Enterprise Linux are trademarks of Red Hat, LLC in the United States and other countries. mongodb-playground has no affiliation with Red Hat; the names are used only to say which operating system the lab simulates.
 

@@ -1,13 +1,13 @@
 /* The values are set in docs/design.md (motion, shadows and layers in .impeccable/design.json).
    tokens.test.ts fails if this file and those disagree. */
 :root {
-  --bg: #eef2f0;
-  --surface: #f8faf9;
-  --panel: #dfe6e3;
-  --fg: #14201c;
-  --muted: #4b5c56;
-  --line: #c3cfca;
-  --line-strong: #749085;
+  --bg: #f1f0eb;
+  --surface: #faf9f7;
+  --panel: #e6e4dd;
+  --fg: #211c12;
+  --muted: #5d584b;
+  --line: #d0ccc3;
+  --line-strong: #8a8475;
   --accent: #2f5f8f;
   --accent-ink: #24527f;
   --accent-soft: #dce7f2;
@@ -27,17 +27,17 @@
   --next-bg-hover: #00593f;
   --next-fg: #ffffff;
   --next-ring: #009150;
-  --term-bg: #0f1714;
-  --term-fg: #d3ddd8;
-  --term-dim: #7f918a;
+  --term-bg: #15130f;
+  --term-fg: #dedbd3;
+  --term-dim: #928b7c;
   --term-cmd: #ffffff;
   --term-ok: #5fdc98;
   --term-err: #f28d83;
   --term-warn: #eab75e;
   --term-focus: #8fb3e0;
-  --term-line: #22302b;
-  --term-selection: #405262;
-  --term-black: #24302c;
+  --term-line: #2f2b23;
+  --term-selection: #43505e;
+  --term-black: #2c2821;
   --term-blue: #8fb3e0;
   --term-magenta: #e8a6c5;
   --term-cyan: #7fd3d0;
@@ -97,13 +97,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0c1311;
-    --surface: #121b18;
-    --panel: #19251f;
-    --fg: #dae4df;
-    --muted: #95a7a0;
-    --line: #283a33;
-    --line-strong: #4b6d60;
+    --bg: #13110c;
+    --surface: #1b1912;
+    --panel: #27241b;
+    --fg: #e5e2db;
+    --muted: #a7a39a;
+    --line: #3b362b;
+    --line-strong: #716b5e;
     --accent: #8fb3e0;
     --accent-ink: #9ec0ea;
     --accent-soft: #16263a;
@@ -120,21 +120,21 @@
     --session: #e4a23d;
     --led-off: #3b4943;
     --next-ring: #00ed64;
-    --term-bg: #070d0b;
-    --term-line: #2b3d36;
-    --term-selection: #3b4c5c;
+    --term-bg: #0b0a07;
+    --term-line: #37332a;
+    --term-selection: #3d4a59;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #0c1311;
-  --surface: #121b18;
-  --panel: #19251f;
-  --fg: #dae4df;
-  --muted: #95a7a0;
-  --line: #283a33;
-  --line-strong: #4b6d60;
+  --bg: #13110c;
+  --surface: #1b1912;
+  --panel: #27241b;
+  --fg: #e5e2db;
+  --muted: #a7a39a;
+  --line: #3b362b;
+  --line-strong: #716b5e;
   --accent: #8fb3e0;
   --accent-ink: #9ec0ea;
   --accent-soft: #16263a;
@@ -151,9 +151,9 @@
   --session: #e4a23d;
   --led-off: #3b4943;
   --next-ring: #00ed64;
-  --term-bg: #070d0b;
-  --term-line: #2b3d36;
-  --term-selection: #3b4c5c;
+  --term-bg: #0b0a07;
+  --term-line: #37332a;
+  --term-selection: #3d4a59;
   color-scheme: dark;
 }
 

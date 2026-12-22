@@ -6,7 +6,7 @@ export const siteConfig = {
 } as const;
 
 export const footerNotice = [
-  'mongodb-playground is an independent, unofficial community project. It is not produced, sponsored or endorsed by MongoDB, Inc., and is not affiliated with it. MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc. Commands, file contents and config values are copied or adapted from the MongoDB documentation, © MongoDB, Inc. 2008-2025, used under ',
+  'mongodb-playground is an independent, unofficial community project. It is not produced, sponsored or endorsed by MongoDB, Inc., and is not affiliated with it. MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc. Commands, file contents and config values are copied or adapted from the MongoDB documentation, © 2026 MongoDB, Inc., used under ',
   'CC BY-NC-SA 3.0 US',
   '. Adapted blocks say what changed. Each step links to its source page.',
 ] as const;

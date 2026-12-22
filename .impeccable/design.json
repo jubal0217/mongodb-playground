@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T06:14:10Z",
+  "generatedAt": "2026-12-22T12:59:48Z",
   "title": "Design System: mongodb-playground",
   "extensions": {
     "colorMeta": {
@@ -62,42 +62,42 @@
       "bg": {
         "role": "neutral",
         "displayName": "Paper",
-        "canonical": "#eef2f0"
+        "canonical": "#f1f0eb"
       },
       "surface": {
         "role": "neutral",
         "displayName": "Sheet",
-        "canonical": "#f8faf9"
+        "canonical": "#faf9f7"
       },
       "panel": {
         "role": "neutral",
         "displayName": "Shelf",
-        "canonical": "#dfe6e3"
+        "canonical": "#e6e4dd"
       },
       "fg": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#14201c"
+        "canonical": "#211c12"
       },
       "muted": {
         "role": "neutral",
         "displayName": "Pencil",
-        "canonical": "#4b5c56"
+        "canonical": "#5d584b"
       },
       "line": {
         "role": "neutral",
         "displayName": "Rule",
-        "canonical": "#c3cfca"
+        "canonical": "#d0ccc3"
       },
       "line-strong": {
         "role": "neutral",
         "displayName": "Rule Strong",
-        "canonical": "#749085"
+        "canonical": "#8a8475"
       },
       "term-bg": {
         "role": "surface",
         "displayName": "Terminal",
-        "canonical": "#0f1714"
+        "canonical": "#15130f"
       }
     },
     "motion": [
@@ -227,7 +227,7 @@
     "northStar": "The Annotated Runbook",
     "overview": "The site is a runbook you can practise on. Each step is a short instruction, the exact command, and a mark in the margin that says where the command comes from. The terminal sits next to the steps, and the page stays out of its way: calm neutrals, one blue for everything you can act on, and MongoDB's green kept for what comes from MongoDB, plus the one button that moves you on.\n\nIt works like a tool, with the density of a well-made manual: compact type in a condensed display face for labels and headings, a highly legible text face for reading, and borders instead of shadows to separate parts. Colour marks state and source, and nothing else.\n\nIt must not look like MongoDB's own site. No Slate Blue, no Spring Green fields, no LeafyGreen components, no Euclid or MongoDB Value Serif, and no leaf. It also avoids the hacker-terminal look (green text on black everywhere, scanlines, glow) and the usual generated-site habits: gradients, glass, purple, cards inside cards.",
     "keyCharacteristics": [
-      "Neutral, slightly green-grey paper, with a darker twin for dark mode.",
+      "Warm paper neutrals, with a warm near-black twin for dark mode.",
       "One interaction blue for links, focus, tabs and progress.",
       "MongoDB green only on the docs icon, the running light, the PRIMARY label and the Next step button.",
       "Borders and tonal steps instead of shadows.",

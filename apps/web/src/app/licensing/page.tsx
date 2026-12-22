@@ -26,8 +26,8 @@ export default function LicensingPage() {
       <h2>Attribution</h2>
       <p>
         Commands, file contents and config values are copied or adapted from the MongoDB
-        documentation, © MongoDB, Inc. 2008-2025. Adapted blocks say what changed, and each step
-        links to its source page.
+        documentation, © 2026 MongoDB, Inc. Adapted blocks say what changed, and each step links to
+        its source page.
       </p>
       <p>
         MongoDB, Mongo, and the leaf logo are registered trademarks of MongoDB, Inc. This project is

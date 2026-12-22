@@ -2,13 +2,13 @@
 name: mongodb-playground
 description: An unofficial practice lab for MongoDB® Community 9.0
 colors:
-  bg: '#eef2f0'
-  surface: '#f8faf9'
-  panel: '#dfe6e3'
-  fg: '#14201c'
-  muted: '#4b5c56'
-  line: '#c3cfca'
-  line-strong: '#749085'
+  bg: '#f1f0eb'
+  surface: '#faf9f7'
+  panel: '#e6e4dd'
+  fg: '#211c12'
+  muted: '#5d584b'
+  line: '#d0ccc3'
+  line-strong: '#8a8475'
   accent: '#2f5f8f'
   accent-ink: '#24527f'
   accent-soft: '#dce7f2'
@@ -28,17 +28,17 @@ colors:
   next-bg-hover: '#00593f'
   next-fg: '#ffffff'
   next-ring: '#009150'
-  term-bg: '#0f1714'
-  term-fg: '#d3ddd8'
-  term-dim: '#7f918a'
+  term-bg: '#15130f'
+  term-fg: '#dedbd3'
+  term-dim: '#928b7c'
   term-cmd: '#ffffff'
   term-ok: '#5fdc98'
   term-err: '#f28d83'
   term-warn: '#eab75e'
   term-focus: '#8fb3e0'
-  term-line: '#22302b'
-  term-selection: '#405262'
-  term-black: '#24302c'
+  term-line: '#2f2b23'
+  term-selection: '#43505e'
+  term-black: '#2c2821'
   term-blue: '#8fb3e0'
   term-magenta: '#e8a6c5'
   term-cyan: '#7fd3d0'
@@ -46,13 +46,13 @@ colors:
   term-bright-magenta: '#f0bdd5'
   term-bright-cyan: '#9fe3e0'
   term-bright-white: '#ffffff'
-  bg-dark: '#0c1311'
-  surface-dark: '#121b18'
-  panel-dark: '#19251f'
-  fg-dark: '#dae4df'
-  muted-dark: '#95a7a0'
-  line-dark: '#283a33'
-  line-strong-dark: '#4b6d60'
+  bg-dark: '#13110c'
+  surface-dark: '#1b1912'
+  panel-dark: '#27241b'
+  fg-dark: '#e5e2db'
+  muted-dark: '#a7a39a'
+  line-dark: '#3b362b'
+  line-strong-dark: '#716b5e'
   accent-dark: '#8fb3e0'
   accent-ink-dark: '#9ec0ea'
   accent-soft-dark: '#16263a'
@@ -69,9 +69,9 @@ colors:
   session-dark: '#e4a23d'
   led-off-dark: '#3b4943'
   next-ring-dark: '#00ed64'
-  term-bg-dark: '#070d0b'
-  term-line-dark: '#2b3d36'
-  term-selection-dark: '#3b4c5c'
+  term-bg-dark: '#0b0a07'
+  term-line-dark: '#37332a'
+  term-selection-dark: '#3d4a59'
 typography:
   display:
     fontFamily: "'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif"
@@ -203,7 +203,7 @@ It must not look like MongoDB's own site. No Slate Blue, no Spring Green fields,
 
 **Key Characteristics:**
 
-- Neutral, slightly green-grey paper, with a darker twin for dark mode.
+- Warm paper neutrals, with a warm near-black twin for dark mode.
 - One interaction blue for links, focus, tabs and progress.
 - MongoDB green only on the docs icon, the running light, the PRIMARY label and the Next step button.
 - Borders and tonal steps instead of shadows.
@@ -211,7 +211,7 @@ It must not look like MongoDB's own site. No Slate Blue, no Spring Green fields,
 
 ## Colors
 
-The palette is mostly neutral, with one blue for interaction, MongoDB green for provenance, and a small set of state colours. Every colour has a light value, and the dark theme's value carries the same name with `-dark` added (`bg` and `bg-dark`); a colour with no `-dark` twin stays the same in both themes.
+The palette is mostly warm neutral, with one blue for interaction, MongoDB green for provenance, and a small set of state colours. Every colour has a light value, and the dark theme's value carries the same name with `-dark` added (`bg` and `bg-dark`); a colour with no `-dark` twin stays the same in both themes.
 
 ### Primary
 
@@ -232,15 +232,15 @@ The palette is mostly neutral, with one blue for interaction, MongoDB green for 
 
 ### Neutral
 
-- **Paper** (`bg` #eef2f0, dark #0c1311): the page.
-- **Sheet** (`surface` #f8faf9, dark #121b18): the header, footer and anything that sits on the page.
-- **Shelf** (`panel` #dfe6e3, dark #19251f): hover fills and the current nav item.
-- **Ink** (`fg` #14201c, dark #dae4df) and **Pencil** (`muted` #4b5c56, dark #95a7a0): text and secondary text.
-- **Rule** (`line` #c3cfca, dark #283a33): dividers that only separate. **Rule Strong** (`line-strong` #749085, dark #4b6d60): the outline of a control, which must reach 3:1.
+- **Paper** (`bg` #f1f0eb, dark #13110c): the page.
+- **Sheet** (`surface` #faf9f7, dark #1b1912): the header, footer and anything that sits on the page.
+- **Shelf** (`panel` #e6e4dd, dark #27241b): hover fills and the current nav item.
+- **Ink** (`fg` #211c12, dark #e5e2db) and **Pencil** (`muted` #5d584b, dark #a7a39a): text and secondary text.
+- **Rule** (`line` #d0ccc3, dark #3b362b): dividers that only separate. **Rule Strong** (`line-strong` #8a8475, dark #716b5e): the outline of a control, which must reach 3:1.
 
 ### Terminal
 
-The terminal is dark in both themes. `term-bg` (#0f1714, dark #070d0b) carries `term-fg` text, `term-dim` for the lab's own notes, `term-cmd` for what you typed, and `term-ok`, `term-err` and `term-warn` for the rare coloured output. The ANSI colours xterm.js needs are `term-black` (a background colour only, 1.3:1 as text), `term-blue`, `term-magenta`, `term-cyan` and their bright forms; red, green, yellow and white reuse `term-err`, `term-ok`, `term-warn` and `term-fg`. `term-selection` is opaque, so selected text keeps its contrast.
+The terminal is dark in both themes. `term-bg` (#15130f, dark #0b0a07) carries `term-fg` text, `term-dim` for the lab's own notes, `term-cmd` for what you typed, and `term-ok`, `term-err` and `term-warn` for the rare coloured output. The ANSI colours xterm.js needs are `term-black` (a background colour only, 1.3:1 as text), `term-blue`, `term-magenta`, `term-cyan` and their bright forms; red, green, yellow and white reuse `term-err`, `term-ok`, `term-warn` and `term-fg`. `term-selection` is opaque, so selected text keeps its contrast.
 
 ### Named Rules
 
