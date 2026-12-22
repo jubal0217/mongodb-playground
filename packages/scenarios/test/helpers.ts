@@ -46,7 +46,7 @@ const SERVER = /^#server: (\d+)$/;
  * Replays a scenario transcript, like sim-core's: lines starting with the prompt are typed, the
  * rest is the expected screen. Three kinds of lines between them: `#server: N` switches the
  * terminal to server N, `#note: TEXT` checks the last command left a note with TEXT, and
- * `#hint: TEXT` checks the next hint says TEXT.
+ * `#hint: TEXT` checks the next hint (for the steps that aren't optional) says TEXT.
  */
 export function replay(text: string, sc: Scenario): { actual: string[]; expected: string[] } {
   const all = text.replace(/\n$/, '').split('\n');
@@ -71,7 +71,7 @@ export function replay(text: string, sc: Scenario): { actual: string[]; expected
         actual.push(notes.some((n) => n.text.includes(want)) ? line : `${NOTE}(missing) ${want}`);
       } else if (line.startsWith(HINT)) {
         const want = line.slice(HINT.length);
-        const got = nextHint(sc, pg, DOCMAP, { optional: true });
+        const got = nextHint(sc, pg, DOCMAP);
         actual.push(
           got?.text.includes(want) ? line : `${HINT}(got) ${got?.text ?? 'none: finished'}`,
         );

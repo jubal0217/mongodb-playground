@@ -77,6 +77,8 @@ function place(
   type: string[],
   where: Where,
 ): NextHint {
+  // A hint for another server than the one the terminal is on says which.
+  if ((pg.at ?? 0) !== k) text = `On ${pg.servers[k]!.name}: ${text}`;
   const inMongosh = !!pg.servers[k]?.mongosh;
   const opensMongosh = /^mongosh\b/.test(type[0] ?? '');
   if (where === 'bash' && inMongosh) {

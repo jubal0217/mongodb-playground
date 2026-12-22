@@ -128,6 +128,53 @@ export const mkdir: Cmd = (c) => {
   return status;
 };
 
+export const rmdir: Cmd = (c) => {
+  const o = opts(c, 'rmdir', 'pv', {
+    parents: ['p', 0],
+    verbose: ['v', 0],
+    'ignore-fail-on-non-empty': ['I', 0],
+  });
+  if (typeof o === 'number') return o;
+  if (!o.args.length) {
+    c.err("rmdir: missing operand\nTry 'rmdir --help' for more information.\n");
+    return 1;
+  }
+  const host = c.s.host;
+  let status = 0;
+  for (const arg of o.args) {
+    // With -p, the parents named in the argument go too, innermost first.
+    const steps = [arg];
+    if (o.has('p'))
+      for (let a = arg.replace(/\/+$/, ''); a.includes('/');)
+        steps.push((a = a.slice(0, a.lastIndexOf('/'))));
+    for (const step of steps.filter(Boolean)) {
+      const path = resolvePath(host, step);
+      const st = stat(host, path, c.user);
+      let why: string | null = null;
+      if (typeof st === 'string') why = st;
+      else if (!st.dir) why = 'Not a directory';
+      else if (children(host, path).length) why = o.has('I') ? '' : 'Directory not empty';
+      else if (
+        !canChange(host, parentOf(path), c.user) ||
+        stickyBlocks(host, parentOf(path), st.node.owner, c.user)
+      ) {
+        why = 'Permission denied';
+      }
+      if (why !== null) {
+        if (why) {
+          c.err(`rmdir: failed to remove ${shq(step)}: ${why}\n`);
+          status = 1;
+        }
+        break;
+      }
+      if (o.has('v')) c.out(`rmdir: removing directory, ${shq(step)}\n`);
+      delete host.fs.dirs[path];
+      touchDir(host, parentOf(path));
+    }
+  }
+  return status;
+};
+
 function ancestors(path: string): string[] {
   const parts = path.split('/').filter(Boolean);
   return parts.map((_, k) => '/' + parts.slice(0, k + 1).join('/'));
@@ -227,6 +274,7 @@ interface RmFlags {
   force: boolean;
   verbose: boolean;
   dir: boolean;
+  interactive?: boolean;
 }
 
 /**
@@ -270,18 +318,19 @@ function rmOperands(
       continue;
     }
     const file = st.node as FileNode;
+    // -i asks about every file; without -f, a terminal also gets asked about write-protected ones.
+    const prot = c.tty && !allowed(host, file, c.user, W);
     const ask =
       !(confirmed && k === 0) &&
       !f.force &&
-      c.tty &&
       !st.dir &&
       file.link === undefined &&
-      !allowed(host, file, c.user, W);
+      (f.interactive || prot);
     if (ask) {
       const empty = !file.size && file.content === '';
       c.ctl.ask = {
         ask: { kind: 'rm', operands: args.slice(k), ...f, status },
-        prompt: `rm: remove write-protected regular ${empty ? 'empty ' : ''}file ${shq(arg)}? `,
+        prompt: `rm: remove ${prot ? 'write-protected ' : ''}regular ${empty ? 'empty ' : ''}file ${shq(arg)}? `,
       };
       return status;
     }
@@ -292,7 +341,13 @@ function rmOperands(
 
 /** The answer to rm's question: y removes the file (if the directory allows), anything else skips it. */
 export function answerRm(c: Call, ask: Extract<Ask, { kind: 'rm' }>, input: string): number {
-  const f = { recursive: ask.recursive, force: false, verbose: ask.verbose, dir: ask.dir };
+  const f = {
+    recursive: ask.recursive,
+    force: false,
+    verbose: ask.verbose,
+    dir: ask.dir,
+    interactive: ask.interactive,
+  };
   if (/^[yY]/.test(input.trim())) return rmOperands(c, ask.operands, f, ask.status, true);
   return rmOperands(c, ask.operands.slice(1), f, ask.status, false);
 }
@@ -445,6 +500,13 @@ function copy(
       return false;
     }
     if (to.startsWith(src + '/')) {
+      // cp makes the new directory before it notices, so an empty one is left there.
+      const parent = parentOf(to);
+      if (typeof dst === 'string' && canChange(host, parent, c.user)) {
+        host.fs.dirs[to] = { ...(st.node as DirNode), owner: c.user, mtime: now() };
+        delete host.fs.dirs[to]!.context;
+        touchDir(host, parent);
+      }
       c.err(`cp: cannot copy a directory, ${shq(shown)}, into itself, ${shq(toShown)}\n`);
       return false;
     }

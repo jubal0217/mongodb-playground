@@ -6,7 +6,7 @@ import { dnf } from './dnf';
 import { firewallCmd } from './firewall-cmd';
 import { rpm } from './rpm';
 import { cat, clear, tee } from './files';
-import { cp, ls, mkdir, mv, rm, touch } from './fileops';
+import { cp, ls, mkdir, mv, rm, rmdir, touch } from './fileops';
 import { grep, head, sed, sort, tail, wc } from './text';
 import { getent, ip, ping, ss } from './netinfo';
 import { pgrep, ps, top } from './procs';
@@ -59,6 +59,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['mv', mv],
   ['printf', printf],
   ['rm', rm],
+  ['rmdir', rmdir],
   ['rpm', rpm],
   ['sed', sed],
   ['semodule', semodule],

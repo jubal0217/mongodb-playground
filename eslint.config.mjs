@@ -59,8 +59,9 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   // sim-core gives the same answer in a browser, a worker or a test: no DOM, no real clock, no real randomness.
+  // The scenarios run beside it in the browser and judge its playgrounds, so they follow the same rules.
   {
-    files: ['packages/sim-core/src/**/*.ts'],
+    files: ['packages/sim-core/src/**/*.ts', 'packages/scenarios/src/**/*.ts'],
     rules: {
       'no-restricted-globals': [
         'error',

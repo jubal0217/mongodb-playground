@@ -133,13 +133,17 @@ export type Ask =
       command: string | null;
     }
   | { kind: 'password'; user: string }
-  /** rm asking before it removes a file the user can't write; the first operand is the one asked about. */
+  /**
+   * rm asking before it removes a file (with -i, or one the user can't write); the first operand
+   * is the one asked about.
+   */
   | {
       kind: 'rm';
       operands: string[];
       recursive: boolean;
       verbose: boolean;
       dir: boolean;
+      interactive?: boolean;
       status: number;
     }
   /** polkit's text agent asking for root's password, for systemctl run without sudo. */

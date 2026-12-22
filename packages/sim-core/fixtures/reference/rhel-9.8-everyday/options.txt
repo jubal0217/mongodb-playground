@@ -1,0 +1,357 @@
+$ cp /etc/mongod.conf mongod.conf
+[0]
+$ head -c 20 mongod.conf
+# mongod.conf
+
+# for[0]
+$ head -c -600 mongod.conf
+# mongod.conf
+
+# for documentation of all options, see:
+# [0]
+$ tail -c 30 mongod.conf
+rise-Only Options
+
+#auditLog:
+[0]
+$ tail -c +640 mongod.conf
+ptions
+
+#auditLog:
+[0]
+$ head -q mongod.conf /etc/hosts | wc -l
+15
+[0]
+$ head -v -n 1 mongod.conf
+==> mongod.conf <==
+# mongod.conf
+[0]
+$ tail -n 1 mongod.conf /etc/hosts
+==> mongod.conf <==
+#auditLog:
+
+==> /etc/hosts <==
+10.0.0.12 mongodb2.example.net
+[0]
+$ wc -m mongod.conf
+658 mongod.conf
+[0]
+$ wc -L mongod.conf
+128 mongod.conf
+[0]
+$ wc -lw mongod.conf
+ 36  75 mongod.conf
+[0]
+$ printf 'b\na\nb\nc\n' | sort -u
+a
+b
+c
+[0]
+$ printf 'x 3\ny 1\nz 2\n' | sort -k2
+y 1
+z 2
+x 3
+[0]
+$ printf 'x 3\ny 1\nz 2\n' | sort -k2 -n -r
+x 3
+z 2
+y 1
+[0]
+$ printf 'a:3\nb:1\n' | sort -t: -k2
+b:1
+a:3
+[0]
+$ sort -k0 /etc/hosts
+sort: field number is zero: invalid field specification ‘0’
+[2]
+$ grep -c port mongod.conf /etc/hosts
+mongod.conf:1
+/etc/hosts:0
+[0]
+$ grep -L port mongod.conf /etc/hosts
+/etc/hosts
+[0]
+$ grep -h mongodb /etc/hosts mongod.conf
+10.0.0.10	mongodb0.example.net mongodb0
+10.0.0.10 mongodb0.example.net
+10.0.0.11 mongodb1.example.net
+10.0.0.12 mongodb2.example.net
+#   http://docs.mongodb.org/manual/reference/configuration-options/
+  path: /var/log/mongodb/mongod.log
+[0]
+$ grep -H port mongod.conf
+mongod.conf:  port: 27017
+[0]
+$ grep -x 'net:' mongod.conf
+net:
+[0]
+$ grep -F '127.0.0.1' mongod.conf
+  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+[0]
+$ grep -in 'NET:' mongod.conf
+21:net:
+[0]
+$ grep -vc '#' mongod.conf
+22
+[0]
+$ grep -o '[0-9]\+' /etc/hosts
+127
+0
+0
+1
+10
+0
+0
+10
+0
+0
+10
+0
+0
+10
+0
+10
+0
+0
+11
+1
+10
+0
+0
+12
+2
+[0]
+$ grep -e '^#' -e '^$' -c mongod.conf
+25
+[0]
+$ grep -s port nosuch
+[2]
+$ grep -C1 dbPath mongod.conf
+storage:
+  dbPath: /var/lib/mongo
+
+[0]
+$ grep -A1 -n '^net' mongod.conf
+21:net:
+22-  port: 27017
+[0]
+$ grep -r bindIp .
+./mongod.conf:  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+[0]
+$ grep --color=auto port mongod.conf
+  [01;31m[Kport[m[K: 27017
+[0]
+$ grep -E 'a{2,}' mongod.conf
+[1]
+$ grep 'o\{2\}' mongod.conf
+[1]
+$ grep '[[:digit:]]\{5\}' mongod.conf
+  port: 27017
+[0]
+$ grep -w 'port' mongod.conf
+  port: 27017
+[0]
+$ sed -n '2,4p' mongod.conf
+
+# for documentation of all options, see:
+#   http://docs.mongodb.org/manual/reference/configuration-options/
+[0]
+$ sed '$d' mongod.conf | tail -2
+## Enterprise-Only Options
+
+[0]
+$ sed -n '/^#/!p' mongod.conf | head -5
+
+
+systemLog:
+  destination: file
+  logAppend: true
+[0]
+$ sed '1,/^systemLog/d' mongod.conf | head -3
+  destination: file
+  logAppend: true
+  path: /var/log/mongodb/mongod.log
+[0]
+$ sed 's/#//g' mongod.conf | head -4
+ mongod.conf
+
+ for documentation of all options, see:
+   http://docs.mongodb.org/manual/reference/configuration-options/
+[0]
+$ sed '/net:/c\network:' mongod.conf | grep -n network
+20:# network interfaces
+21:network:
+[0]
+$ sed 'Q' mongod.conf
+[0]
+$ sed '3q5' mongod.conf
+# mongod.conf
+
+# for documentation of all options, see:
+[5]
+$ sed -n '/^net/=' mongod.conf
+21
+[0]
+$ sed 's/MONGOD/x/I' mongod.conf | head -1
+# x.conf
+[0]
+$ sed -e 's/x/y/' -e 's/z' mongod.conf
+sed: -e expression #2, char 3: unterminated `s' command
+[1]
+$ sed 'y/ab/c/' mongod.conf
+sed: -e expression #1, char 7: strings for `y' command are different lengths
+[1]
+$ sed '/x/' mongod.conf
+sed: -e expression #1, char 3: missing command
+[1]
+$ sed -n '$=' mongod.conf
+36
+[0]
+$ sed 's/\(port\): \([0-9]*\)/\2 is \1/' mongod.conf | grep 27017
+  27017 is port
+[0]
+$ sed -E 's/^( +)(\w+):/\1[\2]/' mongod.conf | sed -n '8,10p'
+  [destination] file
+  [logAppend] true
+  [path] /var/log/mongodb/mongod.log
+[0]
+$ sed '2,3s/^/> /' mongod.conf | head -4
+# mongod.conf
+> 
+> # for documentation of all options, see:
+#   http://docs.mongodb.org/manual/reference/configuration-options/
+[0]
+$ sed 's/[aeiou]//2g' /etc/hosts | head -2
+127.0.0.1	loclhst
+10.0.0.10	mongdb0.xmpl.nt mngdb0
+[0]
+$ cat -n /etc/hosts
+     1	127.0.0.1	localhost
+     2	10.0.0.10	mongodb0.example.net mongodb0
+     3	10.0.0.10 mongodb0.example.net
+     4	10.0.0.11 mongodb1.example.net
+     5	10.0.0.12 mongodb2.example.net
+[0]
+$ cat nosuch mongod.conf | head -1
+cat: nosuch: No such file or directory
+# mongod.conf
+[0]
+$ touch -c nofile
+[0]
+$ ls nofile
+ls: cannot access 'nofile': No such file or directory
+[2]
+$ mkdir -v a b
+mkdir: created directory 'a'
+mkdir: created directory 'b'
+[0]
+$ mkdir -m 700 c
+[0]
+$ ls -ld c
+drwx------ 2 cloud-user cloud-user 4096 Dec 22 04:15 c
+[0]
+$ mkdir -p a/b/c
+[0]
+$ rm -rv a
+removed directory 'a/b/c'
+removed directory 'a/b'
+removed directory 'a'
+[0]
+$ mkdir d
+[0]
+$ touch d/f
+[0]
+$ rmdir d
+rmdir: failed to remove 'd': Directory not empty
+[1]
+$ rmdir nosuchdir
+rmdir: failed to remove 'nosuchdir': No such file or directory
+[1]
+$ rm d/f
+[0]
+$ rmdir d
+[0]
+$ rm -d c
+[0]
+$ rm -r nosuch1 nosuch2
+rm: cannot remove 'nosuch1': No such file or directory
+rm: cannot remove 'nosuch2': No such file or directory
+[1]
+$ cp -v mongod.conf m2.conf
+'mongod.conf' -> 'm2.conf'
+[0]
+$ cp mongod.conf mongod.conf
+cp: 'mongod.conf' and 'mongod.conf' are the same file
+[1]
+$ cp -r b b
+cp: cannot copy a directory, 'b', into itself, 'b/b'
+[1]
+$ cp m2.conf b
+[0]
+$ mv -v m2.conf m4.conf
+renamed 'm2.conf' -> 'm4.conf'
+[0]
+$ mv m4.conf b/
+[0]
+$ mv b b/sub
+mv: cannot move 'b' to a subdirectory of itself, 'b/sub'
+[1]
+$ mv nosuch1 nosuch2 b
+mv: cannot stat 'nosuch1': No such file or directory
+mv: cannot stat 'nosuch2': No such file or directory
+[1]
+$ mv b/m2.conf b/m2.conf
+mv: 'b/m2.conf' and 'b/m2.conf' are the same file
+[1]
+$ ls -a b
+.  ..  b  m2.conf  m4.conf
+[0]
+$ ls -r
+mongod.conf  b
+[0]
+$ ls -1A
+b
+.bash_history
+.bash_logout
+.bash_profile
+.bashrc
+.config
+.lesshst
+mongod.conf
+.ssh
+.sudo_as_admin_successful
+[0]
+$ ls --color=auto
+[0m[01;34mb[0m  mongod.conf
+[0]
+$ ls -lh /etc/hosts
+-rw-r--r-- 1 root root 153 Dec 22 03:53 /etc/hosts
+[0]
+$ ls -l b
+total 12
+drwxrwxr-x 2 cloud-user cloud-user 4096 Dec 22 04:15 b
+-rw-r--r-- 1 cloud-user cloud-user  658 Dec 22 04:15 m2.conf
+-rw-r--r-- 1 cloud-user cloud-user  658 Dec 22 04:15 m4.conf
+[0]
+$ ls -d b nosuch
+ls: cannot access 'nosuch': No such file or directory
+b
+[2]
+$ ls b nosuch
+ls: cannot access 'nosuch': No such file or directory
+b:
+b  m2.conf  m4.conf
+[2]
+$ echo one two > f1; echo three > f2
+[0]
+$ ls -lS f1 f2
+-rw-rw-r-- 1 cloud-user cloud-user 8 Dec 22 04:15 f1
+-rw-rw-r-- 1 cloud-user cloud-user 6 Dec 22 04:15 f2
+[0]
+$ cat f1 f2 > both
+[0]
+$ wc both
+ 2  3 14 both
+[0]
+$ rm -i f1 f2 both
+rm: remove regular file 'f1'? rm: remove regular file 'f2'? rm: remove regular file 'both'? [0]

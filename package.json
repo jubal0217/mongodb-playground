@@ -15,12 +15,14 @@
     "format:write": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "docs-check": "pnpm --filter @playground/docs-check check",
     "check-attribution": "node tools/attribution-check/check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "@types/node": "^22.20.0",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.5.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",

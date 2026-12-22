@@ -92,7 +92,7 @@ function initiated(pg: Playground): Verdict {
 
 const configError = (c: HintContext) =>
   c.why.startsWith('config-error:')
-    ? `mongod.conf has a mistake mongod would refuse at its next start (${c.why.slice(13)}). Look at the file with cat /etc/mongod.conf and fix that first.`
+    ? `mongod.conf has a mistake that stops mongod from starting (${c.why.slice(13)}). Look at the file with cat /etc/mongod.conf and fix that first.`
     : null;
 
 export const replicaSet = defineScenario({

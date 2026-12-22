@@ -30,7 +30,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm format
       - run: pnpm typecheck
-      - run: pnpm test
+      # The tests, with sim-core's line coverage, which must stay at 90% or more.
+      - run: pnpm test:coverage
       - run: pnpm build
 
   attribution:
