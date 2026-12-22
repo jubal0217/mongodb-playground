@@ -17,7 +17,7 @@ const POLICY_BUILD = ['git', 'make', 'checkpolicy', 'policycoreutils', 'selinux-
 
 const server = (pg: Playground, k: number): Server => pg.servers[k]!;
 
-/** Where the policy's clone is, if anywhere: the directory that holds mongodb-selinux. */
+/** Where the policy's clone is, if anywhere: the mongodb-selinux directory with its Makefile. */
 function clone(pg: Playground, k: number): string | null {
   const make = Object.keys(server(pg, k).fs.files).find((p) =>
     p.endsWith('/mongodb-selinux/Makefile'),

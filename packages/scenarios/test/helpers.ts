@@ -4,21 +4,19 @@ import type { Note, Playground } from '@playground/sim-core';
 import type { Docmap, NextHint, Scenario } from '../src';
 import { finished, nextHint } from '../src';
 
-/** The 9.0 doc map, as the scenarios get it. */
 export const DOCMAP: Docmap = new Map(loadDocmap('9.0').map((e) => [e.id, e]));
 
-/** Lab start times for the tests: Tuesday 8 December 2026, 09:00 UTC. */
+/** Tuesday 8 December 2026, 09:00 UTC. */
 export const START = Date.UTC(2026, 11, 8, 9, 0, 0) / 1000;
 
 export const begin = (sc: Scenario): Playground => sc.start(DOCMAP, { start: START });
 
-/** Types a line on a server, switching the terminal there first. */
 export function typeOn(pg: Playground, server: number, line: string): Playground {
   const there = pg.at === server ? pg : focusServer(pg, server);
   return exec(there, line).playground;
 }
 
-/** Follows only the hints until the scenario is finished. Returns the hints it took. */
+/** Follows only the hints until there are none left, or throws after `limit`. Returns the hints. */
 export function walk(
   sc: Scenario,
   opts: { optional?: boolean; limit?: number } = {},

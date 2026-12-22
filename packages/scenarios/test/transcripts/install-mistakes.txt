@@ -1,7 +1,7 @@
 #scenario: install
-# Mistakes before the install works, each with dnf's own message and the hint that follows:
-# yum install before the repository file, the RHEL 10 tab's baseurl on RHEL 9, the gpgkey
-# as server-9.0.asc, then mongosh before mongod runs and systemctl start without sudo.
+# Mistakes before the install works, each with the hint that follows: yum install before the
+# repository file and the RHEL 10 tab's baseurl on RHEL 9 (both with dnf's own message), the
+# gpgkey as server-9.0.asc, then mongosh before mongod runs and systemctl start without sudo.
 [cloud-user@mongodb0 ~]$ sudo yum install -y mongodb-org
 Updating Subscription Management repositories.
 Last metadata expiration check: 0:01:02 ago on Tue 08 Dec 2026 08:59:05 AM UTC.

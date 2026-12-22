@@ -6,20 +6,18 @@ export type Verdict = { ok: true } | { ok: false; why: string };
 export const ok: Verdict = { ok: true };
 export const no = (why: string): Verdict => ({ ok: false, why });
 
-/** Where a hint's commands are typed: at the bash prompt, or into mongosh. */
 export type Where = 'bash' | 'mongosh';
 
 /** The doc map as a scenario reads it: entries by id. */
 export type Docmap = ReadonlyMap<string, DocmapEntry>;
 
-/** What a step's hint gets to work with. */
 export interface HintContext {
   pg: Playground;
   /** The server the hint is for (an index into the playground's servers). */
   server: number;
   /** The reason the step's check gave. */
   why: string;
-  /** The commands a doc map entry shows, one per line typed. */
+  /** A doc map entry's commands, as commandsOf gives them: one per line typed. */
   cmd(id: string): string[];
 }
 
@@ -32,7 +30,7 @@ export interface Hint {
 
 export interface Step {
   id: string;
-  /** The step's name in the steps panel, in our words. */
+  /** The step's name, in our words. */
   title: string;
   /** Doc map ids. The first one is the step's link; the rest are what else it follows. */
   docs: readonly string[];
@@ -54,8 +52,8 @@ export interface Scenario {
   docmap: string;
   nodes: readonly ServerSpec[];
   /**
-   * The playground the scenario starts from, at `at.start` (seconds since 1970; the web app
-   * passes the real time). Commands it types to get there come from the doc map.
+   * The playground the scenario starts from, at `at.start` (seconds since 1970). Commands it
+   * types to get there come from the doc map.
    */
   start(docmap: Docmap, at?: { start: number; seed?: number }): Playground;
   steps: readonly Step[];
@@ -63,7 +61,10 @@ export interface Scenario {
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Checks a scenario's shape once, where it's defined: ids, links, checks and hints. */
+/**
+ * Checks a scenario's shape once, where it's defined, and throws listing every problem: ids,
+ * checks, hints, servers, and a doc map id on each step. It doesn't look the doc map ids up.
+ */
 export function defineScenario(s: Scenario): Scenario {
   const problems: string[] = [];
   if (!KEBAB.test(s.id)) problems.push(`scenario id "${s.id}" isn't kebab-case`);
@@ -88,7 +89,6 @@ export function defineScenario(s: Scenario): Scenario {
   return s;
 }
 
-/** The servers a step applies to, as indexes. */
 export const serversOf = (sc: Scenario, st: Step): number[] =>
   st.servers === 'all' ? sc.nodes.map((_, k) => k) : [...(st.servers ?? [0])];
 
