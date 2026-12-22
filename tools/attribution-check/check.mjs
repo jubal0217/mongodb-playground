@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 // Fails when a commit message, the PR title or the PR body carries AI attribution.
-// Env: BASE_SHA, HEAD_SHA, PR_TITLE, PR_BODY. With no env set, checks the last commit.
+// Env: BASE_SHA, HEAD_SHA, PR_TITLE, PR_BODY. Without both SHAs, checks the last commit.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const AI_TOOLS =
   'claude|anthropic|chatgpt|openai|gpt-?\\d*|copilot|gemini|codex|cursor|devin|llm|ai assistant|ai';
 
-// Keep every pattern here. Matching is case-insensitive.
 export const PATTERNS = [
   {
     name: 'Co-authored-by trailer naming an AI assistant',

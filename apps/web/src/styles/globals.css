@@ -151,7 +151,7 @@ kbd {
   white-space: nowrap;
 }
 
-/* Provenance icons: shape and border style tell the kinds apart, not colour alone. */
+/* Provenance icons: the glyph, border style and fill tell the kinds apart, not colour alone. */
 .prov {
   display: inline-flex;
   align-items: center;
@@ -204,7 +204,6 @@ a.prov {
   background: var(--warn-soft);
 }
 
-/* Header and footer */
 .rail {
   position: sticky;
   top: 0;
@@ -287,7 +286,6 @@ a.prov {
   max-width: var(--measure);
 }
 
-/* Pages */
 .prose {
   display: grid;
   gap: var(--space-lg);
