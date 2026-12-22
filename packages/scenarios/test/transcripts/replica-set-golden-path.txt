@@ -1,0 +1,386 @@
+#scenario: replica-set
+# The replica set tutorial on three servers that came with firewalld and MongoDB, following
+# the hints: hostnames, /etc/hosts, the internal zone, replSetName and bindIp, a restart, a
+# connection test from each member, then rs.initiate() on mongodb0, rs.conf() and rs.status().
+[cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb0.example.net
+#server: 1
+[cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb1.example.net
+#server: 2
+[cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb2.example.net
+#server: 0
+[cloud-user@mongodb0 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
+10.0.0.10 mongodb0.example.net
+10.0.0.11 mongodb1.example.net
+10.0.0.12 mongodb2.example.net
+#server: 1
+[cloud-user@mongodb1 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
+10.0.0.10 mongodb0.example.net
+10.0.0.11 mongodb1.example.net
+10.0.0.12 mongodb2.example.net
+#server: 2
+[cloud-user@mongodb2 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
+10.0.0.10 mongodb0.example.net
+10.0.0.11 mongodb1.example.net
+10.0.0.12 mongodb2.example.net
+#server: 0
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+success
+#server: 1
+[cloud-user@mongodb1 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb1 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+[cloud-user@mongodb1 ~]$ sudo firewall-cmd --reload
+success
+#server: 2
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+success
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+success
+[cloud-user@mongodb2 ~]$ sudo firewall-cmd --reload
+success
+#server: 0
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+#server: 1
+[cloud-user@mongodb1 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+#server: 2
+[cloud-user@mongodb2 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+#server: 0
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf
+#server: 1
+[cloud-user@mongodb1 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' /etc/mongod.conf
+#server: 2
+[cloud-user@mongodb2 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
+#server: 0
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+#server: 1
+[cloud-user@mongodb1 ~]$ sudo systemctl restart mongod
+#server: 2
+[cloud-user@mongodb2 ~]$ sudo systemctl restart mongod
+#server: 0
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID:	6b17c7c277e7d9a39f1931b7
+Connecting to:		mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:44.449+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:02:44.449+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:02:44.449+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --host mongodb2.example.net --port 27017
+Current Mongosh Log ID:	6b17c7d01b54ae1cc477297f
+Connecting to:		mongodb://mongodb2.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:51.449+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:02:51.449+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:02:51.449+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> exit
+#server: 1
+[cloud-user@mongodb1 ~]$ mongosh --host mongodb0.example.net --port 27017
+Current Mongosh Log ID:	6b17c7de4b591ea6a71a0c20
+Connecting to:		mongodb://mongodb0.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:37.449+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:02:37.449+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:02:37.449+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> exit
+[cloud-user@mongodb1 ~]$ mongosh --host mongodb2.example.net --port 27017
+Current Mongosh Log ID:	6b17c7ec01a19d76b26ef9ac
+Connecting to:		mongodb://mongodb2.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:51.449+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:02:51.449+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:02:51.449+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> exit
+#server: 2
+[cloud-user@mongodb2 ~]$ mongosh --host mongodb0.example.net --port 27017
+Current Mongosh Log ID:	6b17c7fa60fcc66d7e410233
+Connecting to:		mongodb://mongodb0.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:37.449+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:02:37.449+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:02:37.449+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> exit
+[cloud-user@mongodb2 ~]$ mongosh --host mongodb1.example.net --port 27017
+Current Mongosh Log ID:	6b17c808e76806f4b4b7a821
+Connecting to:		mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:44.449+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:02:44.449+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:02:44.449+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> exit
+#server: 0
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID:	6b17c816dbecf170e71ff5b8
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:37.449+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:02:37.449+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:02:37.449+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1796720669, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1796720669, i: 1 })
+}
+rs0 [direct: secondary] test> rs.conf()
+{
+  _id: 'rs0',
+  version: 1,
+  term: 0,
+  members: [
+    {
+      _id: 0,
+      host: 'mongodb0.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 1,
+      host: 'mongodb1.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    },
+    {
+      _id: 2,
+      host: 'mongodb2.example.net:27017',
+      arbiterOnly: false,
+      buildIndexes: true,
+      hidden: false,
+      priority: 1,
+      tags: {},
+      secondaryDelaySecs: Long('0'),
+      votes: 1
+    }
+  ],
+  protocolVersion: Long('1'),
+  writeConcernMajorityJournalDefault: true,
+  settings: {
+    chainingAllowed: true,
+    heartbeatIntervalMillis: 2000,
+    heartbeatTimeoutSecs: 10,
+    electionTimeoutMillis: 10000,
+    catchUpTimeoutMillis: -1,
+    catchUpTakeoverDelayMillis: 30000,
+    getLastErrorModes: {},
+    getLastErrorDefaults: { w: 1, wtimeout: 0 },
+    replicaSetId: ObjectId('6b17c81d67887ba1eb62f706')
+  }
+}
+rs0 [direct: secondary] test> rs.status()
+{
+  set: 'rs0',
+  date: ISODate('2026-12-08T09:04:43.000Z'),
+  myState: 1,
+  term: Long('1'),
+  syncSourceHost: '',
+  syncSourceId: -1,
+  heartbeatIntervalMillis: Long('2000'),
+  majorityVoteCount: 2,
+  writeMajorityCount: 2,
+  votingMembersCount: 3,
+  writableVotingMembersCount: 3,
+  optimes: {
+    lastCommittedOpTime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+    lastCommittedWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+    readConcernMajorityOpTime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+    appliedOpTime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+    durableOpTime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+    writtenOpTime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+    lastAppliedWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+    lastDurableWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+    lastWrittenWallTime: ISODate('2026-12-08T09:04:39.935Z')
+  },
+  lastStableRecoveryTimestamp: Timestamp({ t: 1796720669, i: 1 }),
+  electionCandidateMetrics: {
+    lastElectionReason: 'electionTimeout',
+    lastElectionDate: ISODate('2026-12-08T09:04:39.901Z'),
+    electionTerm: Long('1'),
+    lastCommittedOpTimeAtElection: { ts: Timestamp({ t: 1796720669, i: 1 }), t: Long('-1') },
+    lastSeenWrittenOpTimeAtElection: { ts: Timestamp({ t: 1796720669, i: 1 }), t: Long('-1') },
+    lastSeenOpTimeAtElection: { ts: Timestamp({ t: 1796720669, i: 1 }), t: Long('-1') },
+    numVotesNeeded: 2,
+    priorityAtElection: 1,
+    electionTimeoutMillis: Long('10000'),
+    numCatchUpOps: Long('0'),
+    newTermStartDate: ISODate('2026-12-08T09:04:39.915Z'),
+    wMajorityWriteAvailabilityDate: ISODate('2026-12-08T09:04:40.400Z')
+  },
+  members: [
+    {
+      _id: 0,
+      name: 'mongodb0.example.net:27017',
+      health: 1,
+      state: 1,
+      stateStr: 'PRIMARY',
+      uptime: 125,
+      optime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeDate: ISODate('2026-12-08T09:04:39.000Z'),
+      optimeWritten: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeWrittenDate: ISODate('2026-12-08T09:04:39.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastDurableWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastWrittenWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1796720669, i: 1 }),
+      syncSourceHost: '',
+      syncSourceId: -1,
+      infoMessage: 'Could not find member to sync from',
+      electionTime: Timestamp({ t: 1796720679, i: 1 }),
+      electionDate: ISODate('2026-12-08T09:04:39.000Z'),
+      configVersion: 1,
+      configTerm: 1,
+      self: true,
+      lastHeartbeatMessage: ''
+    },
+    {
+      _id: 1,
+      name: 'mongodb1.example.net:27017',
+      health: 1,
+      state: 2,
+      stateStr: 'SECONDARY',
+      uptime: 14,
+      optime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeDurable: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeWritten: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeDate: ISODate('2026-12-08T09:04:39.000Z'),
+      optimeDurableDate: ISODate('2026-12-08T09:04:39.000Z'),
+      optimeWrittenDate: ISODate('2026-12-08T09:04:39.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastDurableWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastWrittenWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1796720669, i: 1 }),
+      lastHeartbeat: ISODate('2026-12-08T09:04:42.037Z'),
+      lastHeartbeatRecv: ISODate('2026-12-08T09:04:41.037Z'),
+      pingMs: Long('0'),
+      lastHeartbeatMessage: '',
+      syncSourceHost: 'mongodb0.example.net:27017',
+      syncSourceId: 0,
+      infoMessage: '',
+      configVersion: 1,
+      configTerm: 1
+    },
+    {
+      _id: 2,
+      name: 'mongodb2.example.net:27017',
+      health: 1,
+      state: 2,
+      stateStr: 'SECONDARY',
+      uptime: 14,
+      optime: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeDurable: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeWritten: { ts: Timestamp({ t: 1796720679, i: 17 }), t: Long('1') },
+      optimeDate: ISODate('2026-12-08T09:04:39.000Z'),
+      optimeDurableDate: ISODate('2026-12-08T09:04:39.000Z'),
+      optimeWrittenDate: ISODate('2026-12-08T09:04:39.000Z'),
+      lastAppliedWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastDurableWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastWrittenWallTime: ISODate('2026-12-08T09:04:39.935Z'),
+      lastStableRecoveryTimestamp: Timestamp({ t: 1796720669, i: 1 }),
+      lastHeartbeat: ISODate('2026-12-08T09:04:42.074Z'),
+      lastHeartbeatRecv: ISODate('2026-12-08T09:04:41.074Z'),
+      pingMs: Long('0'),
+      lastHeartbeatMessage: '',
+      syncSourceHost: 'mongodb0.example.net:27017',
+      syncSourceId: 0,
+      infoMessage: '',
+      configVersion: 1,
+      configTerm: 1
+    }
+  ],
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1796720679, i: 17 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1796720679, i: 17 })
+}

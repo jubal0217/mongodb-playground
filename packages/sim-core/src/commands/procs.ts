@@ -106,8 +106,21 @@ export const ps: Cmd = (c) => {
     );
     return 1;
   }
-  const o = bsd ? null : opts(c, 'ps', 'efAaC:u:U:p:o:Fly', { sort: ['S', 1], forest: ['T', 0] });
+  const o = bsd
+    ? null
+    : opts(c, 'ps', 'efAaC:u:U:p:o:Fly', {
+        sort: ['S', 1],
+        forest: ['T', 0],
+        'no-headers': ['N0', 0],
+        'no-heading': ['N0', 0],
+        pid: ['p', 1],
+      });
   if (typeof o === 'number') return o;
+  // Bare numbers are PIDs, as with -p: `ps -o comm 1`.
+  const pidArgs = o
+    ? o.args.filter((a) => /^\d+(,\d+)*$/.test(a)).flatMap((a) => a.split(','))
+    : [];
+  const noHeaders = !!o?.has('N0');
   const { procs, self } = table(c);
   const t = now(c.s.playground);
   const out: string[] = [];
@@ -137,8 +150,8 @@ export const ps: Cmd = (c) => {
   else if (o!.val('u') !== undefined || o!.val('U') !== undefined) {
     const users = (o!.val('u') ?? o!.val('U'))!.split(',');
     pick = procs.filter((p) => users.includes(p.user));
-  } else if (o!.val('p') !== undefined) {
-    const pids = o!.val('p')!.split(',').map(Number);
+  } else if (o!.val('p') !== undefined || pidArgs.length) {
+    const pids = [...(o!.val('p')?.split(',') ?? []), ...pidArgs].map(Number);
     pick = procs.filter((p) => pids.includes(p.pid));
   } else if (!all) pick = procs.filter((p) => p.tty === self.tty && p.user === self.user);
   if (o!.val('o') !== undefined) {
@@ -184,12 +197,12 @@ export const ps: Cmd = (c) => {
           return cols[f]![2] ? v.padStart(w) : v.padEnd(w);
         })
         .join(' ');
-    c.out(cut(line(fields.map((f) => cols[f]![0]))) + '\n');
+    if (!noHeaders) c.out(cut(line(fields.map((f) => cols[f]![0]))) + '\n');
     for (const p of pick) c.out(cut(line(fields.map((f) => cols[f]![1](p)))) + '\n');
     return pick.length ? 0 : 1;
   }
   if (o!.has('f') || o!.has('F')) {
-    out.push('UID          PID    PPID  C STIME TTY          TIME CMD');
+    if (!noHeaders) out.push('UID          PID    PPID  C STIME TTY          TIME CMD');
     for (const p of pick) {
       const c100 = Math.floor((p.cpu / Math.max(1, t - p.start)) * 100);
       out.push(
@@ -200,7 +213,7 @@ export const ps: Cmd = (c) => {
       );
     }
   } else {
-    out.push('    PID TTY          TIME CMD');
+    if (!noHeaders) out.push('    PID TTY          TIME CMD');
     for (const p of pick)
       out.push(`${String(p.pid).padStart(7)} ${p.tty.padEnd(8)} ${cpuTime(p.cpu)} ${p.comm}`);
   }

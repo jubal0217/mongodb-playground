@@ -182,7 +182,7 @@
     ],
     "terminal": "80 columns, 24 rows, TERM=xterm-256color, LANG=C.UTF-8",
     "retrieved": "2026-12-10",
-    "notes": "Before the first session each container had an empty data directory, the shipped mongod.conf, firewalld's default zone, the three servers in /etc/hosts and no ~/.mongodb, and cloud-user had cloud-init's NOPASSWD sudo rule. The sessions ran in this order: connect-local, connect-remote, options, mistakes, not-initiated (on mongodb2, after setting replSetName), syntax-and-open-session, reconnect-reject, restart-race, reconnect-drop. mongod's startup warnings there include 'Soft rlimits for open file descriptors too low', caused by the containers' own limit, which the lab leaves out. restart-race is the end of reconnect-reject: the restart reached the open connection as InterruptedAtShutdown, which depends on timing, so the tests don't replay it. inspect-cases.txt has values given to print() in mongosh --nodb --quiet, and inspect-print.txt what mongosh printed for each. Times measured: a firewall reject or a drop between servers took 30 s (server selection), a refused connection failed at once, a local reconnect after mongod stopped took 2 s, and a direct DROP rule cut an open session after 44 s. The text of --help, help and rs.help() is in content/upstream/mongosh.json.",
+    "notes": "Before the first session each container had an empty data directory, the shipped mongod.conf, firewalld's default zone, the three servers in /etc/hosts and no ~/.mongodb, and cloud-user had cloud-init's NOPASSWD sudo rule. The sessions ran in this order: connect-local, connect-remote, options, mistakes, not-initiated (on mongodb2, after setting replSetName), syntax-and-open-session, reconnect-reject, restart-race, reconnect-drop. mongod's startup warnings there include 'Soft rlimits for open file descriptors too low', caused by the containers' own limit, which the lab leaves out. restart-race is the end of reconnect-reject: the restart reached the open connection as InterruptedAtShutdown, which depends on timing, so the tests don't replay it. inspect-cases.txt has values given to print() in mongosh --nodb --quiet, and inspect-print.txt what mongosh printed for each. Times measured: a firewall reject or a drop between servers took 30 s (server selection), a refused connection failed at once, a local reconnect after mongod stopped took 2 s, and a direct DROP rule cut an open session after 44 s. The text of --help, help and rs.help() is in content/upstream/mongosh.json. server-status (recorded 2026-12-22 on mongodb0 as a standalone, mongod started 8 seconds before) runs the install page's serverStatus check and mongod --version.",
     "files": [
       "connect-local.steps",
       "connect-local.txt",
@@ -202,6 +202,8 @@
       "reconnect-reject.txt",
       "restart-race.steps",
       "restart-race.txt",
+      "server-status.steps",
+      "server-status.txt",
       "syntax-and-open-session.steps",
       "syntax-and-open-session.txt"
     ]

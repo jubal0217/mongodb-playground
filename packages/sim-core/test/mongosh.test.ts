@@ -232,6 +232,16 @@ describe('mongosh 2.14.3: recorded sessions replayed', () => {
   }
 });
 
+describe("mongosh 2.14.3: the install page's serverStatus check", () => {
+  it('server-status: serverStatus with none: 1, then mongod --version', () => {
+    // The PID and the uptimes are this run's.
+    const numbers = (l: string) =>
+      l.replace(/(pid: Long\(')\d+/, '$1<n>').replace(/(uptime\w*: (Long\(')?)\d+/, '$1<n>');
+    const { got, want } = replaySession('server-status');
+    expect(got.map(numbers).join('\n')).toBe(want.map(numbers).join('\n'));
+  });
+});
+
 describe('mongosh: how long failures take', () => {
   /** Lab seconds a line takes beyond the fixed time per command. */
   const took = (lab: Lab, line: string) => {

@@ -10,7 +10,7 @@
     kind: extra
     source: hostnamectl(1)
   notes: [lab-convenience-prompt-matches-member-name]
-  last_verified: 2026-12-06
+  last_verified: 2026-12-22
 
 - id: rs-hostnames
   page: Deploy a Self-Managed Replica Set
@@ -19,7 +19,7 @@
   section: Deploy a Self-Managed Replica Set › Hostnames
   kind: official
   notes: [use-hostnames-not-ips-since-5-0]
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-connectivity
   page: Deploy a Self-Managed Replica Set
@@ -27,7 +27,7 @@
   anchor: connectivity
   section: Deploy a Self-Managed Replica Set › Connectivity
   kind: official
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-name-resolution
   page: hosts(5) manual page
@@ -35,9 +35,9 @@
   section: Deploy a Self-Managed Replica Set › Connectivity › Name resolution
   kind: extra
   method:
-    command: "printf '<ip> <hostname> <label>\\n' | sudo tee -a /etc/hosts"
+    command: "printf '10.0.0.10 mongodb0.example.net\\n10.0.0.11 mongodb1.example.net\\n10.0.0.12 mongodb2.example.net\\n' | sudo tee -a /etc/hosts"
     kind: extra
-    source: hosts(5)
+    source: hosts(5), with the lab's addresses
   notes: [step-official-lines-not-in-docs]
   last_verified: 2026-12-06
 
@@ -51,7 +51,31 @@
     kind: extra
     source: firewalld
   notes: [step-official-commands-not-in-docs, internal-zone-still-allows-ssh]
-  last_verified: 2026-12-06
+  last_verified: 2026-12-22
+
+- id: rs-firewall-port
+  page: firewalld documentation
+  url: https://firewalld.org/documentation/
+  section: Deploy a Self-Managed Replica Set › Connectivity › Firewall
+  kind: extra
+  method:
+    command: sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+    kind: extra
+    source: firewalld
+  notes: [step-official-commands-not-in-docs]
+  last_verified: 2026-12-22
+
+- id: rs-firewall-reload
+  page: firewalld documentation
+  url: https://firewalld.org/documentation/
+  section: Deploy a Self-Managed Replica Set › Connectivity › Firewall
+  kind: extra
+  method:
+    command: sudo firewall-cmd --reload
+    kind: extra
+    source: firewalld
+  notes: [permanent-rules-apply-after-reload]
+  last_verified: 2026-12-22
 
 - id: rs-set-replsetname
   page: Deploy a Self-Managed Replica Set
@@ -68,7 +92,7 @@
     command: "sudo sed -i 's/^#replication:/replication:\\n   replSetName: \"rs0\"/' /etc/mongod.conf"
     kind: extra
     source: lab-authored
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-set-bindip
   page: Deploy a Self-Managed Replica Set
@@ -81,7 +105,7 @@
     kind: extra
     source: lab-authored
   notes: [value-official-edit-not-in-docs]
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-restart-mongod
   page: Run the MongoDB Service with systemd
@@ -106,7 +130,7 @@
     kind: official
     source: hostnames swapped in for m1/m2/m3
   notes: [test-both-directions]
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-connect-mongosh
   page: Deploy a Self-Managed Replica Set
@@ -116,7 +140,7 @@
   kind: official
   exact: |
     mongosh
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-initiate
   page: Deploy a Self-Managed Replica Set
@@ -129,7 +153,7 @@
     kind: official
     source: the docs' rs.initiate() example joined onto one line
   notes: [use-hostnames-not-ips-since-5-0]
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-view-config
   page: Deploy a Self-Managed Replica Set
@@ -139,7 +163,7 @@
   kind: official
   exact: |
     rs.conf()
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-ensure-primary
   page: Deploy a Self-Managed Replica Set
@@ -149,7 +173,7 @@
   kind: official
   exact: |
     rs.status()
-  last_verified: 2026-10-07
+  last_verified: 2026-12-22
 
 - id: rs-no-access-control
   page: Lab only

@@ -1,0 +1,33 @@
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> db.runCommand( { serverStatus: 1, none: 1, mem: 1 } )
+{
+  host: 'mongodb0.example.net',
+  version: '9.0.9',
+  process: 'mongod',
+  pid: Long('320'),
+  uptime: 8,
+  uptimeMillis: Long('8669'),
+  uptimeEstimate: Long('8'),
+  localTime: ISODate('2026-12-22T03:54:07.924Z'),
+  ok: 1
+}
+test> db.runCommand( { serverStatus: 1 } ).ok
+1
+test> db.version()
+9.0.9
+test> exit
+[cloud-user@mongodb0 ~]$ mongod --version
+db version v9.0.9
+Build Info: {
+    "version": "9.0.9",
+    "gitVersion": "3c0ef9430ed5f00da8d56f89630cacfa5a37ae0d",
+    "openSSLVersion": "OpenSSL 3.5.8 25 Aug 2026",
+    "modules": [],
+    "allocator": "tcmalloc-google",
+    "javascriptEngine": "mozjs-wasm",
+    "environment": {
+        "distmod": "rhel93",
+        "distarch": "x86_64",
+        "target_arch": "x86_64"
+    }
+}

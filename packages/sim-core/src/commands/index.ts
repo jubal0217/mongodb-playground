@@ -30,6 +30,7 @@ import { su, sudo } from './sudo';
 import { git } from './git';
 import { journalctl } from './journalctl';
 import { make } from './make';
+import { mongod } from './mongod';
 import { mongosh } from './mongosh';
 import { getenforce, semodule, sestatus, setenforce } from './selinux';
 import { systemctl } from './systemctl';
@@ -53,6 +54,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['ls', ls],
   ['make', make],
   ['mkdir', mkdir],
+  ['mongod', mongod],
   ['mongosh', mongosh],
   ['mv', mv],
   ['printf', printf],
@@ -103,6 +105,7 @@ const FROM_PACKAGE: Record<string, string> = {
   'firewall-cmd': '/usr/bin/firewall-cmd',
   git: '/usr/bin/git',
   make: '/usr/bin/make',
+  mongod: '/usr/bin/mongod',
   mongosh: '/usr/bin/mongosh',
 };
 

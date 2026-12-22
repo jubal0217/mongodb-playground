@@ -1,10 +1,11 @@
 import upstream from '../../../../content/upstream/mongosh.json';
-import { readFile } from '../fs';
+import { fileNow, readFile } from '../fs';
 import type { Playground, Server } from '../playground';
 import type { LineKind, Session } from '../shell/run';
 import { now } from '../time';
 import {
   add,
+  clusterTime,
   conf,
   databases,
   freeze,
@@ -126,6 +127,23 @@ export function ensureDir(client: Server, sess: { home: string; user: string }):
   }
 }
 
+/**
+ * mongosh keeps what was typed in ~/.mongodb/mongosh/mongosh_repl_history, newest first, with
+ * no newline after the last entry (as recorded with mongosh 2.14.3). exit is saved too.
+ */
+function saveHistory(client: Server, sess: MongoshSession, entry: string): void {
+  ensureDir(client, sess);
+  const path = `${dir(sess)}/mongosh_repl_history`;
+  const old = client.fs.files[path];
+  client.fs.files[path] = {
+    content: old?.content ? `${entry}\n${old.content}` : entry,
+    owner: sess.user,
+    group: sess.user,
+    mode: 0o600,
+    mtime: fileNow(),
+  };
+}
+
 function readConfig(client: Server, sess: MongoshSession): Config {
   const f = readFile(client, `${dir(sess)}/config`, 'root');
   if ('error' in f) return {};
@@ -231,6 +249,7 @@ export function mongoshInput(s: Session, client: Server, input: string): number 
   const src = sess.pending ? [...sess.pending, input].join('\n') : input;
   if (!sess.pending) sess.history.push(input);
   sess.pending = null;
+  saveHistory(client, sess, src);
   if (!src.includes('\n')) {
     const direct = directCommand(ev, src.trim());
     if (direct !== undefined) return ev.exit ?? direct;
@@ -290,6 +309,10 @@ function runStatements(ev: Ev, stmts: Stmt[]): Value | null {
 /** The REPL prints each result; undefined prints as an empty line. */
 function printResult(ev: Ev, v: Value): void {
   if (v === SKIP) return;
+  if (typeof v === 'object' && v !== null && v.t === 'object' && v.abridged) {
+    ev.info(`(${v.abridged})`);
+    return;
+  }
   if (typeof v === 'object' && v !== null && v.t === 'function') {
     const name = v.self
       ? `${v.self.kind === 'mongo' ? 'db.getMongo()' : v.self.kind}.${v.name}`
@@ -1043,6 +1066,8 @@ function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
     case 'getCmdLineOpts':
       if (db !== 'admin') return notActedOut(ev, 'getCmdLineOpts outside the admin database');
       return cmdLineOpts(reach(ev));
+    case 'serverStatus':
+      return serverStatus(ev, cmd);
     case 'replSetGetStatus':
       return callRs(ev, 'status', []);
     case 'replSetGetConfig':
@@ -1052,6 +1077,40 @@ function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
     default:
       return notActedOut(ev, `the ${name} command`);
   }
+}
+
+/**
+ * serverStatus as the install page runs it, with `none: 1`: only the top-level fields (recorded
+ * with mongod 9.0.9; `mem: 1` adds nothing there). A member of a set adds the cluster time. The
+ * full document runs to hundreds of lines, so the lab leaves it out.
+ */
+function serverStatus(ev: Ev, cmd: Value): Value {
+  const server = reach(ev);
+  const none = isObj(cmd) && cmd.props.none !== undefined && truthy(cmd.props.none);
+  const run = server.mongod!;
+  const now = nowMs(ev);
+  const up = Math.max(0, now - run.started);
+  const set = server.repl?.config ? ev.pg.replsets?.[server.repl.config._id] : undefined;
+  const doc = obj(
+    [
+      ['host', server.hostname],
+      ['version', serverVersion(server)],
+      ['process', 'mongod'],
+      ['pid', { t: 'Long', v: String(run.pid) }],
+      ['uptime', Math.floor(up / 1000)],
+      ['uptimeMillis', { t: 'Long', v: String(up) }],
+      ['uptimeEstimate', { t: 'Long', v: String(Math.floor(up / 1000)) }],
+      ['localTime', { t: 'Date', ms: now }],
+      ['ok', 1],
+      ...(set ? clusterTime(ev.pg, set, now) : []),
+    ],
+    true,
+  );
+  if (!none) {
+    doc.abridged =
+      "serverStatus runs to hundreds of lines, which the lab doesn't show. With none: 1, as the install page runs it, you get its top-level fields";
+  }
+  return doc;
 }
 
 /** hello from a member of an initiated set, or from a standalone or a node waiting for rs.initiate(). */
@@ -1347,7 +1406,11 @@ export function evalScripts(
     const v = runStatements(ev, r.stmts);
     if (failed || v === null) return 1;
     if (ev.exit !== null) return ev.exit;
-    if (k === scripts.length - 1 && v !== SKIP && !isUndef(v)) out(formatResult(ev, v) + '\n');
+    if (k === scripts.length - 1 && v !== SKIP && !isUndef(v)) {
+      if (typeof v === 'object' && v !== null && v.t === 'object' && v.abridged) {
+        ev.info(`(${v.abridged})`);
+      } else out(formatResult(ev, v) + '\n');
+    }
   }
   return 0;
 }
