@@ -332,6 +332,8 @@ Content sits in one centred column up to 1240px wide with 16px gutters. Reading 
 
 The playground fills the window below the header. In a 1280×800 window, the open step card shows everything down to its Next step button without scrolling, and the lab panel is 440px to 480px wide.
 
+**The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
+
 Spacing comes from one scale (`--space-3xs` 2px to `--space-4xl` 48px): tight inside a group, generous between groups, more space above a heading than below it. Columns stack below the `compact` breakpoint (720px). From `split` (960px) the playground's lab panel sits beside the terminal.
 
 Layers, from the bottom: the page, the sticky header (`--z-header`), the skip link when focused (`--z-skip`), tooltips and popovers (`--z-popover`), and the tour (`--z-tour`). Dialogs use the browser's top layer.

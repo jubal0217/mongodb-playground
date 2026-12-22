@@ -17,13 +17,17 @@ export function Footer() {
       <div className="wrap">
         <p>
           {keepName(footerNotice[0])}
-          <a href={siteConfig.licenseUrl}>{footerNotice[1]}</a>
+          <a className="nowrap" href={siteConfig.licenseUrl}>
+            {footerNotice[1]}
+          </a>
           {footerNotice[2]}
         </p>
-        <p>{keepName(footerRedHat)}</p>
-        <p>
-          <a href={siteConfig.repository}>Source code on GitHub</a>
-        </p>
+        <div>
+          <p>{keepName(footerRedHat)}</p>
+          <p>
+            <a href={siteConfig.repository}>Source code on GitHub</a>
+          </p>
+        </div>
       </div>
     </footer>
   );

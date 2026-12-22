@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T12:59:48Z",
+  "generatedAt": "2026-12-22T13:20:18Z",
   "title": "Design System: mongodb-playground",
   "extensions": {
     "colorMeta": {
@@ -253,6 +253,11 @@
         "name": "The Root Size Rule",
         "body": "Sizes are in rem, and the page's base size is the browser's own (100%), so a reader who sets a larger default gets larger text everywhere.",
         "section": "typography"
+      },
+      {
+        "name": "The Columns Rule",
+        "body": "A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.",
+        "section": "layout"
       }
     ],
     "dos": [
