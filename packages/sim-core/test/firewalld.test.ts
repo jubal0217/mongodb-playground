@@ -11,8 +11,9 @@ import { PLAYGROUNDS, START } from './playgrounds';
 
 /**
  * firewalld 1.3.4 on RHEL 9.8, recorded in containers with NetworkManager owning eth0
- * (fixtures/reference/firewalld-1.3.4). Each session is replayed on a lab server, as root, and
- * firewall-cmd's output and exit codes must come out the same.
+ * (fixtures/reference/firewalld-1.3.4). The recordings other than connections.txt and
+ * reload-timeout-bug.txt are replayed on a lab server, and their output and exit codes must come
+ * out the same.
  */
 
 const dir = new URL('../fixtures/reference/', import.meta.url);
@@ -43,7 +44,7 @@ class Lab {
     this.pg = r.playground;
     return r.output.map((o) => o.text).join('\n');
   }
-  /** The command and its exit code, as the recording prints them. */
+  /** The command's output and exit code, as the recording prints them. */
   check(cmd: string): { out: string; exit: number } {
     const text = this.run(`${cmd}; echo "### exit $?"`);
     const m = /\n?### exit (\d+)$/.exec(text)!;
@@ -52,8 +53,8 @@ class Lab {
 }
 
 /**
- * Commands whose output depends on the recording machine, or that the lab doesn't act out
- * (grep): run, but not compared. The containers ran with SELinux off, so id shows no context.
+ * Commands that are run but not compared, mostly because their output depends on the recording
+ * machine. The containers ran with SELinux off, so id shows no context.
  */
 const NOT_COMPARED =
   /^(systemctl|journalctl|ls |time |cat \/var\/log|grep |su - cloud-user -c 'id')/;
@@ -152,8 +153,8 @@ describe('firewalld 1.3.4: recorded sessions replayed', () => {
     }
     const list = blocks(ref('firewalld-1.3.4/policies-targets.txt'));
     const at = (cmd: string) => list.findIndex((b) => b.cmd === cmd);
-    // The script restarted firewalld before each part; the last blocks list files that the
-    // session before it left behind.
+    // The script restarted firewalld before each part; the next-to-last block lists files that
+    // the recording before it left behind.
     replay(lab, 'policies-targets.txt', {
       skip: [list.length - 2],
       before: {
@@ -241,8 +242,8 @@ describe('firewalld 1.3.4: rich rules in their normal form', () => {
 });
 
 describe('firewalld 1.3.4: what a connection meets', () => {
-  // The outcomes recorded between two RHEL 9.8 machines (connections.txt), from mongodb0 to
-  // mongodb1, whose mongod listens on 10.0.0.11:27017.
+  // The outcomes recorded between two containers (connections.txt), from mongodb0 to mongodb1,
+  // whose mongod listens on 10.0.0.11:27017.
   const setup = () => {
     const lab = new Lab(PLAYGROUNDS['laptop-three-servers-firewalld']!());
     lab.run('ssh -o StrictHostKeyChecking=accept-new cloud-user@10.0.0.11');

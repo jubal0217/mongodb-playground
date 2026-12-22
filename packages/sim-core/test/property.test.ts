@@ -136,7 +136,7 @@ function run(playground: Playground, lines: string[]) {
   return { playground, outputs };
 }
 
-// The same shapes without any way to spell sudo or su: no letter s, and no backslash for escapes.
+// The same shapes without a way to spell sudo or su: s only inside the /etc paths, no backslash.
 const noRoot = fc
   .array(
     fc.oneof(

@@ -1,7 +1,7 @@
 import { createPlayground, exec } from '../src';
 import type { Playground } from '../src';
 
-/** Tuesday 8 December 2026, 09:00 UTC. The web app passes the real time instead. */
+/** Tuesday 8 December 2026, 09:00 UTC. */
 export const START = Date.UTC(2026, 11, 8, 9, 0, 0) / 1000;
 
 const servers = [0, 1, 2].map((k) => ({
@@ -18,7 +18,7 @@ export const PLAYGROUNDS: Record<string, () => Playground> = {
   laptop: () => createPlayground({ servers: servers.slice(0, 1), start: START }),
   'laptop-three-servers': () => createPlayground({ servers, start: START }),
   'three-servers': () => createPlayground({ servers, at: 0, start: START }),
-  /** The replica set module's servers, which came with firewalld running. */
+  /** Three servers with firewalld running and their hostnames set, without MongoDB. */
   'three-servers-firewalld': () =>
     createPlayground({
       servers: servers.map((s) => ({ ...s, firewalld: true })),
@@ -32,11 +32,7 @@ export const PLAYGROUNDS: Record<string, () => Playground> = {
 const REPO =
   "printf '[mongodb-org-9.0]\\nname=MongoDB Repository\\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://pgp.mongodb.com/server-9.asc\\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null";
 
-/**
- * The replica set tutorial's servers just before "Connect mongosh to one of the mongod instances":
- * MongoDB installed, the three names in /etc/hosts, 27017 open to the lab subnet in firewalld's
- * internal zone, replSetName rs0 and bindIp localhost,<hostname> in mongod.conf, mongod running.
- */
+/** The replica set tutorial's servers before "Connect mongosh to one of the mongod instances". */
 function replicaSetReady(closed?: number): Playground {
   let pg = createPlayground({
     servers: servers.map((s) => ({ ...s, firewalld: true })),
@@ -59,7 +55,7 @@ function replicaSetReady(closed?: number): Playground {
     ]) {
       pg = exec(pg, line).playground;
     }
-    // No sed in the lab yet: the tutorial's two edits, made directly.
+    // The replica set tutorial's two mongod.conf edits.
     const conf = pg.servers[k]!.fs.files['/etc/mongod.conf']!;
     conf.content = conf.content
       .replace('bindIp: 127.0.0.1', `bindIp: localhost,${s.hostname}`)
@@ -72,5 +68,5 @@ function replicaSetReady(closed?: number): Playground {
 }
 
 PLAYGROUNDS['three-servers-replset-ready'] = () => replicaSetReady();
-/** The same, but the Connectivity step was skipped on mongodb1. */
+/** The same, but mongodb1 skipped the Connectivity step's firewall commands. */
 PLAYGROUNDS['three-servers-replset-mongodb1-closed'] = () => replicaSetReady(1);

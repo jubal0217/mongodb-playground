@@ -1,6 +1,6 @@
 #playground: three-servers-replset-ready
 # Elections: rs.stepDown() hands over at once, a secondary can't step down or reconfigure, and
-# stopping the primary (15 s of quiesce) leaves mongodb1 primary with mongodb0 unreachable.
+# stopping mongodb0 (15 s of quiesce) leaves mongodb1 primary with mongodb0 unreachable.
 [cloud-user@mongodb0 ~]$ mongosh --quiet
 test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
 {

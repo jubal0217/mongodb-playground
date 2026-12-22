@@ -1,7 +1,7 @@
 #playground: one-server
 # Root shells. sudo -i and su - start a login shell in root's home (exit prints "logout");
 # sudo -s and su keep the directory and start a non-login shell ("exit", and errors say bash:).
-# PATH comes from sudo's secure_path, /etc/profile and root's ~/.bashrc.
+# PATH comes from sudo's secure_path or su's login PATH, /etc/profile and root's ~/.bashrc.
 [cloud-user@mongodb0 ~]$ sudo -i
 [root@mongodb0 ~]# pwd; whoami
 /root

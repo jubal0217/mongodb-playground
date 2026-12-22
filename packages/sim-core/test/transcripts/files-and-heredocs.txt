@@ -1,6 +1,5 @@
 #playground: one-server
 # Writing files: redirects, pipes into tee, heredocs and the continuation prompt.
-# File permissions aren't in yet, so nothing here writes outside the home directory.
 [cloud-user@mongodb0 ~]$ echo first > notes.txt
 [cloud-user@mongodb0 ~]$ echo second >> notes.txt
 [cloud-user@mongodb0 ~]$ cat notes.txt

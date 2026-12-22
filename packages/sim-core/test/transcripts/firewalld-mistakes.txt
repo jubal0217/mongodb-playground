@@ -1,7 +1,7 @@
 #playground: three-servers-firewalld
-# Mistakes with firewall-cmd, each with firewalld 1.3.4's own error and exit code: no sudo, a
-# port without its protocol, a misspelled zone, a runtime-only rule lost on reload, a permanent
-# one not live yet, the same rule twice, a source already in a zone, options that clash.
+# Mistakes with firewall-cmd, with firewalld 1.3.4's own errors where it gives one: no sudo, a port
+# without its protocol, a misspelled zone, a runtime-only rule lost on reload, a permanent one not
+# live yet, the same rule twice, a source already in a zone, options that clash.
 [cloud-user@mongodb0 ~]$ firewall-cmd --zone=internal --add-port=27017/tcp
 Authorization failed.
     Make sure polkit agent is running or run the application as superuser.

@@ -1,6 +1,6 @@
 #playground: one-server
 # Mistakes with mongod.conf and the service. mongod reads its config only when it starts, and
-# errors land in the journal or in mongod.log, never on the terminal.
+# as a service its errors land in the journal or in mongod.log, not on the terminal.
 [cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
 [cloud-user@mongodb0 ~]$ sudo yum install -y -q mongodb-org
 Importing GPG key 0x602E502D:

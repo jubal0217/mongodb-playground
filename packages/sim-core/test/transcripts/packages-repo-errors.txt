@@ -1,6 +1,6 @@
 #playground: one-server
 # Wrong repository files. The RHEL 10 baseurl: its server needs glibc 2.39 and RHEL 9.8 has
-# 2.35 (the Problem lines' order is illustrative; their format is libdnf's). A baseurl that
+# 2.34 (the Problem lines' order is illustrative; their format is libdnf's). A baseurl that
 # doesn't exist: repo.mongodb.org answers 404 with a 390-byte page. The gpgkey server-9.0.asc:
 # a 404 after the download, and nothing installed.
 [cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/10/mongodb-org/9.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
