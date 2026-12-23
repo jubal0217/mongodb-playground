@@ -1,0 +1,44 @@
+#playground: one-server
+# sudo !! runs the last line as root, and !$ is its last word. A new hostname shows in the prompt
+# only once another shell starts. fixtures/reference/rhel-9.8-everyday: history.txt, hostname.txt.
+[cloud-user@mongodb0 ~]$ whoami
+cloud-user
+[cloud-user@mongodb0 ~]$ sudo !!
+sudo whoami
+root
+[cloud-user@mongodb0 ~]$ !nope
+-bash: !nope: event not found
+[cloud-user@mongodb0 ~]$ echo hello world
+hello world
+[cloud-user@mongodb0 ~]$ echo !$ "x!" 'x!!'
+echo world "x!" 'x!!'
+world x! x!!
+[cloud-user@mongodb0 ~]$ ^world^again
+echo again "x!" 'x!!'
+again x! x!!
+[cloud-user@mongodb0 ~]$ sudo hostnamectl set-hostname playname.example
+#note: The prompt says mongodb0 until a new shell starts
+[cloud-user@mongodb0 ~]$ echo $HOSTNAME; hostname
+mongodb0.example.net
+playname.example
+[cloud-user@mongodb0 ~]$ bash
+[cloud-user@playname ~]$ echo $HOSTNAME
+mongodb0.example.net
+[cloud-user@playname ~]$ exit
+exit
+[cloud-user@mongodb0 ~]$ sudo -i
+[root@playname ~]# echo $HOSTNAME
+playname.example
+[root@playname ~]# exit
+logout
+[cloud-user@mongodb0 ~]$ history
+    1  whoami
+    2  sudo whoami
+    3  echo hello world
+    4  echo world "x!" 'x!!'
+    5  echo again "x!" 'x!!'
+    6  sudo hostnamectl set-hostname playname.example
+    7  echo $HOSTNAME; hostname
+    8  bash
+    9  sudo -i
+   10  history
