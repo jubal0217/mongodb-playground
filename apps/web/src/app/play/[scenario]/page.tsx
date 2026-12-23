@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { loadDocmap } from '@playground/docmap';
 import { scenarios } from '@playground/scenarios';
 import { Lab } from '../../../components/Lab';
+import { cardsOf } from '../../../terminal/status';
 
 interface Props {
   params: Promise<{ scenario: string }>;
@@ -23,11 +24,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function PlayPage(props: Props) {
-  const { id, title, nodes } = await find(props);
+  const { id, title, nodes, start } = await find(props);
   // The scenarios type some of the docs' commands themselves, to set the servers up.
   const docmap = loadDocmap('9.0', join(process.cwd(), '../../content/docmap')).filter(
     (e) => e.exact || e.method,
   );
+  // The cards are on the page before the simulator loads.
+  const cards = cardsOf(start(new Map(docmap.map((e) => [e.id, e]))));
   return (
     <Lab
       key={id}
@@ -35,6 +38,7 @@ export default async function PlayPage(props: Props) {
       title={title}
       servers={nodes.map(({ name, ip }) => ({ name, ip }))}
       docmap={docmap}
+      cards={cards}
     />
   );
 }
