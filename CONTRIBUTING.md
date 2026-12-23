@@ -125,7 +125,9 @@ Run these from the repository root before you push:
 | `pnpm docs-check`        | Doc map links and anchors, checked in a browser                    |
 | `pnpm check-attribution` | Commit messages and PR text for AI attribution                     |
 
-`pnpm docs-check` needs Chromium. Install it once with `pnpm --filter @playground/docs-check exec playwright install --with-deps chromium`.
+The terminal pages have browser tests, which run on the built site: `pnpm build`, then `pnpm --filter @playground/web e2e`.
+
+`pnpm docs-check` and the browser tests need Chromium. Install it once with `pnpm --filter @playground/docs-check exec playwright install --with-deps chromium`.
 
 ## Prose checker
 

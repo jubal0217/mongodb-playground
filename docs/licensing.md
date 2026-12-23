@@ -47,6 +47,10 @@ The lab prints what ls, cp, grep, sed, ps, ss and the other everyday tools print
 
 The lab lays out values the way mongosh does, with Node.js's `util.inspect`: where lines break, how arrays line up in columns, when nesting turns into `[Object]`. The code in `packages/sim-core/src/mongosh/inspect.ts` is the lab's own, but it follows the rules in Node.js's `lib/internal/util/inspect.js`, which is under the MIT license, copyright Node.js contributors.
 
+## xterm.js
+
+The terminal is drawn by xterm.js 6.0.0 and its fit add-on 0.11.0, from the `@xterm/xterm` and `@xterm/addon-fit` packages. Both are under the MIT license, copyright the xterm.js authors, SourceLair Private Company and Christopher Jeffrey. Minifying the site's JavaScript drops license notices, so `/licenses.txt` on the site has them, along with those of Next.js, React and the fonts.
+
 ## Fonts
 
 The site serves three open fonts, all under the SIL Open Font License 1.1. They come unchanged from @fontsource packages (version 5.3.1), which carry the license text, and the built site includes their font files.

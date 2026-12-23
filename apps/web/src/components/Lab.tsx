@@ -138,10 +138,7 @@ function LabNotes({ notes, servers }: { notes: readonly LabNote[]; servers: Prop
     <section className="lab-notes" aria-labelledby="h-notes">
       <h2 id="h-notes">Lab notes</h2>
       {notes.length === 0 ? (
-        <p className="muted">
-          When a command needs explaining, a note shows up here. The terminal prints only what a
-          real server prints.
-        </p>
+        <p className="muted">When a command needs explaining, a note shows up here.</p>
       ) : (
         <ul role="list">
           {notes.map((n) => (

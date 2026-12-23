@@ -1,0 +1,107 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+/** The two terminal pages in a laptop window: that they load, type, and can be used by keyboard. */
+
+const screen = (page: Page) => page.locator('.term-window:not([hidden]) .xterm-rows');
+const input = (page: Page) => page.getByRole('textbox', { name: /^Terminal on/ });
+
+async function open(page: Page, scenario: string) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    // The site has no icon yet, and Chromium asks for one.
+    if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errors.push(m.text());
+  });
+  await page.goto(`/play/${scenario}`);
+  await expect(screen(page)).toContainText('$');
+  return errors;
+}
+
+async function type(page: Page, line: string) {
+  await page.keyboard.type(line);
+  await page.keyboard.press('Enter');
+}
+
+async function expectNoViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+}
+
+test('runs commands, completes with Tab and explains a mistake', async ({ page }) => {
+  const errors = await open(page, 'install');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Install MongoDB/);
+  await page.locator('.term-box').click();
+  await page.keyboard.type('cat /etc/yum.re');
+  await page.keyboard.press('Tab');
+  await expect(screen(page)).toContainText('cat /etc/yum.repos.d/');
+  await page.keyboard.press('Control+u');
+  await type(page, 'echo hi >> /etc/hosts');
+  await expect(screen(page)).toContainText('-bash: /etc/hosts: Permission denied');
+  await expect(page.getByRole('region', { name: 'Lab notes' })).toContainText('sudo tee -a');
+  await expect(page.getByRole('log')).toContainText('Lab note: cloud-user can');
+  await expectNoViolations(page);
+  expect(errors).toEqual([]);
+});
+
+test('prints a slow command in its own time, and asks its question', async ({ page }) => {
+  await open(page, 'install');
+  await page.locator('.term-box').click();
+  await type(page, 'sudo yum install make');
+  await expect(screen(page)).toContainText('Is this ok [y/N]:');
+  await type(page, 'y');
+  await expect(screen(page)).toContainText('Running transaction');
+  await expect(screen(page)).not.toContainText('Complete!');
+  // Any key shows the rest.
+  await page.keyboard.press('Escape');
+  await expect(screen(page)).toContainText('Complete!', { timeout: 500 });
+});
+
+test('works with the keyboard alone', async ({ page }) => {
+  await open(page, 'install');
+  await page.getByRole('button', { name: 'Transcript' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(input(page)).toBeFocused();
+  await expect(input(page)).toHaveAccessibleName('Terminal on mongodb0');
+  await type(page, 'echo $((');
+  await page.keyboard.type('whoam');
+  await page.keyboard.press('Tab');
+  await expect(input(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(screen(page)).toContainText('cloud-user');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'Transcript' })).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  const transcript = page.getByRole('dialog', { name: 'Transcript' });
+  await expect(transcript).toContainText('$ whoami\ncloud-user');
+  await expectNoViolations(page);
+  await page.keyboard.press('Escape');
+  await expect(transcript).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Transcript' })).toBeFocused();
+});
+
+test.describe('in dark mode', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('keeps a terminal for each replica set server', async ({ page }) => {
+    const errors = await open(page, 'replica-set');
+    await page.locator('.term-box').click();
+    await type(page, 'echo first');
+    const second = page.getByRole('button', { name: 'mongodb1' });
+    await second.click();
+    await expect(second).toHaveAttribute('aria-pressed', 'true');
+    await expect(input(page)).toHaveAccessibleName('Terminal on mongodb1');
+    await expect(screen(page)).not.toContainText('first');
+    // A click on a server leaves the focus in its terminal.
+    await type(page, 'su -');
+    await expect(page.getByRole('button', { name: 'mongodb0' })).toBeDisabled();
+    await expectNoViolations(page);
+    await page.keyboard.press('Control+c');
+    await page.getByRole('button', { name: 'mongodb0' }).click();
+    await expect(screen(page)).toContainText('first');
+    expect(errors).toEqual([]);
+  });
+});

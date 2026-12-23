@@ -330,7 +330,7 @@ All three are open fonts served from the site itself.
 
 Content sits in one centred column up to 1240px wide with 16px gutters. Reading text stops at `--measure` (50ch). The site is designed for laptop and desktop windows; nothing is designed or tested at phone size. At 400% zoom a laptop window is 320 CSS pixels wide, so every page still reflows to one column without sideways scrolling, and the header stops being sticky in short or narrow windows. That reflow is the only narrow layout: there are no phone-only controls.
 
-The playground fills the window below the header. In a 1280×800 window, the open step card shows everything down to its Next step button without scrolling, and the lab panel is 440px to 480px wide.
+The playground fills the window below the header. Its page title uses Headline instead of Display, to leave the height to the terminal, and the terminal is at least 80 characters wide in a 1280px window. Below `split` (960px) the lab notes go under the terminal. In a 1280×800 window, the open step card shows everything down to its Next step button without scrolling, and the lab panel is 440px to 480px wide.
 
 **The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
 
@@ -379,7 +379,19 @@ A short message about the lab itself: Ink text on Caution tint with a full 1px C
 
 ### Terminal
 
-xterm.js on `term-bg` with 6px corners, a 1px `term-line` border so its edge shows in dark mode, and the mono face at 0.875rem. Its title bar names the server you are on. Focus draws the Signal Blue ring outside the window; inside dark blocks the focus colour is `term-focus`. The theme is read from the tokens and updated whenever the page theme changes. The lab's own notes are `term-dim` in upright text, because the mono face is loaded without italics.
+xterm.js on `term-bg` with 6px corners, a 1px `term-line` border so its edge shows in dark mode, and the mono face at 0.875rem. Its title bar names the server you are on, and says so when a question or an unfinished command keeps you from changing servers. The scrollbar is `term-selection`, 10px wide. Focus draws the Signal Blue ring outside the window; inside dark blocks the focus colour is `term-focus`. The theme is read from the tokens and updated whenever the page theme changes. The lab's own notes are `term-dim` in upright text, because the mono face is loaded without italics.
+
+### Server switch
+
+The replica set page has one button per server in a row, with a 1px Rule Strong outline and 2px corners. The server you are on has the Shelf fill, the 2px Signal Blue underline of a current nav link, and `aria-pressed`. The others turn off while the terminal waits for an answer.
+
+### Lab notes
+
+What the lab has to say about a command goes in a 20rem column beside the terminal, newest first, and never in the terminal. Each note starts with a chip, Mistake or Tip, and the server's name when there is more than one. A 1px Rule separates the notes, and the list scrolls when it gets longer than the terminal.
+
+### Transcript
+
+A dialog with the terminal's text as plain mono text on `term-bg`, to read, search or copy. Sheet background, 6px corners and the Float shadow.
 
 ### Server card
 
