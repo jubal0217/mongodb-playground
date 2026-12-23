@@ -272,16 +272,21 @@
     ],
     "terminal": "80 columns (stty), LANG=en_US.UTF-8",
     "retrieved": "2026-12-20",
-    "notes": "A container isn't the lab's KVM VM: SELinux is off (ls -Z shows ?), the file systems are overlay and ext4, the disks, CPUs and memory are the host's, docker exec runs with umask 000, and there are no kernel threads or login sessions. Those outputs are used for their layout only; the lab's own values follow Red Hat's KVM guest image at 2 vCPUs, 4 GiB and 20 GB, and are illustrative. Left out of the files: the host's kernel version (replaced with HOST-KERNEL), its kernel build line, the container's resolver settings, and container IDs (replaced with CONTAINER). options.txt, recorded 2026-12-22 on mongodb0 with umask 0002, runs more options of the file and text tools on the same mongod.conf and /etc/hosts as text.txt. questions.txt, locked.txt, names.txt, root.txt, settings.txt and shell.txt, recorded 2026-12-22, are what a 200-column terminal showed after a login (questions and locked on mongodb0, root and settings on mongodb1, names and shell on mongodb2), without the Last login line and the exit at the end. names sets LANG as the lab's image has it. commands.txt, from the same day on mongodb1, has the '$ command' form, without colours; the script's name in bash's messages is changed to -bash.",
+    "notes": "A container isn't the lab's KVM VM: SELinux is off (ls -Z shows ?), the file systems are overlay and ext4, the disks, CPUs and memory are the host's, docker exec runs with umask 000, and there are no kernel threads or login sessions. Those outputs are used for their layout only; the lab's own values follow Red Hat's KVM guest image at 2 vCPUs, 4 GiB and 20 GB, and are illustrative. Left out of the files: the host's kernel version (replaced with HOST-KERNEL), its kernel build line, the container's resolver settings, and container IDs (replaced with CONTAINER). options.txt, recorded 2026-12-22 on mongodb0 with umask 0002, runs more options of the file and text tools on the same mongod.conf and /etc/hosts as text.txt. questions.txt, locked.txt, names.txt, root.txt, settings.txt and shell.txt, recorded 2026-12-22, are what a 200-column terminal showed after a login (questions and locked on mongodb0, root and settings on mongodb1, names and shell on mongodb2), without the Last login line and the exit at the end. names sets LANG as the lab's image has it. commands.txt, from the same day on mongodb1, has the '$ command' form, without colours; the script's name in bash's messages is changed to -bash. keys.txt, history.txt, paste.txt, hostname.txt and mongosh-keys.txt, recorded 2026-12-23, are 200-column terminals too, with ... where a long package list was. tab.txt, from the same day, is written from what the terminal received after each Tab.",
     "files": [
       "commands.txt",
       "disk.txt",
       "files.txt",
+      "history.txt",
+      "hostname.txt",
+      "keys.txt",
       "locked.txt",
       "login.txt",
+      "mongosh-keys.txt",
       "names.txt",
       "network.txt",
       "options.txt",
+      "paste.txt",
       "processes.txt",
       "questions.txt",
       "root.txt",
@@ -289,6 +294,7 @@
       "settings.txt",
       "shell.txt",
       "system.txt",
+      "tab.txt",
       "text.txt"
     ]
   }

@@ -4,53 +4,53 @@
 # locally), an edit not yet restarted, and replSetName moved to column 0, which leaves
 # replication with no value: mongod refuses the file and systemd records why.
 [cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb0.example.net
-[cloud-user@mongodb0 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
-[cloud-user@mongodb0 ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
-[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@localhost ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
+[cloud-user@localhost ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
+[cloud-user@localhost ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
 #server: 1
 [cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb1.example.net
-[cloud-user@mongodb1 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
-[cloud-user@mongodb1 ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
-[cloud-user@mongodb1 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@localhost ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
+[cloud-user@localhost ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
+[cloud-user@localhost ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
 #server: 2
 [cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb2.example.net
-[cloud-user@mongodb2 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
-[cloud-user@mongodb2 ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
-[cloud-user@mongodb2 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@localhost ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts > /dev/null
+[cloud-user@localhost ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
+[cloud-user@localhost ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
 #server: 0
-[cloud-user@mongodb0 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf
 #server: 1
-[cloud-user@mongodb1 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' /etc/mongod.conf
 #server: 0
-[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 1
-[cloud-user@mongodb1 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 2
-[cloud-user@mongodb2 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 0
 #hint: On mongodb2: mongod listens on localhost only. Add the hostname the other members will use:
-[cloud-user@mongodb0 ~]$ mongosh --host mongodb2.example.net --port 27017
+[cloud-user@localhost ~]$ mongosh --host mongodb2.example.net --port 27017
 Current Mongosh Log ID:	6b17c79177e7d9a39f1931b7
 Connecting to:		mongodb://mongodb2.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 MongoNetworkError: connect ECONNREFUSED 10.0.0.12:27017
 #note: mongod on mongodb2 listens only on 127.0.0.1:27017. Its bindIp in /etc/mongod.conf decides that; restart mongod after changing it.
 #server: 2
-[cloud-user@mongodb2 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: mongodb2.example.net/' /etc/mongod.conf
-[cloud-user@mongodb2 ~]$ sudo systemctl restart mongod
-[cloud-user@mongodb2 ~]$ mongosh
+[cloud-user@localhost ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: mongodb2.example.net/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ mongosh
 Current Mongosh Log ID:	6b17c7a654ae1cc477297f4b
 Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
 MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
 #note: mongod on mongodb2 listens only on 10.0.0.12:27017. Its bindIp in /etc/mongod.conf decides that; restart mongod after changing it.
 #hint: bindIp has no localhost, so mongosh on this server could no longer connect. Set it to localhost and the hostname:
-[cloud-user@mongodb2 ~]$ sudo sed -i 's/bindIp: [^ ]*/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/bindIp: [^ ]*/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
 #hint: mongod.conf has the new settings, but mongod read the file when it started and still runs with the old ones. Restart it:
-[cloud-user@mongodb2 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 1
-[cloud-user@mongodb1 ~]$ sudo sed -i 's/^   replSetName/replSetName/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/^   replSetName/replSetName/' /etc/mongod.conf
 #hint: mongod.conf has a mistake that stops mongod from starting (Unrecognized option: replication). Look at the file with cat /etc/mongod.conf and fix that first.
-[cloud-user@mongodb1 ~]$ sudo systemctl restart mongod
-[cloud-user@mongodb1 ~]$ sudo journalctl -u mongod -n 6 --no-pager
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo journalctl -u mongod -n 6 --no-pager
 Dec 08 09:02:58 mongodb1.example.net mongod[1925]: {"t":{"$date":"2026-12-08T09:02:58.043+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":329617806}}
 Dec 08 09:02:58 mongodb1.example.net mongod[1925]: Unrecognized option: replication
 Dec 08 09:02:58 mongodb1.example.net mongod[1925]: try '/usr/bin/mongod --help' for more information
@@ -58,6 +58,6 @@ Dec 08 09:02:58 mongodb1.example.net systemd[1]: mongod.service: Main process ex
 Dec 08 09:02:58 mongodb1.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
 Dec 08 09:02:58 mongodb1.example.net systemd[1]: mongod.service: Consumed 31ms CPU time.
 #hint: mongod.conf has a mistake that stops mongod from starting (Unrecognized option: replication). Look at the file with cat /etc/mongod.conf and fix that first.
-[cloud-user@mongodb1 ~]$ sudo sed -i 's/^replSetName/   replSetName/' /etc/mongod.conf
-[cloud-user@mongodb1 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo sed -i 's/^replSetName/   replSetName/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #hint: From this member, connect to each of the others. Leave each mongosh with exit:

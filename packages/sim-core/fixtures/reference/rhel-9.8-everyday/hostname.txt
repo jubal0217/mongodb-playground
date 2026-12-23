@@ -1,0 +1,26 @@
+# A new hostname, and the shells that were open and that start after it.
+[cloud-user@mongodb2 ~]$ hostname
+mongodb2.example.net
+[cloud-user@mongodb2 ~]$ sudo hostname playname.example
+[cloud-user@mongodb2 ~]$ echo $HOSTNAME
+mongodb2.example.net
+[cloud-user@mongodb2 ~]$ hostname
+playname.example
+[cloud-user@mongodb2 ~]$ echo \h
+h
+[cloud-user@mongodb2 ~]$ bash
+[cloud-user@playname ~]$ echo $HOSTNAME
+mongodb2.example.net
+[cloud-user@playname ~]$ exit
+exit
+[cloud-user@mongodb2 ~]$ echo $HOSTNAME
+mongodb2.example.net
+[cloud-user@mongodb2 ~]$ sudo -i
+[root@playname ~]# exit
+logout
+[cloud-user@mongodb2 ~]$ hostname | cat; uname -n
+playname.example
+playname.example
+[cloud-user@mongodb2 ~]$ sudo hostname mongodb0.example.net
+[cloud-user@mongodb2 ~]$ exit
+logout

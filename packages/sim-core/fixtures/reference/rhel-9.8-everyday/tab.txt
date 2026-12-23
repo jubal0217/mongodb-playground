@@ -1,0 +1,49 @@
+# The Tab key, in a directory with alpha/, alps/, apple.txt, .hidden, etclink -> /etc and
+# "two words/". Each line has what was typed, then the line after one Tab. `| list:` is what a
+# second Tab printed below it, and `| bell` means the terminal's bell rang.
+cat /etc/yum.re       -> cat /etc/yum.repos.d/
+cat /etc/yum.repos.d/ -> cat /etc/yum.repos.d/ | bell | list: mongodb-org-9.0.repo  redhat.repo  ubi.repo
+ls al                 -> ls alp | bell
+ls two                -> ls two\ words/
+ls "two               -> ls "two words"/
+ls etcl               -> ls etclink/
+ls app                -> ls apple.txt_ (a space)
+ls                    -> ls | bell | list: ls  lsblk  lscpu  lsipc  lsirq  lslocks  lslogins  lsmem  lsmod  lsns
+cd a                  -> cd a | bell | list: alpha/  alps/  apple.txt
+cd app                -> cd apple.txt_
+firewal               -> firewall | bell
+host                  -> host | bell | list: hostid  hostname  hostnamectl
+hostnamec             -> hostnamectl_
+sudo systemc          -> sudo systemc | bell
+sudo cat /etc/se      -> sudo cat /etc/se | bell | list: security/  selinux/  services  sestatus.conf
+ls ~/tt/ap            -> ls ~/tt/apple.txt_
+echo $HO              -> echo $HO | bell | list: $HOME  $HOSTNAME  $HOSTTYPE
+ls ~clo               -> ls ~cloud-user/
+zzz                   -> zzz | bell
+ls -                  -> ls - | bell
+                      -> | bell | list: Display all 807 possibilities? (y or n)
+sudo ls /etc/audi     -> sudo ls /etc/audi | bell
+ls /etc/audit/        -> ls /etc/audit/ | bell (cloud-user can't read it)
+./                    -> ./ | bell | list: alpha/  alps/  etclink/  two words/
+/usr/bin/hostnam      -> /usr/bin/hostname | bell
+echo hi > ap          -> echo hi > apple.txt_
+echo hi; hostnamec    -> echo hi; hostnamectl_
+ls .h                 -> ls .hidden_
+
+# With LANG=en_US.UTF-8, in a directory with Dir/, .dot/, .hidden, alpha, Beta, gamma, _x, "a b",
+# q"t, it's, do$x and run.sh (which can be run).
+ls_                   -> ls_ | bell | list: a b  alpha  Beta  Dir/  do$x  .dot/  gamma  .hidden  it's  q"t  run.sh  _x
+echo $HOM             -> echo $HOME/
+echo $USE             -> echo $USER_
+echo ${HOM            -> echo ${HOME}/
+echo "$HOM            -> echo "$HOME"/
+ls it                 -> ls it\'s_
+ls q                  -> ls q\"t_
+ls do                 -> ls do\$x_
+ls 'a                 -> ls 'a | bell
+./                    -> ./ | bell | list: Dir/  .dot/  run.sh
+dd if=al              -> dd if=alpha_
+echo x:al             -> echo x:alpha_
+A=1 hostnamec         -> A=1 hostnamectl_
+ex                    -> ex | bell | list: ex  exec  exit  expand  export  expr
+hostnamectl set-h     -> hostnamectl set-h | bell

@@ -1,0 +1,47 @@
+# Pasted lines, then Ctrl+C and Ctrl+D, in mongosh.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> let a = 1
+| a + 1
+|
+2
+test> let b = {
+|   x: 1,
+|   y: 2
+| }
+| b
+|
+{ x: 1, y: 2 }
+test> let c = {
+|
+test> c
+ReferenceError: c is not defined
+test>
+(To exit, press Ctrl+C again or Ctrl+D or type .exit)
+test>
+[cloud-user@mongodb0 ~]$ echo $?
+0
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> let d = {
+| echo $?
+Uncaught:
+SyntaxError: Unexpected token, expected "," (2:5)
+
+  1 | let d = {
+> 2 | echo $?
+    |      ^
+  3 |
+
+test> mongosh --quiet
+Uncaught:
+SyntaxError: Missing semicolon. (1:10)
+
+> 1 | mongosh --quiet
+    |           ^
+  2 |
+
+test> abc
+test> sleep(20000)
+^CStopping execution...
+test> show db
+MongoshInvalidInputError: [COMMON-10001] 'db' is not a valid argument for "show".
+test> db.hel

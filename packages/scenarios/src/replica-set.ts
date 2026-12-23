@@ -145,7 +145,7 @@ export const replicaSet = defineScenario({
       servers: 'all',
       check: (pg, k) => (server(pg, k).hostname === NAMES[k] ? ok : no('unset')),
       hint: (c) => ({
-        text: `Name this server ${NAMES[c.server]}, the member name the tutorial uses, so the prompt says which one you're on:`,
+        text: `Name this server ${NAMES[c.server]}, the member name the tutorial uses:`,
         type: forMember(c.cmd('rs-set-hostname'), c.server),
       }),
     },

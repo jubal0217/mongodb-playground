@@ -98,6 +98,19 @@ function enter(
   return 0;
 }
 
+/** `bash` on its own: a shell inside this one, with its variables and directory. */
+export const bashCmd: Cmd = (c) => {
+  if (c.argv.length > 1) {
+    c.info("(the lab starts bash only on its own; it doesn't run scripts, -c or other options)");
+    return 1;
+  }
+  const u = findUser(c.s.host, c.user)!;
+  const sh = c.s.host.shell;
+  if (u.name !== sh.user) return enter(c, u, false, false, '/bin/bash');
+  c.ctl.enter = { ...makeShell(u.name, u.home, '', false, sh.cwd), vars: { ...sh.vars } };
+  return 0;
+};
+
 /** cloud-user has passwordless sudo (cloud-init's NOPASSWD rule), so there is no password prompt. */
 export function sudo(c: Call, run: (c: Call, from: 'shell' | 'sudo') => number): number {
   const p = getopt(

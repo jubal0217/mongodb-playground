@@ -1,0 +1,115 @@
+# ! and ^ in a typed line.
+[cloud-user@mongodb2 ~]$ echo a b c
+a b c
+[cloud-user@mongodb2 ~]$ !!
+echo a b c
+a b c
+[cloud-user@mongodb2 ~]$ !ec
+echo a b c
+a b c
+[cloud-user@mongodb2 ~]$ echo !$
+echo c
+c
+[cloud-user@mongodb2 ~]$ !nope
+-bash: !nope: event not found
+[cloud-user@mongodb2 ~]$ echo "x!"
+x!
+[cloud-user@mongodb2 ~]$ echo 'x!!'
+x!!
+[cloud-user@mongodb2 ~]$ echo "say !!"
+echo "say echo 'x!!'"
+say echo 'x!!'
+[cloud-user@mongodb2 ~]$ echo hi!
+hi!
+[cloud-user@mongodb2 ~]$ echo a != b
+a != b
+[cloud-user@mongodb2 ~]$ whoami
+cloud-user
+[cloud-user@mongodb2 ~]$ sudo !!
+sudo whoami
+root
+[cloud-user@mongodb2 ~]$ !-2
+whoami
+cloud-user
+[cloud-user@mongodb2 ~]$ !w
+whoami
+cloud-user
+[cloud-user@mongodb2 ~]$ ^who^sudo who
+sudo whoami
+root
+[cloud-user@mongodb2 ~]$ history 4
+   32  sudo whoami
+   33  whoami
+   34  sudo whoami
+   35  history 4
+[cloud-user@mongodb2 ~]$ !1
+export LANG=en_US.UTF-8
+[cloud-user@mongodb2 ~]$ echo $?
+0
+[cloud-user@mongodb2 ~]$ sudo bash -c 'exit 3'
+[cloud-user@mongodb1 ~]$ echo "a !! b"
+echo "a echo $? b"
+a echo 0 b
+[cloud-user@mongodb1 ~]$ echo '!!
+> x'
+!!
+x
+[cloud-user@mongodb1 ~]$ ls /etc/*.conf > /dev/null
+[cloud-user@mongodb1 ~]$ cat !$ ok
+cat /dev/null ok
+cat: ok: No such file or directory
+[cloud-user@mongodb1 ~]$ echo !!:0
+echo cat
+cat
+[cloud-user@mongodb1 ~]$ echo !ls:$
+echo /dev/null
+/dev/null
+[cloud-user@mongodb1 ~]$ echo hello world
+hello world
+[cloud-user@mongodb1 ~]$ echo !^ !* !:1 !!:$
+echo hello hello world hello world
+hello hello world hello world
+[cloud-user@mongodb1 ~]$ echo "end!!"
+echo "endecho hello hello world hello world"
+endecho hello hello world hello world
+[cloud-user@mongodb1 ~]$ echo \!\!
+!!
+[cloud-user@mongodb1 ~]$ echo $! ok
+ok
+[cloud-user@mongodb1 ~]$ !?hello?
+echo "endecho hello hello world hello world"
+endecho hello hello world hello world
+[cloud-user@mongodb1 ~]$ ls /tmp/x;echo b
+ls: cannot access '/tmp/x': No such file or directory
+b
+[cloud-user@mongodb1 ~]$ echo !:$ !-2:1
+echo b "endecho hello hello world hello world"
+b endecho hello hello world hello world
+[cloud-user@mongodb1 ~]$ echo "it!s"
+echo "itsudo -i"
+itsudo -i
+[cloud-user@mongodb1 ~]$ echo $?
+0
+[cloud-user@mongodb1 ~]$ !ls:p
+ls /tmp/x;echo b
+[cloud-user@mongodb1 ~]$ ^nope^x
+-bash: :s^nope^x: substitution failed
+[cloud-user@mongodb1 ~]$ !99999
+-bash: !99999: event not found
+[cloud-user@mongodb1 ~]$ echo a !! | cat
+echo a ls /tmp/x;echo b | cat
+a ls /tmp/x
+b
+[cloud-user@mongodb1 ~]$ echo "a
+> !! b"
+echo a ls /tmp/x;echo b | cat b"
+a
+echo a ls /tmp/x;echo b | cat b
+[cloud-user@mongodb1 ~]$ history 6
+   90  echo "itsudo -i"
+   91  echo $?
+   92  ls /tmp/x;echo b
+   93  echo a ls /tmp/x;echo b | cat
+   94  echo "a
+echo a ls /tmp/x;echo b | cat b"
+   95  history 6

@@ -233,9 +233,13 @@ const exportCmd: Cmd = (c) => {
   return status;
 };
 
+/** `exit` or Ctrl+D on the laptop. */
+export const LAPTOP_EXIT =
+  "(this is your laptop, outside the lab; there's no server session to close)";
+
 const exit: Cmd = (c) => {
   if (c.s.host === c.s.playground.laptop) {
-    c.info("(this is your laptop, outside the lab; there's no server session to close)");
+    c.info(LAPTOP_EXIT);
     return 0;
   }
   if (c.argv[0] === 'logout' && !c.s.host.shell.login) {

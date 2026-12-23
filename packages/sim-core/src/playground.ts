@@ -58,6 +58,8 @@ export interface ShellState {
   cwd: string;
   oldCwd: string;
   vars: Record<string, string>;
+  /** The server's hostname when the shell started. Its prompt shows this one for good. */
+  hostname?: string;
   /** `$?` */
   status: number;
   /** `$0` when it isn't the usual `-bash` or `bash`. */
@@ -73,10 +75,14 @@ export interface ShellState {
   rest?: Rest;
 }
 
-/** What is left to run of a line: the rest of an `&&` / `||` list, then the commands after it. */
+/**
+ * What is left to run of a line: the rest of an `&&` / `||` list, then the commands after it,
+ * then the lines pasted below it.
+ */
 export interface Rest {
   list: AndOr['rest'];
   script: Script;
+  lines?: string[];
   /** On the laptop, the server whose ssh session it waits for. */
   server?: number;
 }
@@ -394,7 +400,10 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
   });
   // Each server's login (a scenario opens a terminal on each) came just before the lab started:
   // its PIDs are among those already used.
-  for (const sv of pg.servers) sv.shell.pid = sv.systemd.nextPid - 1;
+  for (const sv of pg.servers) {
+    sv.shell.pid = sv.systemd.nextPid - 1;
+    nameShell(sv, sv.shell);
+  }
   return pg;
 }
 
@@ -408,6 +417,15 @@ export function loginShell(user: string, home: string): ShellState {
     home,
     `${home}/.local/bin:${home}/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin`,
   );
+}
+
+/**
+ * Gives a starting shell the server's name for its prompt, and $HOSTNAME. A login shell sets
+ * $HOSTNAME in /etc/profile; any other takes the one of the shell it was started from.
+ */
+export function nameShell(host: Host, sh: ShellState, from?: ShellState): void {
+  sh.hostname = host.hostname;
+  sh.vars.HOSTNAME = from?.vars.HOSTNAME ?? host.hostname;
 }
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

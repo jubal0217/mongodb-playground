@@ -12,6 +12,8 @@ export type LineKind = 'out' | 'err' | 'info';
 export interface Line {
   text: string;
   kind: LineKind;
+  /** The lab clock when it was printed. The wait after a line is a command taking its time. */
+  at: number;
 }
 
 /** A note shown outside the terminal: a mistake the learner made, or a tip (`info`). */
@@ -24,6 +26,7 @@ export interface Note {
 export class Screen {
   lines: Line[] = [];
   open = false;
+  constructor(readonly clock: () => number) {}
 
   write(text: string, kind: LineKind): void {
     const parts = text.split('\n');
@@ -32,7 +35,7 @@ export class Screen {
       if (last && p === '') return;
       const prev = this.lines[this.lines.length - 1];
       if (k === 0 && this.open && prev) prev.text += p;
-      else this.lines.push({ text: p, kind });
+      else this.lines.push({ text: p, kind, at: this.clock() });
     });
     if (text) this.open = parts[parts.length - 1] !== '';
   }
@@ -383,7 +386,7 @@ function varValue(s: Session, name: string): string {
     case 'OLDPWD':
       return sh.oldCwd;
     case 'HOSTNAME':
-      return s.host.hostname;
+      return sh.vars.HOSTNAME ?? s.host.hostname;
     case '$':
       return String(sh.pid ?? 4242);
     default:
