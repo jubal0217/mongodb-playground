@@ -1,0 +1,353 @@
+import type { ExecResult, Line, Playground } from '@playground/sim-core';
+import {
+  complete,
+  currentHost,
+  endOfInput,
+  exec,
+  focusServer,
+  interrupt,
+  prompt,
+} from '@playground/sim-core';
+import { LineEditor } from './editor';
+import type { Key, KeyName } from './keys';
+import { decode } from './keys';
+import { pace } from './pacer';
+import type { Screen } from './view';
+import { ASK_ABOVE, columnsOf, LineView } from './view';
+
+export interface LabNote {
+  id: number;
+  kind: 'mistake' | 'info';
+  text: string;
+  /** The server it is about, or null for the laptop. */
+  server: number | null;
+}
+
+/** What the page shows around the terminal. */
+export interface LabView {
+  /** The server the terminal is on, or null for the laptop. */
+  at: number | null;
+  /** A question or an unfinished command waits, so the terminal can't go to another server. */
+  waiting: boolean;
+  /** Newest first. */
+  notes: readonly LabNote[];
+}
+
+export interface Page {
+  /** A new terminal for a server the learner hasn't opened yet. */
+  open(): Screen;
+  /** Puts this terminal in view, in place of the one before. */
+  show(screen: Screen): void;
+  close(screen: Screen): void;
+  changed(view: LabView): void;
+  /** Text for a screen reader to say, once. */
+  announce(text: string): void;
+  bell(): void;
+  /** Runs `fn` after `ms`, and returns a function that calls it off. */
+  later(ms: number, fn: () => void): () => void;
+  /** Real time, in seconds since 1970. */
+  now(): number;
+  /** The reader asked for less motion, so output isn't paced. */
+  still(): boolean;
+}
+
+/** One terminal window: its screen, and the line typed at the bottom of it. */
+interface Pane {
+  screen: Screen;
+  editor: LineEditor;
+  view: LineView;
+  /** What the line starts with: output that has no newline yet (a question), then the prompt. */
+  lead: string;
+  /** Everything shown, for the Transcript. */
+  lines: string[];
+}
+
+/** Lines of output a screen reader hears. The Transcript has the rest. */
+const SPOKEN = 20;
+const DIM = '\x1b[90m';
+const PLAIN = '\x1b[0m';
+/** Keys that only hurry the output along. A real answer or command can follow them. */
+const HURRY: readonly KeyName[] = ['enter', 'interrupt', 'escape', 'unknown'];
+
+/** The learner at the lab's terminal: keys in, output on the screen, one playground behind it. */
+export class LabSession {
+  private pane: Pane;
+  private readonly panes = new Map<number, Pane>();
+  private notes: LabNote[] = [];
+  /** Output still being shown: call it to show the rest at once. */
+  private finish: (() => void) | null = null;
+  /** The last key was a Tab that changed nothing, so another one lists the names. */
+  private tabbed = false;
+  /** "Display all 807 possibilities?" waits for a y or n. */
+  private listing: string[] | null = null;
+
+  constructor(
+    private pg: Playground,
+    private readonly page: Page,
+  ) {
+    this.pane = this.newPane();
+    if (pg.at !== null) this.panes.set(pg.at, this.pane);
+    page.show(this.pane.screen);
+    this.changed();
+  }
+
+  get playground(): Playground {
+    return this.pg;
+  }
+
+  /** The terminal in view as plain text, up to the line being typed. */
+  transcript(): string {
+    return [...this.pane.lines, this.pane.lead].join('\n').trimEnd();
+  }
+
+  /** Opens another server's terminal. False while something waits for an answer in this one. */
+  switchTo(server: number): boolean {
+    this.finish?.();
+    if (this.pg.at === server) return true;
+    const next = focusServer(this.pg, server);
+    if (next === this.pg) return false;
+    const { pane } = this;
+    // On the laptop the window belongs to no server, and nothing leads back to it.
+    if (this.pg.at === null) this.page.close(pane.screen);
+    this.pg = next;
+    this.pane = this.panes.get(server) ?? this.newPane();
+    this.panes.set(server, this.pane);
+    this.page.show(this.pane.screen);
+    this.changed();
+    return true;
+  }
+
+  /** What xterm.js received: keys, a paste, or text from an input method. */
+  input(data: string): void {
+    for (const key of decode(data)) this.press(key);
+  }
+
+  private press(key: Key): void {
+    if (this.finish) {
+      this.finish();
+      const skips = key.kind === 'key' ? HURRY.includes(key.name) : key.text === ' ';
+      if (skips) return;
+    }
+    if (this.listing) return this.answerListing(key);
+    const tabbed = this.tabbed;
+    this.tabbed = false;
+    const { editor } = this.pane;
+    if (key.kind === 'text') {
+      editor.insert(key.text);
+      return this.redraw();
+    }
+    if (key.kind === 'paste') return this.paste(key.text);
+    switch (key.name) {
+      case 'enter':
+        return this.enter();
+      case 'tab':
+        return this.tab(tabbed);
+      case 'interrupt':
+        return this.signal((typed) => interrupt(this.pg, typed, this.page.now()));
+      case 'endOfInput':
+        if (!editor.text) return this.signal(() => endOfInput(this.pg, this.page.now()));
+        return this.edit('delete');
+      case 'clear':
+        this.pane.screen.write('\x1b[H\x1b[2J');
+        this.pane.view.open(this.pane.lead);
+        return this.redraw();
+      case 'escape':
+      case 'unknown':
+        return;
+      default:
+        return this.edit(key.name);
+    }
+  }
+
+  private edit(name: KeyName): void {
+    const recalls = name === 'up' || name === 'down';
+    // A question has no history of its own.
+    const done = !(recalls && this.pg.ask) && this.pane.editor.press(name);
+    if (!done) return this.page.bell();
+    this.redraw();
+    if (recalls && !this.secret) this.page.announce(this.pane.editor.text || 'Empty line');
+  }
+
+  private get secret(): boolean {
+    const kind = this.pg.ask?.kind;
+    return kind === 'password' || kind === 'polkit';
+  }
+
+  private redraw(): void {
+    const { editor, view } = this.pane;
+    if (!this.secret) view.draw(editor.text, editor.cursor);
+  }
+
+  /**
+   * A shell takes pasted lines as one block and waits for Enter. A question reads them as if
+   * they were typed, one at a time.
+   */
+  private paste(text: string): void {
+    if (!this.pg.ask) {
+      this.pane.editor.insert(text);
+      return this.redraw();
+    }
+    text.split('\n').forEach((line, k) => {
+      if (k > 0) this.press({ kind: 'key', name: 'enter' });
+      this.finish?.();
+      if (line) this.press({ kind: 'text', text: line });
+    });
+  }
+
+  private enter(): void {
+    const { pane, secret } = this;
+    pane.view.close();
+    const typed = pane.editor.take();
+    pane.screen.write('\r\n');
+    pane.lines.push(...(pane.lead + (secret ? '' : typed)).split('\n'));
+    this.show(exec(this.pg, typed, this.page.now()), '');
+  }
+
+  /** Ctrl+C and Ctrl+D: what they print goes on right after the line. */
+  private signal(send: (typed: boolean) => ExecResult): void {
+    const { pane, secret } = this;
+    pane.view.close();
+    const typed = pane.editor.take();
+    this.show(send(typed !== ''), pane.lead + (secret ? '' : typed));
+  }
+
+  private tab(again: boolean): void {
+    const { editor } = this.pane;
+    const found = complete(this.pg, editor.text, editor.cursor);
+    if (!found) return this.page.bell();
+    const before = editor.text;
+    const typed = before.slice(found.from, editor.cursor);
+    const rest = before.slice(editor.cursor);
+    editor.set(before.slice(0, found.from) + found.text + rest, found.from + found.text.length);
+    this.redraw();
+    if (!found.options.length) return this.page.announce(editor.text);
+    this.page.bell();
+    this.tabbed = found.text === typed;
+    if (!again || !this.tabbed) return;
+    if (found.options.length < ASK_ABOVE) return this.list(found.options);
+    this.pane.view.close();
+    this.pane.screen.write(`\r\nDisplay all ${found.options.length} possibilities? (y or n)`);
+    this.listing = found.options;
+  }
+
+  private answerListing(key: Key): void {
+    const options = this.listing!;
+    const yes = key.kind === 'text' && /^[yY ]/.test(key.text);
+    const no =
+      key.kind === 'key'
+        ? key.name === 'backspace' || key.name === 'interrupt'
+        : /^[nN]/.test(key.text);
+    if (!yes && !no) return this.page.bell();
+    this.listing = null;
+    if (yes) return this.list(options);
+    this.pane.screen.write('\r\n');
+    this.pane.view.open(this.pane.lead);
+    this.redraw();
+  }
+
+  private list(options: string[]): void {
+    const { pane } = this;
+    pane.view.close();
+    pane.screen.write(`\r\n${columnsOf(options, pane.screen.columns())}`);
+    pane.view.open(pane.lead);
+    this.redraw();
+    this.page.announce(
+      options.length > SPOKEN
+        ? `${options.length} names, starting with ${options.slice(0, SPOKEN).join(', ')}`
+        : options.join(', '),
+    );
+  }
+
+  /**
+   * Prints what a line led to, in its own time, then the next prompt. `row` is what the screen's
+   * last row holds already.
+   */
+  private show(result: ExecResult, row: string): void {
+    const { pane, pg: from } = this;
+    this.pg = result.playground;
+    if (result.clear) {
+      pane.screen.write('\x1b[H\x1b[2J\x1b[3J');
+      pane.lines.length = 0;
+      row = '';
+    }
+    const ends = result.partial ? result.output.length - 1 : result.output.length;
+    const lines = result.output.slice(0, ends);
+    const times = pace(result);
+    const last = this.page.still() ? 0 : times.at(-1)!;
+    let shown = 0;
+    let cancel = () => {};
+    const print = (count: number) => {
+      const next = lines.slice(shown, count);
+      if (next.length) pane.screen.write(next.map(drawn).join(''));
+      shown += next.length;
+    };
+    this.finish = () => {
+      cancel();
+      this.finish = null;
+      print(ends);
+      if (lines.length) pane.lines.push(...(row + lines.map((l) => l.text).join('\n')).split('\n'));
+      if (lines.length) row = '';
+      const open = row + (result.output[ends]?.text ?? '');
+      this.arrive(from.at);
+      pane.lead = open + prompt(this.pg);
+      pane.view.open(pane.lead, row);
+      this.speak(result, from.at);
+      this.changed();
+    };
+    const run = (elapsed: number) => {
+      if (elapsed >= last) return this.finish!();
+      print(times.filter((t, k) => k < ends && t <= elapsed).length);
+      const next = times.find((t) => t > elapsed)!;
+      cancel = this.page.later(next - elapsed, () => run(next));
+    };
+    run(0);
+  }
+
+  /** The terminal may be on another machine now, after ssh or exit. */
+  private arrive(from: number | null): void {
+    const { at } = this.pg;
+    if (at === from) return;
+    if (from !== null && this.panes.get(from) === this.pane) this.panes.delete(from);
+    if (at === null) return;
+    // sshd's new login closes the terminal that was open there.
+    const old = this.panes.get(at);
+    this.panes.set(at, this.pane);
+    if (old && old !== this.pane) this.page.close(old.screen);
+  }
+
+  private speak(result: ExecResult, server: number | null): void {
+    const { output, notes } = result;
+    const lines = output.map((l) => l.text).filter((t) => t.trim());
+    const text =
+      lines.length > SPOKEN
+        ? [`${lines.length} lines. The last ${SPOKEN}:`, ...lines.slice(-SPOKEN)]
+        : lines;
+    this.notes = [
+      ...notes.map((n, k) => ({ ...n, id: this.notes.length + k, server })).reverse(),
+      ...this.notes,
+    ];
+    const said = [...text, ...notes.map((n) => `Lab note: ${n.text}`)];
+    this.page.announce(said.join('\n') || prompt(this.pg));
+  }
+
+  private newPane(): Pane {
+    const screen = this.page.open();
+    const editor = new LineEditor(() => {
+      const host = currentHost(this.pg);
+      return this.pg.ask ? [] : (host.mongosh ?? host.shell).history;
+    });
+    const pane: Pane = { screen, editor, view: new LineView(screen), lead: '', lines: [] };
+    pane.lead = prompt(this.pg);
+    pane.view.open(pane.lead);
+    return pane;
+  }
+
+  private changed(): void {
+    const { at, ask, pending } = this.pg;
+    this.page.changed({ at, waiting: !!ask || !!pending, notes: this.notes });
+  }
+}
+
+/** The lab's own remarks are dim, and everything a program prints is plain. */
+const drawn = (line: Line): string =>
+  (line.kind === 'info' ? `${DIM}${line.text}${PLAIN}` : line.text) + '\r\n';

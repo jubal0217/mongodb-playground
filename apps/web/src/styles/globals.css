@@ -391,7 +391,196 @@ a.prov {
   display: grid;
   gap: var(--space-3xl);
 }
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--space-md) var(--space-xl);
+  align-items: start;
+}
+.play h1 {
+  font-size: var(--text-headline);
+  margin-right: auto;
+}
+.small {
+  font-size: var(--text-body-small);
+}
+.small-btn {
+  font-size: var(--text-body);
+  padding-block: var(--space-xs);
+  min-height: 36px;
+}
+.lab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-lg);
+  grid-column: 1 / -1;
+}
+.btn:disabled,
+.switch button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.switch {
+  display: flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.switch button {
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--text-body);
+  letter-spacing: 0.02em;
+  min-height: 34px;
+  padding: var(--space-2xs) var(--space-md);
+  cursor: pointer;
+}
+.switch button:first-child {
+  border-left: 0;
+}
+.switch button:hover:not(:disabled) {
+  background: var(--panel);
+}
+.switch button[aria-pressed='true'] {
+  background: var(--panel);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.term {
+  display: flex;
+  flex-direction: column;
+  height: clamp(20rem, calc(100vh - 14.5rem), 52rem);
+  background: var(--term-bg);
+  color: var(--term-fg);
+  border: 1px solid var(--term-line);
+  border-radius: var(--radius-lg);
+}
+.term:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.term[data-bell] {
+  border-color: var(--term-warn);
+}
+.term-title {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: baseline;
+  padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--term-line);
+  font-size: var(--text-body-small);
+}
+.term-title b {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: var(--text-body);
+  letter-spacing: 0.02em;
+}
+.term-title span,
+.term-wait {
+  color: var(--term-dim);
+}
+.term-title .term-aside {
+  margin-left: auto;
+  color: var(--term-warn);
+}
+.term-box {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-sm) var(--space-2xs) var(--space-sm) var(--space-md);
+}
+.term-window,
+.term-window .xterm {
+  height: 100%;
+}
+.term-window .xterm-viewport {
+  background: transparent !important;
+}
+.term-help {
+  grid-column: 1;
+}
+.lab-notes {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  gap: var(--space-md);
+  align-content: start;
+  max-height: clamp(20rem, calc(100vh - 14.5rem), 52rem);
+  overflow-y: auto;
+}
+.lab-notes h2 {
+  font-size: var(--text-title);
+}
+.lab-notes ul {
+  display: grid;
+  gap: var(--space-md);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lab-notes li {
+  display: grid;
+  gap: var(--space-xs);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.transcript {
+  width: min(60rem, calc(100vw - 2 * var(--space-lg)));
+  max-height: calc(100vh - 2 * var(--space-2xl));
+  padding: var(--space-xl);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-float);
+}
+.transcript[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.transcript::backdrop {
+  background: var(--term-bg);
+  opacity: 0.5;
+}
+.transcript pre {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  padding: var(--space-md);
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font-family: var(--f-mono);
+  font-size: var(--text-terminal);
+  line-height: 1.3;
+}
+.transcript-do {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
 @media (max-width: 959px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-notes {
+    grid-column: 1;
+    grid-row: auto;
+    max-height: none;
+  }
   .page-3,
   .page .icon-key {
     grid-template-columns: minmax(0, 1fr);
