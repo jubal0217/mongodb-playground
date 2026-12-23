@@ -1115,7 +1115,9 @@ function serverStatus(ev: Ev, cmd: Value): Value {
 }
 
 function helloOf(ev: Ev, server: Server, legacy: boolean): Value {
-  if (server.repl?.config && running(server, server.repl.config._id)) {
+  const { repl } = server;
+  // A member taken out of the set answers like a mongod that has no config yet.
+  if (repl?.config && repl.state !== 'REMOVED' && running(server, repl.config._id)) {
     return memberHello(ev.pg, server, nowMs(ev), ev.sess.conn, processId(server.mongod!), legacy);
   }
   return hello(server, nowMs(ev), ev.sess.conn, legacy);

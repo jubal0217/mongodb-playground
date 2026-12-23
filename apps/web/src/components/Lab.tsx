@@ -39,8 +39,11 @@ export function Lab({ scenario, title, servers, docmap, cards }: Props) {
   /** Counts the times the lab was started again. */
   const [round, setRound] = useState(0);
 
-  const announce = (text: string) =>
-    setSaid((all) => [...all.slice(1 - KEPT), { n: (all.at(-1)?.n ?? 0) + 1, text }]);
+  const count = useRef(0);
+  const announce = (text: string) => {
+    const n = ++count.current;
+    setSaid((all) => [...all.slice(1 - KEPT), { n, text }]);
+  };
 
   useLayoutEffect(() => {
     let gone = false;

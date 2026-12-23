@@ -137,9 +137,11 @@ export class LabSession {
     return this.page.now() + this.ahead;
   }
 
-  /** What happened in the lab since the last key: a member became primary, for example. */
+  /**
+   * What happened in the lab since the last key: a member became primary, for example. While a
+   * command's output shows, the lab's clock is already at its end, so nothing happens.
+   */
   private catchUp(): void {
-    if (this.finish) return;
     const next = catchUp(this.pg, this.now());
     if (next === this.pg) return;
     this.pg = next;
@@ -194,7 +196,7 @@ export class LabSession {
     if (!this.finish && !this.listing) this.pane.view.resize(this.pane.editor.cursor);
   }
 
-  /** The page is going away: nothing more is shown. */
+  /** The lab is over: nothing more is shown. */
   dispose(): void {
     this.untick?.();
     this.cancel();

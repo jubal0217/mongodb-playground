@@ -170,6 +170,48 @@ test('goes to another lab with the keyboard, and keeps the one it left', async (
   expect(errors).toEqual([]);
 });
 
+test('shows the lab chosen while its page is on the way', async ({ page }) => {
+  await open(page, 'install');
+  let arrive = () => {};
+  const held = new Promise<void>((done) => (arrive = done));
+  await page.route(/replica-set.*\.txt/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await picker(page).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  // Tab closes the list and stays in this lab.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await expect(picker(page)).toContainText('Install MongoDB');
+
+  await picker(page).click();
+  await page.getByRole('option', { name: /^Deploy/ }).click();
+  await expect(picker(page)).toContainText('Deploy a replica set');
+  await expect(page).toHaveURL(/install$/);
+  arrive();
+  await expect(card(page, 'mongodb2')).toBeVisible();
+});
+
+test('leaves room for the question before a reset, and never moves the terminal', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, 'replica-set');
+  const top = async () => (await page.locator('.term').boundingBox())!.y;
+  const before = await top();
+  await page.locator('.term-box').click();
+  await type(page, 'sudo systemctl stop firewalld');
+  await expect(card(page, 'mongodb0')).toContainText('on localhost only');
+  expect(await top()).toBe(before);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  const question = (await page.getByText('Start this lab again?').boundingBox())!;
+  const box = (await picker(page).boundingBox())!;
+  expect(question.x).toBeGreaterThan(box.x + box.width);
+});
+
 test('starts a lab again, after asking', async ({ page }) => {
   await open(page, 'install');
   await page.locator('.term-box').click();
@@ -189,13 +231,22 @@ test('starts a lab again, after asking', async ({ page }) => {
   await expect(notes).not.toContainText('sudo tee -a');
   await expect(input(page)).toBeFocused();
   await type(page, 'whoami');
-  await expect(screen(page)).toContainText('cloud-user\n');
+  const log = page.getByRole('log');
+  await expect(log.locator('p')).toHaveText(['The lab started again.', 'cloud-user']);
+
+  // A screen reader says a paragraph when it is new on the page, so the second time needs one too.
+  const old = await log.locator('p').first().elementHandle();
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(log.locator('p')).toHaveText(['The lab started again.']);
+  expect(await old!.evaluate((p) => p.isConnected)).toBe(false);
 });
 
 test('has a link that skips to the terminal', async ({ page }) => {
   await open(page, 'install');
+  await page.getByRole('navigation').getByRole('link').last().focus();
   await page.keyboard.press('Tab');
-  await page.getByRole('link', { name: 'Skip to the terminal' }).focus();
+  await expect(page.getByRole('link', { name: 'Skip to the terminal' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(input(page)).toBeFocused();
 });

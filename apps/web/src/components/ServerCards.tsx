@@ -46,7 +46,7 @@ export function ServerCards({ servers, cards, at, waiting, ready, onOpen }: Prop
             onClick={(e) => !off && onOpen(k, e)}
           >
             <span className="card-top">
-              <b>{s.name}</b> <span className="muted">{s.ip}</span>{' '}
+              <b>{s.name}</b> <span className="card-ip muted">{s.ip}</span>{' '}
               {here && <span className="card-here">Your session</span>}{' '}
               {card.role && (
                 <span className="chip role" data-role={card.role}>

@@ -48,6 +48,11 @@ describe('what a server card shows', () => {
     expect(ports(pg)[0]).toBe('members');
     pg = type(pg, 'sudo firewall-cmd --add-port=27017/tcp');
     expect(ports(pg)[0]).toBe('everyone');
+    pg = type(pg, 'sudo firewall-cmd --zone=internal --remove-port=27017/tcp');
+    // The members are in the internal zone, and the public zone takes everyone else.
+    expect(ports(pg)[0]).toBe('outsiders');
+    pg = type(pg, 'sudo firewall-cmd --zone=internal --remove-source=10.0.0.12');
+    expect(ports(pg)[0]).toEqual({ except: [1] });
     pg = type(pg, 'sudo firewall-cmd --panic-on');
     expect(ports(pg)).toEqual(['blocked', 'blocked', 'blocked']);
     expect(ports(type(pg, 'sudo systemctl stop firewalld'))[0]).toBe('everyone');
@@ -81,7 +86,7 @@ describe('time passing with nothing typed', () => {
     ]);
   });
 
-  it('comes to the same in one step or second by second', () => {
+  it('elects the same primary in one step or second by second', () => {
     let pg = type(PLAYGROUNDS['three-servers-replset-ready']!(), 'mongosh --quiet');
     pg = exec(pg, INITIATE, clockOf(pg) + 1).playground;
     const from = clockOf(pg);
@@ -95,6 +100,9 @@ describe('time passing with nothing typed', () => {
     pg = catchUp(pg, clockOf(pg) + 60);
     pg = type(focusServer(type(pg, 'exit'), 2), 'sudo systemctl stop mongod');
     expect(serverStatus(pg, 2)).toMatchObject({ mongod: 'stopped', role: null });
+
+    pg = type(pg, "sudo sed -i 's/rs0/rs1/' /etc/mongod.conf", 'sudo systemctl start mongod');
+    expect(serverStatus(pg, 2)).toMatchObject({ mongod: 'running', role: null });
   });
 
   it('takes out a firewall rule whose --timeout has run out', () => {
@@ -110,5 +118,20 @@ describe('time passing with nothing typed', () => {
     expect(catchUp(pg, START + 500)).toBe(pg);
     const set = type(PLAYGROUNDS['three-servers-replset-ready']!(), 'mongosh --quiet', INITIATE);
     expect(catchUp(set, clockOf(set))).toBe(set);
+  });
+});
+
+describe('a member taken out of the set', () => {
+  it('answers hello like a mongod without a config', () => {
+    let pg = type(PLAYGROUNDS['three-servers-replset-ready']!(), 'mongosh --quiet', INITIATE);
+    pg = catchUp(pg, clockOf(pg) + 30);
+    pg = type(pg, 'rs.remove("mongodb2.example.net:27017")', 'exit');
+    pg = type(focusServer(pg, 2), 'mongosh --quiet');
+    expect(serverStatus(pg, 2).role).toBe('REMOVED');
+    for (const line of ['db.hello()', 'db.isMaster()', 'rs.hello()']) {
+      const out = exec(pg, line).output.map((l) => l.text.trim());
+      expect(out).toContain("info: 'Does not have a valid replica set config',");
+      expect(out).toContain('secondary: false,');
+    }
   });
 });

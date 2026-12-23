@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useOptimistic, useRef, useState, useTransition } from 'react';
 import type { KeyboardEvent } from 'react';
 
 export interface LabChoice {
@@ -20,9 +20,12 @@ const TYPE_AHEAD_MS = 700;
 export function LabPicker({ labs }: { labs: LabChoice[] }) {
   const { scenario } = useParams<{ scenario: string }>();
   const router = useRouter();
+  const [, startTransition] = useTransition();
+  // The lab chosen, from the choice on: its page can take a while to come.
+  const [chosen, setChosen] = useOptimistic(scenario);
   const here = Math.max(
     0,
-    labs.findIndex((l) => l.id === scenario),
+    labs.findIndex((l) => l.id === chosen),
   );
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(here);
@@ -34,7 +37,12 @@ export function LabPicker({ labs }: { labs: LabChoice[] }) {
   };
   const choose = (k: number) => {
     setOpen(false);
-    if (k !== here) router.push(`/play/${labs[k]!.id}`);
+    if (k === here) return;
+    const { id } = labs[k]!;
+    startTransition(() => {
+      setChosen(id);
+      router.push(`/play/${id}`);
+    });
   };
   const find = (letter: string, now: number) => {
     const old = now - typed.current.at < TYPE_AHEAD_MS ? typed.current.text : '';
@@ -51,10 +59,9 @@ export function LabPicker({ labs }: { labs: LabChoice[] }) {
     if (e.ctrlKey || e.metaKey) return;
     const { key } = e;
     const letter = key.length === 1 && key !== ' ' && !e.altKey;
-    if (key === 'Tab') {
-      if (open) choose(active);
-      return;
-    }
+    // Tab moves on and leaves the lab as it is. In the pattern it would choose the active option,
+    // but here that opens another page, and the focus would be lost with this one.
+    if (key === 'Tab') return;
     if (letter) find(key, e.timeStamp);
     else if (!open) {
       if (!['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Home', 'End'].includes(key)) return;
@@ -81,7 +88,7 @@ export function LabPicker({ labs }: { labs: LabChoice[] }) {
           className="picker-box"
           role="combobox"
           tabIndex={0}
-          aria-labelledby="picker-label picker-value"
+          aria-labelledby="picker-label"
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls="picker-list"
@@ -90,7 +97,7 @@ export function LabPicker({ labs }: { labs: LabChoice[] }) {
           onKeyDown={onKeyDown}
           onBlur={() => setOpen(false)}
         >
-          <span id="picker-value">{labs[here]!.title}</span>
+          <span>{labs[here]!.title}</span>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
             <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>

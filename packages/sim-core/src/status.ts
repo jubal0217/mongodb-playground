@@ -3,20 +3,30 @@ import { listening } from './net';
 import type { Playground } from './playground';
 import { firewall, installed } from './queries';
 import type { MemberState } from './replset/set';
-import { replSetName, running } from './replset/set';
+import { running } from './replset/set';
 
 /**
  * What another machine gets when it connects to a server's port 27017:
  *
- * - `blocked`: the firewall turns every other server away.
+ * - `blocked`: the firewall turns every other server of the lab away, and no host outside the
+ *   lab's network gets to mongod either.
  * - `closed`: the firewall lets some through, but nothing listens on the port.
  * - `localhost`: mongod listens, but only for connections from the server itself.
- * - `only`: these servers (by index) get through and the rest don't.
  * - `members`: every server of the lab gets through, and hosts outside its network don't.
  * - `everyone`: any host gets through.
+ * - `only`: these servers (by index) get through, and nobody else.
+ * - `outsiders`: hosts outside the lab's network get through, and no server of the lab does.
+ * - `except`: any host gets through except these servers.
  */
 export type PortStatus =
-  'blocked' | 'closed' | 'localhost' | 'members' | 'everyone' | { only: number[] };
+  | 'blocked'
+  | 'closed'
+  | 'localhost'
+  | 'members'
+  | 'everyone'
+  | 'outsiders'
+  | { only: number[] }
+  | { except: number[] };
 
 /** What a server's card shows. */
 export interface ServerStatus {
@@ -34,7 +44,7 @@ const OUTSIDE = '203.0.113.1';
 export function serverStatus(pg: Playground, server: number): ServerStatus {
   const sv = pg.servers[server]!;
   const failed = sv.systemd.units['mongod.service']?.active === 'failed';
-  const set = replSetName(sv);
+  const { repl } = sv;
   return {
     mongod: sv.mongod
       ? 'running'
@@ -44,7 +54,7 @@ export function serverStatus(pg: Playground, server: number): ServerStatus {
           ? 'failed'
           : 'stopped',
     port: portStatus(pg, server),
-    role: set !== undefined && running(sv, set) ? sv.repl!.state : null,
+    role: repl?.config && running(sv, repl.config._id) ? repl.state : null,
   };
 }
 
@@ -53,10 +63,10 @@ function portStatus(pg: Playground, server: number): PortStatus | null {
   const others = pg.servers.map((_, k) => k).filter((k) => k !== server);
   if (!others.length) return null;
   const through = others.filter((k) => firewall(pg, k, server, PORT) === 'open');
-  if (!through.length) return 'blocked';
-  if (!listening(sv, sv.ip, PORT)) {
-    return listening(sv, '127.0.0.1', PORT) ? 'localhost' : 'closed';
-  }
-  if (through.length < others.length) return { only: through };
-  return verdict(sv, pg.clock, OUTSIDE, PORT) === 'accept' ? 'everyone' : 'members';
+  const open = listening(sv, sv.ip, PORT);
+  const outside = open && verdict(sv, pg.clock, OUTSIDE, PORT) === 'accept';
+  if (!through.length) return outside ? 'outsiders' : 'blocked';
+  if (!open) return listening(sv, '127.0.0.1', PORT) ? 'localhost' : 'closed';
+  if (through.length === others.length) return outside ? 'everyone' : 'members';
+  return outside ? { except: others.filter((k) => !through.includes(k)) } : { only: through };
 }

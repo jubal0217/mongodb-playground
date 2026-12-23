@@ -421,6 +421,8 @@ a.prov {
 }
 .lab-do {
   justify-self: end;
+  /* The question before a reset wraps beside the picker, not under it. */
+  max-width: calc(100% - 29rem);
 }
 .picker {
   justify-self: start;
@@ -693,6 +695,16 @@ a.prov {
   justify-content: flex-end;
   gap: var(--space-sm);
 }
+/* Three cards get too narrow for one line of state. They all turn to two, so that a card's words
+   can change without moving the terminal. */
+@media (max-width: 1199px) {
+  .card-ip {
+    display: none;
+  }
+  .card-state {
+    flex-direction: column;
+  }
+}
 @media (max-width: 959px) {
   .play {
     grid-template-columns: minmax(0, 1fr);
@@ -700,6 +712,7 @@ a.prov {
   .lab-do {
     grid-row: auto;
     justify-self: start;
+    max-width: none;
   }
   .lab-notes {
     grid-column: 1;

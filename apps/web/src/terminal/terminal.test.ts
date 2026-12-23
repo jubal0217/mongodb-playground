@@ -667,6 +667,39 @@ describe('the server cards', () => {
     expect(l.said).toEqual([expect.stringMatching(/^mongodb[12]: PRIMARY\.$/)]);
   });
 
+  it('call a restart that fails a restart, then failed', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    l.type('exit', "sudo sed -i 's/port: 27017/port: abc/' /etc/mongod.conf");
+    l.type('sudo systemctl restart mongod');
+    expect(words(l)[0]).toContain('mongod restarting');
+    l.pass(3000);
+    expect(words(l)[0]).toEqual(['mongod failed', '27017 closed']);
+  });
+
+  it('move on every second, but not while a command shows its output', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    const clock = () => l.session.playground.clock;
+    const before = clock();
+    l.pass(1000);
+    expect(clock()).toBe(before + 1);
+    l.type('exit', 'sleep 60');
+    const { playground } = l.session;
+    l.pass(2000);
+    expect(l.session.playground).toBe(playground);
+  });
+
+  it('show the rest of the output before going to another server', () => {
+    const l = lab({ servers: 2 });
+    l.type('sleep 60; echo rest');
+    l.session.switchTo(1);
+    l.pass(5000);
+    expect(l.screen()).toEqual(['[cloud-user@mongodb1 ~]$']);
+    l.session.switchTo(0);
+    expect(l.screen().slice(-2)).toEqual(['rest', P]);
+  });
+
   it('keep the pace of real time after a command that took longer in the lab', () => {
     const l = lab();
     l.type('sleep 3600; date +%s');
@@ -695,6 +728,9 @@ describe('the server cards', () => {
     expect(portWords(card({ port: { only: [1, 2] } }), NAMES)).toBe(
       '27017 open to mongodb1 and mongodb2 only',
     );
+    expect(portWords(card({ port: { except: [2] } }), NAMES)).toBe(
+      '27017 open to all but mongodb2',
+    );
     expect(portWords(card({}), NAMES)).toBeNull();
     const before = [card({ role: 'PRIMARY', port: 'members' }), card({ role: 'SECONDARY' })];
     const after = [card({ mongod: 'stopped', port: 'closed' }), card({ role: 'PRIMARY' })];
@@ -703,5 +739,8 @@ describe('the server cards', () => {
       'mongodb1: PRIMARY.',
     ]);
     expect(changes(after, after, NAMES)).toEqual([]);
+    expect(changes(after.slice(1), [card({})], ['mongodb1'])).toEqual([
+      'mongodb1: not in a replica set.',
+    ]);
   });
 });

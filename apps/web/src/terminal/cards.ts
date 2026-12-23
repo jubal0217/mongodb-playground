@@ -24,6 +24,7 @@ const PORT: Record<Extract<PortStatus, string>, string> = {
   localhost: '27017 on localhost only',
   members: '27017 open to members',
   everyone: '27017 open to all hosts',
+  outsiders: '27017 open, but not to members',
 };
 
 export const mongodWords = (card: Card): string => MONGOD[card.mongod];
@@ -31,7 +32,10 @@ export const mongodWords = (card: Card): string => MONGOD[card.mongod];
 export function portWords({ port }: Card, names: readonly string[]): string | null {
   if (port === null) return null;
   if (typeof port === 'string') return PORT[port];
-  return `27017 open to ${port.only.map((k) => names[k]).join(' and ')} only`;
+  const list = (ks: number[]) => ks.map((k) => names[k]).join(' and ');
+  return 'only' in port
+    ? `27017 open to ${list(port.only)} only`
+    : `27017 open to all but ${list(port.except)}`;
 }
 
 /** What changed on the cards, for a screen reader: one sentence a server. */
@@ -41,7 +45,8 @@ export function changes(
   names: readonly string[],
 ): string[] {
   return after.flatMap((card, k) => {
-    const words = (c: Card) => [c.role, mongodWords(c), portWords(c, names)];
+    const left = before[k]!.role && card.mongod === 'running' ? 'not in a replica set' : null;
+    const words = (c: Card) => [c.role ?? left, mongodWords(c), portWords(c, names)];
     const old = words(before[k]!);
     const news = words(card).filter((w, i) => w && w !== old[i]);
     return news.length ? [`${names[k]}: ${news.join(', ')}.`] : [];

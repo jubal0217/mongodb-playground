@@ -26,7 +26,7 @@ export interface LabPage {
 export interface Lab {
   /** Puts the lab on a page, as it was when it left the last one. */
   attach(page: LabPage): void;
-  /** Takes it off again. It goes on in the background. */
+  /** Takes it off again. The lab stands still until the next page, then catches up. */
   detach(): void;
   switchTo(server: number): void;
   transcript(): string;
