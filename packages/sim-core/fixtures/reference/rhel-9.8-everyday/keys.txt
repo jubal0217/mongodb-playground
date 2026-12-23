@@ -1,0 +1,189 @@
+# Ctrl+C and Ctrl+D. The terminal shows ^C for the first and nothing for the second.
+[cloud-user@mongodb1 ~]$ echo not run^C
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ echo "open
+> ^C
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ cat <<EOF
+> one
+> ^C
+[cloud-user@mongodb1 ~]$
+logout
+
+[cloud-user@mongodb0 ~]$ sudo dnf remove mongodb-mongosh
+...
+Is this ok [y/N]: ^COperation aborted.
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ sudo dnf remove mongodb-mongosh
+...
+Is this ok [y/N]: Operation aborted.
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ sleep 20
+^C
+[cloud-user@mongodb0 ~]$ echo $?
+130
+[cloud-user@mongodb0 ~]$ sleep 20; echo after
+^C
+[cloud-user@mongodb0 ~]$ sleep 20 || echo after
+^C
+[cloud-user@mongodb0 ~]$ ping -c 5 127.0.0.1
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.329 ms
+^C
+--- 127.0.0.1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.329/0.329/0.329/0.000 ms
+[cloud-user@mongodb0 ~]$ echo $?
+0
+[cloud-user@mongodb0 ~]$ sudo sleep 20
+^C
+[cloud-user@mongodb0 ~]$ echo $?
+130
+[cloud-user@mongodb0 ~]$ systemctl restart sshd
+==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====
+Authentication is required to restart 'sshd.service'.
+Authenticating as: root
+Password:
+[cloud-user@mongodb0 ~]$ echo $?
+130
+[cloud-user@mongodb0 ~]$ systemctl restart sshd
+==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====
+Authentication is required to restart 'sshd.service'.
+Authenticating as: root
+Password:
+** (pkttyagent:294): WARNING **: 04:33:59.922: Got unexpected EOF while reading from controlling terminal.
+
+==== AUTHENTICATION FAILED ====
+Failed to restart sshd.service: Access denied
+See system logs and 'systemctl status sshd.service' for details.
+[cloud-user@mongodb0 ~]$ echo $?
+4
+[cloud-user@mongodb0 ~]$ exit
+logout
+
+[cloud-user@mongodb1 ~]$ touch f1; rm -i f1
+rm: remove regular empty file 'f1'? ^C
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ rm -i f1
+rm: remove regular empty file 'f1'? [cloud-user@mongodb1 ~]$ ls f1
+f1
+[cloud-user@mongodb1 ~]$ rm -i f1; echo next
+rm: remove regular empty file 'f1'? ^C
+[cloud-user@mongodb1 ~]$ cp -i /etc/hosts f1
+cp: overwrite 'f1'? [cloud-user@mongodb1 ~]$ echo $?
+0
+[cloud-user@mongodb1 ~]$ cp -i /etc/hosts f1
+cp: overwrite 'f1'? ^C
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ su -
+Password:
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ su -
+Password:
+echo $?
+su: Authentication failure
+[cloud-user@mongodb1 ~]$ echo $?
+1
+[cloud-user@mongodb1 ~]$ sudo -i
+[root@mongodb1 ~]#
+logout
+[cloud-user@mongodb1 ~]$ bash
+[cloud-user@mongodb1 ~]$
+exit
+[cloud-user@mongodb1 ~]$ echo $?
+0
+[cloud-user@mongodb1 ~]$ echo "open
+>
+-bash: unexpected EOF while looking for matching `"'
+-bash: syntax error: unexpected end of file
+[cloud-user@mongodb1 ~]$ cat <<EOF
+> one
+>
+-bash: warning: here-document at line 19 delimited by end-of-file (wanted `EOF')
+one
+[cloud-user@mongodb1 ~]$ bash
+[cloud-user@mongodb1 ~]$ ^C
+[cloud-user@mongodb1 ~]$
+exit
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ cat <<EOF | grep x
+> x
+> ^C
+[cloud-user@mongodb1 ~]$ ssh nobody@127.0.0.1
+The authenticity of host '127.0.0.1 (127.0.0.1)' can't be established.
+ED25519 key fingerprint is SHA256:vaGp0iED2e7POCQhLWt1GH7gimwN0rZ91TSq8PiQgr8.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? ^C
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ ssh nobody@127.0.0.1
+The authenticity of host '127.0.0.1 (127.0.0.1)' can't be established.
+ED25519 key fingerprint is SHA256:vaGp0iED2e7POCQhLWt1GH7gimwN0rZ91TSq8PiQgr8.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? Host key verification failed.
+[cloud-user@mongodb1 ~]$ echo $?
+255
+[cloud-user@mongodb1 ~]$ exit
+logout
+
+[cloud-user@mongodb1 ~]$ echo $(echo a
+>
+-bash: unexpected EOF while looking for matching `)'
+-bash: syntax error: unexpected end of file
+[cloud-user@mongodb1 ~]$ echo $?
+2
+[cloud-user@mongodb1 ~]$ cat <<EOF
+>
+-bash: warning: here-document at line 4 delimited by end-of-file (wanted `EOF')
+[cloud-user@mongodb1 ~]$ cat <<EOF
+> body
+>
+-bash: warning: here-document at line 5 delimited by end-of-file (wanted `EOF')
+body
+[cloud-user@mongodb1 ~]$ echo $?
+0
+[cloud-user@mongodb1 ~]$ echo hi &&
+> ^C
+[cloud-user@mongodb1 ~]$ echo $?
+130
+[cloud-user@mongodb1 ~]$ echo hi &&
+>
+-bash: syntax error: unexpected end of file
+logout
+
+[cloud-user@mongodb1 ~]$ echo "b
+> c
+> ^C
+[cloud-user@mongodb1 ~]$ history 2
+  101  echo "b
+c
+  102  history 2
+[cloud-user@mongodb1 ~]$ echo "b
+> ^C
+[cloud-user@mongodb1 ~]$ history 3
+  102  history 2
+  103  echo "b
+  104  history 3
+[cloud-user@mongodb1 ~]$ cat <<EOF
+> body
+>
+-bash: warning: here-document at line 14 delimited by end-of-file (wanted `EOF')
+body
+[cloud-user@mongodb1 ~]$ history 3
+  110  echo $?
+  111  cat <<EOF
+body
+
+  112  history 3
+[cloud-user@mongodb1 ~]$ echo a\
+>
+> echo $?
+a echo 0

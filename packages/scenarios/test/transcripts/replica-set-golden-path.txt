@@ -3,66 +3,67 @@
 # the hints: hostnames, /etc/hosts, the internal zone, replSetName and bindIp, a restart, a
 # connection test from each member, then rs.initiate() on mongodb0, rs.conf() and rs.status().
 [cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb0.example.net
+#note: The prompt says localhost until a new shell starts
 #server: 1
 [cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb1.example.net
 #server: 2
 [cloud-user@localhost ~]$ sudo hostnamectl set-hostname mongodb2.example.net
 #server: 0
-[cloud-user@mongodb0 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
+[cloud-user@localhost ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
 10.0.0.10 mongodb0.example.net
 10.0.0.11 mongodb1.example.net
 10.0.0.12 mongodb2.example.net
 #server: 1
-[cloud-user@mongodb1 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
+[cloud-user@localhost ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
 10.0.0.10 mongodb0.example.net
 10.0.0.11 mongodb1.example.net
 10.0.0.12 mongodb2.example.net
 #server: 2
-[cloud-user@mongodb2 ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
+[cloud-user@localhost ~]$ printf '10.0.0.10 mongodb0.example.net\n10.0.0.11 mongodb1.example.net\n10.0.0.12 mongodb2.example.net\n' | sudo tee -a /etc/hosts
 10.0.0.10 mongodb0.example.net
 10.0.0.11 mongodb1.example.net
 10.0.0.12 mongodb2.example.net
 #server: 0
-[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+[cloud-user@localhost ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
 success
-[cloud-user@mongodb0 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+[cloud-user@localhost ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
 success
-[cloud-user@mongodb0 ~]$ sudo firewall-cmd --reload
+[cloud-user@localhost ~]$ sudo firewall-cmd --reload
 success
 #server: 1
-[cloud-user@mongodb1 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+[cloud-user@localhost ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
 success
-[cloud-user@mongodb1 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+[cloud-user@localhost ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
 success
-[cloud-user@mongodb1 ~]$ sudo firewall-cmd --reload
+[cloud-user@localhost ~]$ sudo firewall-cmd --reload
 success
 #server: 2
-[cloud-user@mongodb2 ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
+[cloud-user@localhost ~]$ sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24
 success
-[cloud-user@mongodb2 ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
+[cloud-user@localhost ~]$ sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp
 success
-[cloud-user@mongodb2 ~]$ sudo firewall-cmd --reload
+[cloud-user@localhost ~]$ sudo firewall-cmd --reload
 success
 #server: 0
-[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
 #server: 1
-[cloud-user@mongodb1 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
 #server: 2
-[cloud-user@mongodb2 ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/^#replication:/replication:\n   replSetName: "rs0"/' /etc/mongod.conf
 #server: 0
-[cloud-user@mongodb0 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf
 #server: 1
-[cloud-user@mongodb1 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' /etc/mongod.conf
 #server: 2
-[cloud-user@mongodb2 ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
+[cloud-user@localhost ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
 #server: 0
-[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 1
-[cloud-user@mongodb1 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 2
-[cloud-user@mongodb2 ~]$ sudo systemctl restart mongod
+[cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 0
-[cloud-user@mongodb0 ~]$ mongosh --host mongodb1.example.net --port 27017
+[cloud-user@localhost ~]$ mongosh --host mongodb1.example.net --port 27017
 Current Mongosh Log ID:	6b17c7c277e7d9a39f1931b7
 Connecting to:		mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:		9.0.9
@@ -82,7 +83,7 @@ You can opt-out by running the disableTelemetry() command.
 ------
 
 test> exit
-[cloud-user@mongodb0 ~]$ mongosh --host mongodb2.example.net --port 27017
+[cloud-user@localhost ~]$ mongosh --host mongodb2.example.net --port 27017
 Current Mongosh Log ID:	6b17c7d01b54ae1cc477297f
 Connecting to:		mongodb://mongodb2.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:		9.0.9
@@ -99,7 +100,7 @@ For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
 
 test> exit
 #server: 1
-[cloud-user@mongodb1 ~]$ mongosh --host mongodb0.example.net --port 27017
+[cloud-user@localhost ~]$ mongosh --host mongodb0.example.net --port 27017
 Current Mongosh Log ID:	6b17c7de4b591ea6a71a0c20
 Connecting to:		mongodb://mongodb0.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:		9.0.9
@@ -119,7 +120,7 @@ You can opt-out by running the disableTelemetry() command.
 ------
 
 test> exit
-[cloud-user@mongodb1 ~]$ mongosh --host mongodb2.example.net --port 27017
+[cloud-user@localhost ~]$ mongosh --host mongodb2.example.net --port 27017
 Current Mongosh Log ID:	6b17c7ec01a19d76b26ef9ac
 Connecting to:		mongodb://mongodb2.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:		9.0.9
@@ -136,7 +137,7 @@ For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
 
 test> exit
 #server: 2
-[cloud-user@mongodb2 ~]$ mongosh --host mongodb0.example.net --port 27017
+[cloud-user@localhost ~]$ mongosh --host mongodb0.example.net --port 27017
 Current Mongosh Log ID:	6b17c7fa60fcc66d7e410233
 Connecting to:		mongodb://mongodb0.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:		9.0.9
@@ -156,7 +157,7 @@ You can opt-out by running the disableTelemetry() command.
 ------
 
 test> exit
-[cloud-user@mongodb2 ~]$ mongosh --host mongodb1.example.net --port 27017
+[cloud-user@localhost ~]$ mongosh --host mongodb1.example.net --port 27017
 Current Mongosh Log ID:	6b17c808e76806f4b4b7a821
 Connecting to:		mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
 Using MongoDB:		9.0.9
@@ -173,7 +174,7 @@ For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
 
 test> exit
 #server: 0
-[cloud-user@mongodb0 ~]$ mongosh
+[cloud-user@localhost ~]$ mongosh
 Current Mongosh Log ID:	6b17c816dbecf170e71ff5b8
 Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
 Using MongoDB:		9.0.9

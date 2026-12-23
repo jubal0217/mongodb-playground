@@ -200,7 +200,7 @@ describe('engine properties', () => {
       }),
       { numRuns: 400 },
     );
-    expect(exec(start(), "printf '\\'").output).toEqual([{ text: '\\', kind: 'out' }]);
+    expect(exec(start(), "printf '\\'").output).toMatchObject([{ text: '\\', kind: 'out' }]);
   });
 
   it('never moves the clock back, whatever real times are passed in', () => {

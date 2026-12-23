@@ -1,6 +1,8 @@
-export { exec, prompt, SECONDS_PER_COMMAND } from './exec';
+export { endOfInput, exec, interrupt, prompt, SECONDS_PER_COMMAND } from './exec';
 export type { ExecResult } from './exec';
 export { nextRandom } from './rng';
+export { complete } from './shell/complete';
+export type { Completion } from './shell/complete';
 export { parse } from './shell/parse';
 export type { ParseResult, Script } from './shell/parse';
 export type { Line, LineKind, Note } from './shell/run';

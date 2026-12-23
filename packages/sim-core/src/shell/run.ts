@@ -12,6 +12,8 @@ export type LineKind = 'out' | 'err' | 'info';
 export interface Line {
   text: string;
   kind: LineKind;
+  /** The lab clock when it was printed. The wait after a line is a command taking its time. */
+  at: number;
 }
 
 /** A note shown outside the terminal: a mistake the learner made, or a tip (`info`). */
@@ -24,6 +26,7 @@ export interface Note {
 export class Screen {
   lines: Line[] = [];
   open = false;
+  constructor(readonly clock: () => number) {}
 
   write(text: string, kind: LineKind): void {
     const parts = text.split('\n');
@@ -32,7 +35,7 @@ export class Screen {
       if (last && p === '') return;
       const prev = this.lines[this.lines.length - 1];
       if (k === 0 && this.open && prev) prev.text += p;
-      else this.lines.push({ text: p, kind });
+      else this.lines.push({ text: p, kind, at: this.clock() });
     });
     if (text) this.open = parts[parts.length - 1] !== '';
   }
@@ -110,6 +113,8 @@ export interface Call {
   user: string;
   tty: boolean;
   ctl: Ctl;
+  /** Variables set in front of the command, for it alone. */
+  env?: Record<string, string>;
   out: Sink;
   err: Sink;
   /** A dim line from the lab itself, not from the real tool. */
@@ -266,7 +271,11 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
   }
 
   if (!argv.length) {
-    for (const [name, value] of assigns) s.host.shell.vars[name] = value;
+    const { shell } = s.host;
+    for (const [name, value] of assigns) {
+      if (!Object.hasOwn(shell.vars, name)) (shell.unexported ??= []).push(name);
+      shell.vars[name] = value;
+    }
     // `x=$(cmd)` ends with cmd's status.
     const ran = cmd.assigns.some((a) => a.value.some((p) => p.t === 'sub'));
     return ran ? s.host.shell.status : 0;
@@ -275,6 +284,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
   if (aliased) argv.splice(1, 0, '-i');
   const [out, err] = [fds.get(1)!, fds.get(2)!];
   const call = makeCall(s, argv, { stdin, piped, out, err, tty }, ctl);
+  if (assigns.length) call.env = Object.fromEntries(assigns);
   let status = dispatch(call, 'shell');
   if (ctl.ask && (files.has(out) || files.has(err)))
     ctl.ask.output = { out: files.get(out), err: files.get(err) };
@@ -383,7 +393,7 @@ function varValue(s: Session, name: string): string {
     case 'OLDPWD':
       return sh.oldCwd;
     case 'HOSTNAME':
-      return s.host.hostname;
+      return sh.vars.HOSTNAME ?? s.host.hostname;
     case '$':
       return String(sh.pid ?? 4242);
     default:

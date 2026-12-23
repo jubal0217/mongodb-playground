@@ -1,4 +1,4 @@
-import { resolvePath, stat } from '../fs';
+import { children, isDir, resolvePath, stat } from '../fs';
 import { NOT_INSTALLED } from '../image';
 import { BASH_BUILTINS, USR_BIN, USR_SBIN } from '../image-commands';
 import type { Ask, FileNode, Host } from '../playground';
@@ -32,7 +32,7 @@ import {
 } from './sysinfo';
 import { groupsCmd, id, whoami } from './ids';
 import { answerHostKey, ssh } from './ssh';
-import { su, sudo } from './sudo';
+import { bashCmd, su, sudo } from './sudo';
 import { git } from './git';
 import { journalctl } from './journalctl';
 import { make } from './make';
@@ -43,6 +43,7 @@ import { answerPolkit, systemctl } from './systemctl';
 
 /** Programs on the lab servers, looked up after the builtins. sudo sees only these. */
 const PROGRAMS = new Map<string, Cmd>([
+  ['bash', bashCmd],
   ['cat', cat],
   ['cd', cdProgram],
   ['clear', clear],
@@ -165,6 +166,20 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
     c.note(`${name} isn't installed on this RHEL 9 image.${tip ? ' ' + tip : ''}`, 'info');
   }
   return from === 'sudo' ? 1 : 127;
+}
+
+/** What Tab offers for the first word of a command. */
+export function commandNames(host: Host): string[] {
+  // Only a server has /usr/bin. On the laptop the lab runs ssh, clear and the shell's builtins.
+  if (!isDir(host, '/usr/bin')) return ['clear', 'ssh', ...BUILTINS.keys()];
+  return [...programsIn(host, '/usr/bin'), ...programsIn(host, '/usr/sbin'), ...BASH_BUILTINS];
+}
+
+/** The programs in a directory: the image's own aren't in the lab's file system. */
+export function programsIn(host: Host, dir: string): string[] {
+  const image = dir === '/usr/bin' ? USR_BIN : dir === '/usr/sbin' ? USR_SBIN : [];
+  const added = children(host, dir).map((n) => (n === 'iptables-nft' ? 'iptables' : n));
+  return [...new Set([...image, ...added])];
 }
 
 /** Answers a question a command put to the learner. Returns the command's exit status. */

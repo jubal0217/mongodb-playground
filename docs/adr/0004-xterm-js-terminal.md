@@ -10,8 +10,15 @@ The playground needs a terminal that feels real. xterm.js only draws the termina
 
 ## Decision
 
-Use xterm.js 6.0.0 with three parts of our own: a line editor (arrow keys, history, Tab completion, Ctrl+A, E, U, K, W, C and L, paste), a pacer that prints slow commands line by line, and type-ahead, so keys pressed while output prints run afterwards. Screen reader mode in xterm.js stays off because it reads output twice in NVDA, JAWS and VoiceOver. Each command's output is announced once, and a Transcript button shows the session as plain text.
+Use xterm.js 6.0.0 with two parts of our own, in `apps/web/src/terminal`:
+
+- A line editor that does what RHEL 9's bash does: arrow keys, history, Tab completion, paste, and Ctrl+A, E, U, K, W, Y, C, D and L. The simulator works out what Tab finds, because it knows the server's files.
+- A pacer. A command that takes no lab time prints at once. The others print line by line for as long as the real one would take, up to 3 seconds. Any key shows the rest, and what you type goes on the next line. That includes Ctrl+C: the simulator has run the whole line by the time its output starts, so nothing stops halfway.
+
+xterm.js and the simulator load after the page has painted.
+
+Screen reader mode in xterm.js stays off because it reads output twice in NVDA, JAWS and VoiceOver. Each command's output is announced once, and a Transcript button shows the session as plain text.
 
 ## Consequences
 
-xterm.js adds about 120 kB gzipped on the playground page. The project is built for laptops and desktops with a keyboard. xterm.js's maintainers describe mobile support as minimal, so phones stay usable but are not a target.
+xterm.js adds 88 kB gzipped to the playground page. With the simulator, the scenarios and Next.js, the page loads about 430 kB of JavaScript. The project is built for laptops and desktops with a keyboard. xterm.js's maintainers describe mobile support as minimal, so phones stay usable but are not a target.

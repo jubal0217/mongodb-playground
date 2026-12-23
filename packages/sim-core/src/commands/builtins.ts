@@ -216,10 +216,12 @@ export const cdProgram: Cmd = (c) => {
 };
 
 const exportCmd: Cmd = (c) => {
-  const vars = c.s.host.shell.vars;
+  const { shell } = c.s.host;
+  const { vars } = shell;
   const args = c.argv.slice(1).filter((a) => a !== '-p');
   if (!args.length) {
-    for (const k of Object.keys(vars).sort()) c.out(`declare -x ${k}="${vars[k]}"\n`);
+    const names = Object.keys(vars).filter((k) => !shell.unexported?.includes(k));
+    for (const k of names.sort()) c.out(`declare -x ${k}="${vars[k]}"\n`);
     return 0;
   }
   let status = 0;
@@ -228,14 +230,21 @@ const exportCmd: Cmd = (c) => {
     if (!m) {
       c.err(`${bash(c.s)}: export: \`${a}': not a valid identifier\n`);
       status = 1;
-    } else if (m[2] !== undefined) vars[m[1]!] = m[2];
+    } else {
+      if (m[2] !== undefined) vars[m[1]!] = m[2];
+      shell.unexported = shell.unexported?.filter((n) => n !== m[1]);
+    }
   }
   return status;
 };
 
+/** `exit` or Ctrl+D on the laptop. */
+export const LAPTOP_EXIT =
+  "(this is your laptop, outside the lab; there's no server session to close)";
+
 const exit: Cmd = (c) => {
   if (c.s.host === c.s.playground.laptop) {
-    c.info("(this is your laptop, outside the lab; there's no server session to close)");
+    c.info(LAPTOP_EXIT);
     return 0;
   }
   if (c.argv[0] === 'logout' && !c.s.host.shell.login) {

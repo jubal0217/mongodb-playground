@@ -78,6 +78,8 @@ export interface MongoshSession {
   vars: Record<string, Value>;
   /** Lines of an unfinished command, while the `|` prompt shows. */
   pending: string[] | null;
+  /** Ctrl+C came on an empty line just before, and another one leaves mongosh. */
+  interrupted?: boolean;
   history: string[];
   /** Connected through a replica set connection string: commands go to its primary. */
   rs?: string;
@@ -237,7 +239,7 @@ export function mongoshInput(s: Session, client: Server, input: string): number 
     info: (text) => s.screen.write(text + '\n', 'info'),
     exit: null,
   };
-  if (input === '\x04' && !sess.pending) return 0;
+  delete sess.interrupted;
   if (!sess.pending && !input.trim()) {
     // The REPL prints the empty line's undefined as an empty line.
     ev.write('\n');

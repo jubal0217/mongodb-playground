@@ -184,6 +184,14 @@ function setHostname(c: Call, sv: Server, name: string, which: string[]): number
   }
   name = clean;
   sv.hostname = name;
+  const short = name.split('.')[0]!;
+  const prompt = sv.shell.hostname?.split('.')[0];
+  if (prompt !== undefined && prompt !== short) {
+    c.note(
+      `The prompt says ${prompt} until a new shell starts, because bash reads the server's name once. To see ${short} there, type bash, or exit and ssh in again.`,
+      'info',
+    );
+  }
   const f = sv.fs.files['/etc/hostname'];
   const t = now(c.s.playground);
   if (f) {

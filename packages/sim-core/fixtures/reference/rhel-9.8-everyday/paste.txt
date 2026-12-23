@@ -1,0 +1,60 @@
+# Several lines pasted at once, then Enter.
+[cloud-user@mongodb1 ptest]$ sudo dnf remove mongodb-mongosh
+echo next
+...
+Is this ok [y/N]: n
+Operation aborted.
+next
+[cloud-user@mongodb1 ptest]$ sudo -i
+whoami
+echo hi
+[root@mongodb1 ~]# pwd
+/root
+[root@mongodb1 ~]#
+logout
+cloud-user
+hi
+[cloud-user@mongodb1 ptest]$   echo lead
+
+# note
+echo $? "a
+b"
+foo(
+echo end
+lead
+0 a
+b
+-bash: syntax error near unexpected token `newline'
+end
+[cloud-user@mongodb1 ptest]$ history 8
+   56  whoami
+   57  echo hi
+   58    echo lead
+   59  # note
+   60  echo $? "a
+b"
+   61  foo(
+   62  echo end
+   63  history 8
+[cloud-user@mongodb1 ptest]$ echo line1 \
+  more
+line1 more
+[cloud-user@mongodb1 ptest]$ history 2
+   64  echo line1   more
+   65  history 2
+[cloud-user@mongodb1 ptest]$ exit
+logout
+
+# With Ctrl+C at the question, then while sleep runs.
+[cloud-user@mongodb1 ~]$ touch f; rm -i f; echo same
+echo pasted
+rm: remove regular empty file 'f'? ^C
+pasted
+[cloud-user@mongodb1 ~]$ echo $?
+0
+[cloud-user@mongodb1 ~]$ sleep 20; echo same
+echo pasted2
+^C
+pasted2
+[cloud-user@mongodb1 ~]$ echo $?
+0

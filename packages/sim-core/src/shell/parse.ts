@@ -34,11 +34,16 @@ export type Script = AndOr[];
 
 export type ParseResult =
   | { kind: 'ok'; script: Script }
-  | { kind: 'incomplete' }
+  | { kind: 'incomplete'; open?: Open }
   | { kind: 'error'; token: string }
   | { kind: 'unsupported'; what: string };
 
-class Incomplete {}
+/** What bash is still looking for: a closing quote or bracket, or a heredoc's end line. */
+export type Open = { quote: string } | { heredoc: string };
+
+class Incomplete {
+  constructor(readonly open?: Open) {}
+}
 class SyntaxError {
   constructor(readonly token: string) {}
 }
@@ -108,7 +113,7 @@ class Lexer {
     }
     if (s[this.i] === '#') while (this.i < s.length && s[this.i] !== '\n') this.i++;
     if (this.i >= s.length) {
-      if (this.heredocs.length) throw new Incomplete();
+      if (this.heredocs.length) throw new Incomplete({ heredoc: this.heredocs[0]!.delim });
       return { k: 'eof' };
     }
     if (s[this.i] === '\n') {
@@ -142,7 +147,7 @@ class Lexer {
       const c = s[this.i]!;
       if (c === "'") {
         const end = s.indexOf("'", this.i + 1);
-        if (end < 0) throw new Incomplete();
+        if (end < 0) throw new Incomplete({ quote: "'" });
         lit(s.slice(this.i + 1, end), true);
         this.i = end + 1;
       } else if (c === '"') {
@@ -171,7 +176,7 @@ class Lexer {
   /** `...` with backquotes: `$(...)` in its older form, where a backslash escapes ` $ and \. */
   backquoted(parts: Word, q: boolean): void {
     const m = /^`((?:[^`\\]|\\[^])*)`/.exec(this.src.slice(this.i));
-    if (!m) throw new Incomplete();
+    if (!m) throw new Incomplete({ quote: '`' });
     parts.push({ t: 'sub', src: m[1]!.replace(/\\([`$\\])/g, '$1'), q });
     this.i += m[0].length;
   }
@@ -179,7 +184,7 @@ class Lexer {
   private doubleQuoted(parts: Word, lit: (v: string, q: boolean) => void): void {
     const s = this.src;
     for (;;) {
-      if (this.i >= s.length) throw new Incomplete();
+      if (this.i >= s.length) throw new Incomplete({ quote: '"' });
       const c = s[this.i]!;
       if (c === '"') {
         this.i++;
@@ -211,9 +216,9 @@ class Lexer {
       this.i = end + 1;
     } else if (rest.startsWith('{')) {
       const end = s.indexOf('}', this.i);
-      if (end < 0) throw new Incomplete();
+      if (end < 0) throw new Incomplete({ quote: '}' });
       const name = s.slice(this.i + 2, end);
-      if (!/^([A-Za-z_][A-Za-z0-9_]*|[?$#@*0-9])$/.test(name))
+      if (!/^([A-Za-z_][A-Za-z0-9_]*|[?$#@*!0-9])$/.test(name))
         throw new Unsupported('${...} with more than a name in it');
       parts.push({ t: 'var', name, q });
       this.i = end + 1;
@@ -221,7 +226,7 @@ class Lexer {
       const name = NAME.exec(rest)![0];
       parts.push({ t: 'var', name, q });
       this.i += 1 + name.length;
-    } else if (/^[?$#@*0-9]/.test(rest)) {
+    } else if (/^[?$#@*!0-9]/.test(rest)) {
       parts.push({ t: 'var', name: rest[0]!, q });
       this.i += 2;
     } else {
@@ -234,7 +239,7 @@ class Lexer {
     for (const h of this.heredocs.splice(0)) {
       const lines: string[] = [];
       for (;;) {
-        if (this.i >= this.src.length) throw new Incomplete();
+        if (this.i >= this.src.length) throw new Incomplete({ heredoc: h.delim });
         let end = this.src.indexOf('\n', this.i);
         if (end < 0) end = this.src.length;
         let line = this.src.slice(this.i, end);
@@ -242,7 +247,7 @@ class Lexer {
         if (h.strip) line = line.replace(/^\t+/, '');
         if (line === h.delim) break;
         lines.push(line);
-        if (end === this.src.length) throw new Incomplete();
+        if (end === this.src.length) throw new Incomplete({ heredoc: h.delim });
       }
       const body = lines.map((l) => l + '\n').join('');
       h.redirect.target = h.expand ? heredocWord(body) : [{ t: 'lit', v: body, q: true }];
@@ -264,7 +269,7 @@ function matchParen(s: string, from: number): number {
     } else if (c === '(') depth++;
     else if (c === ')' && --depth === 0) return i;
   }
-  throw new Incomplete();
+  throw new Incomplete({ quote: ')' });
 }
 
 /** A heredoc body with an unquoted delimiter: `$` expansions work, quotes are plain text. */
@@ -477,7 +482,7 @@ export function parse(src: string): ParseResult {
   try {
     return { kind: 'ok', script: new Parser(new Lexer(src)).script() };
   } catch (e) {
-    if (e instanceof Incomplete) return { kind: 'incomplete' };
+    if (e instanceof Incomplete) return { kind: 'incomplete', open: e.open };
     if (e instanceof SyntaxError) return { kind: 'error', token: e.token };
     if (e instanceof Unsupported) return { kind: 'unsupported', what: e.what };
     throw e;

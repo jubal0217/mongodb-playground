@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { exec, prompt, SECONDS_PER_COMMAND } from '../src';
+import { endOfInput, exec, prompt, SECONDS_PER_COMMAND } from '../src';
 import type { Playground } from '../src';
 import { inspect } from '../src/mongosh/inspect';
 import { parseJs } from '../src/mongosh/parse';
@@ -136,6 +136,14 @@ class Lab {
     this.pg = r.playground;
     this.screen.push(p + shown, ...r.output.map((o) => o.text));
   }
+  /** Ctrl+D on an empty line. */
+  end(): void {
+    this.t += 3;
+    const p = prompt(this.pg);
+    const r = endOfInput(this.pg, START + 600 + this.t);
+    this.pg = r.playground;
+    this.screen.push(p + r.output[0]!.text, ...r.output.slice(1).map((o) => o.text));
+  }
   /** Runs a command as root on server k, off screen. */
   on(k: number, cmd: string): void {
     const at = this.pg.at;
@@ -195,7 +203,7 @@ function replaySession(name: string, lab = recordingLab()): { got: string[]; wan
   for (const step of ref(`${name}.steps`).split('\n').filter(Boolean)) {
     if (step.startsWith('# sleep ')) lab.t += Number(step.slice(8));
     else if (step.startsWith('!')) offScreen(lab, step);
-    else if (step === '^D') lab.type('\x04', '');
+    else if (step === '^D') lab.end();
     else lab.type(step.slice(2));
   }
   const want = ref(`${name}.txt`)

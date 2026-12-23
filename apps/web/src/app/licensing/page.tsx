@@ -17,6 +17,11 @@ export default function LicensingPage() {
           The source code is released under the MIT licence. You can read the full text in the{' '}
           <a href={`${siteConfig.repository}/blob/main/LICENSE`}>LICENSE file</a>.
         </p>
+        <p>
+          The terminal is drawn by xterm.js, and the site runs on Next.js and React. All three are
+          under the MIT licence. Their notices, and the fonts&apos; licences, are in{' '}
+          <a href="/licenses.txt">licenses.txt</a>.
+        </p>
       </section>
 
       <section>
