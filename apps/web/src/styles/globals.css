@@ -392,6 +392,8 @@ a.prov {
   gap: var(--space-3xl);
 }
 .play {
+  /* Less room above it than on other pages, for a taller terminal. */
+  margin-top: calc(-1 * var(--space-lg));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
   gap: var(--space-md) var(--space-xl);
@@ -468,6 +470,9 @@ a.prov {
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
   cursor: pointer;
+}
+.picker-list span {
+  white-space: nowrap;
 }
 .picker-list [aria-selected='true'] {
   background: var(--accent-soft);
@@ -571,7 +576,7 @@ a.prov {
 .term {
   display: flex;
   flex-direction: column;
-  height: clamp(20rem, calc(100vh - 17rem), 52rem);
+  height: clamp(20rem, calc(100vh - 16rem), 52rem);
   background: var(--term-bg);
   color: var(--term-fg);
   border: 1px solid var(--term-line);
@@ -627,7 +632,7 @@ a.prov {
   display: grid;
   gap: var(--space-md);
   align-content: start;
-  max-height: clamp(20rem, calc(100vh - 17rem), 52rem);
+  max-height: clamp(20rem, calc(100vh - 16rem), 52rem);
   overflow-y: auto;
 }
 .lab-notes h2 {

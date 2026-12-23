@@ -266,14 +266,17 @@ Each pair must reach its minimum ratio in light and in dark (the dark value of e
 | `accent-ink`          | `bg`             | 4.5     | Links                              |
 | `accent-ink`          | `surface`        | 4.5     | Links in the footer                |
 | `accent-ink`          | `accent-soft`    | 4.5     | Text on a selected row             |
+| `fg`                  | `accent-soft`    | 4.5     | Current lab in the picker's list   |
+| `muted`               | `accent-soft`    | 4.5     | Its number of servers              |
 | `accent`              | `bg`             | 3       | Focus ring, progress               |
 | `accent`              | `surface`        | 3       | Focus ring on the header and cards |
 | `official`            | `bg`             | 4.5     | MongoDB docs icon label            |
 | `official`            | `surface`        | 4.5     | Running light, PRIMARY label       |
+| `official`            | `panel`          | 4.5     | The same on a hovered server card  |
 | `official`            | `official-soft`  | 4.5     | Icon label on its tint             |
 | `ok-ink`              | `ok-soft`        | 4.5     | Done label                         |
 | `ok`                  | `surface`        | 3       | Done tick                          |
-| `err`                 | `surface`        | 4.5     | Error text                         |
+| `err`                 | `surface`        | 4.5     | Error text, failed light           |
 | `err`                 | `err-soft`       | 4.5     | Error note                         |
 | `warn-ink`            | `warn-soft`      | 4.5     | Lab only icon label                |
 | `warn-line`           | `warn-soft`      | 3       | Note border                        |
@@ -330,7 +333,7 @@ All three are open fonts served from the site itself.
 
 Content sits in one centred column up to 1240px wide with 16px gutters. Reading text stops at `--measure` (50ch). The site is designed for laptop and desktop windows; nothing is designed or tested at phone size. At 400% zoom a laptop window is 320 CSS pixels wide, so every page still reflows to one column without sideways scrolling, and the header stops being sticky in short or narrow windows. That reflow is the only narrow layout: there are no phone-only controls.
 
-The playground fills the window below the header. Its page title uses Headline instead of Display, to leave the height to the terminal, and the terminal is at least 80 characters wide in a 1280px window. Below `split` (960px) the lab notes go under the terminal. In a 1280×800 window, the open step card shows everything down to its Next step button without scrolling, and the lab panel is 440px to 480px wide.
+The playground fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab notes beside it. The picker shows the lab's name, so the page title is there for screen readers only. In a 1280×800 window the terminal has at least 80 columns and 24 rows. Below `split` (960px) the lab notes go under the terminal. In a 1280×800 window, the open step card shows everything down to its Next step button without scrolling, and the lab panel is 440px to 480px wide.
 
 **The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
 
@@ -381,10 +384,6 @@ A short message about the lab itself: Ink text on Caution tint with a full 1px C
 
 xterm.js on `term-bg` with 6px corners, a 1px `term-line` border so its edge shows in dark mode, and the mono face at 0.875rem. Its title bar names the server you are on, and says so when a question or an unfinished command keeps you from changing servers. The scrollbar is `term-selection`, 10px wide. Focus draws the Signal Blue ring outside the window; inside dark blocks the focus colour is `term-focus`. The theme is read from the tokens and updated whenever the page theme changes. The lab's own notes are `term-dim` in upright text, because the mono face is loaded without italics.
 
-### Server switch
-
-The replica set page has one button per server in a row, with a 1px Rule Strong outline and 2px corners. The server you are on has the Shelf fill, the 2px Signal Blue underline of a current nav link, and `aria-pressed`. The others turn off while the terminal waits for an answer.
-
 ### Lab notes
 
 What the lab has to say about a command goes in a 20rem column beside the terminal, newest first, and never in the terminal. Each note starts with a chip, Mistake or Tip, and the server's name when there is more than one. A 1px Rule separates the notes, and the list scrolls when it gets longer than the terminal.
@@ -393,9 +392,19 @@ What the lab has to say about a command goes in a 20rem column beside the termin
 
 A dialog with the terminal's text as plain mono text on `term-bg`, to read, search or copy. Sheet background, 6px corners and the Float shadow.
 
+### Lab picker
+
+A select-only combobox that names the lab you are in: Title type on Sheet, a 1px Rule Strong outline, 2px corners. Its list has the Tip shadow and 4px corners and gives each lab's number of servers. The lab you are in has a Signal Wash fill, and the option the keyboard is on has a 2px Signal Blue outline. The focus stays on the picker after a choice.
+
+### Reset
+
+A secondary button that turns into a question in place, with "Start again" and "Cancel". Cancel has the focus first, and Esc cancels.
+
 ### Server card
 
-A strip one or two lines tall (about 56px): the server's name, whether you have a session, mongod's state, whether port 27017 is open, and PRIMARY or SECONDARY, each in words. The running light is MongoDB green, the off light is Off Light, and the logged-in card has the Session Amber ring. Nothing on the card loops forever, and a hostname never breaks in the middle.
+One button per server above the terminal, on Sheet with a 1px Rule Strong outline and 2px corners, 66px tall. A click opens that server's terminal. The first line has the server's name, its address, "Your session" on the one you are on, and at the right its state in the replica set as a chip: PRIMARY in MongoDB green, the others in Pencil. The second line has mongod's state with its light, and what other machines get on port 27017: "blocked by the firewall", "closed", "on localhost only", "open to members", "open to all hosts", or the names of the servers that get through. The install lab has one server and no port line.
+
+The running light is MongoDB green, a failed one Fault Red, and the off light Off Light. The light blinks only while a replica set member stops or restarts, which takes 15 seconds in the lab and 3 on the page. No card says "starting", because `systemctl start mongod` returns at once and the recorded mongod listens within half a second. The card you are on has the Session Amber ring. While the terminal waits for an answer the other cards don't open, and their text stays at full contrast. One card sits in the middle, three fill the width, and a hostname never breaks in the middle.
 
 ### Step card
 
