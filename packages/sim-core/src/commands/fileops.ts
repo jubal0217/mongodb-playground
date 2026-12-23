@@ -1,29 +1,32 @@
 import { collate } from '../collate';
 import { contextOf, newContext } from '../contexts';
-import type { Node } from '../fs';
 import {
   byteLength,
   canChange,
   children,
   fileNow,
+  kernelOnly,
+  newDirPath,
   parentOf,
-  readFile,
   resolvePath,
   stat,
   stickyBlocks,
   touchDir,
 } from '../fs';
 import { IMAGE_BUILT, umaskFor } from '../image';
-import type { Ask, DirNode, FileNode, Host } from '../playground';
+import type { DirNode, FileNode, Host } from '../playground';
 import type { Call, Cmd } from '../shell/run';
 import { COLUMNS } from '../term';
 import { allowed, primaryGroup, R, W } from '../users';
 import type { LongOpts } from './getopt';
 import { getopt, quote } from './getopt';
 
-/** coreutils quotes names in its messages for the shell: 'name'. mkdir's errors use quote(). */
+/**
+ * coreutils quotes names in its messages for the shell: 'name', or "it's" when that needs no
+ * escapes inside. mkdir's errors use quote().
+ */
 export const shq = (s: string): string =>
-  /^[A-Za-z0-9._@%+=:,/-]+$/.test(s) ? `'${s}'` : `'${s.replace(/'/g, "'\\''")}'`;
+  s.includes("'") && /^[\w%+,./:@\]{}#~' -]+$/.test(s) ? `"${s}"` : `'${s.replace(/'/g, "'\\''")}'`;
 
 /** Parses options; on a bad one prints coreutils' two lines and returns the exit status. */
 export function opts(
@@ -37,10 +40,17 @@ export function opts(
       has: (k: string) => boolean;
       val: (k: string) => string | undefined;
       all: (k: string) => string[];
+      /** The options in the order typed. */
+      list: [string, string | undefined][];
       args: string[];
     }
   | number {
   const p = getopt(prog, c.argv.slice(1), short, long, false);
+  const meta = c.argv.slice(1).find((a) => a === '--help' || a === '--version');
+  if (meta) {
+    c.info(`(${prog} ${meta} isn't simulated yet)`);
+    return 1;
+  }
   if ('error' in p) {
     c.err(`${p.error}Try '${prog} --help' for more information.\n`);
     return status;
@@ -49,6 +59,7 @@ export function opts(
     has: (k) => p.opts.some(([o]) => o === k),
     val: (k) => [...p.opts].reverse().find(([o]) => o === k)?.[1],
     all: (k) => p.opts.filter(([o]) => o === k).map(([, v]) => v ?? ''),
+    list: p.opts,
     args: p.operands,
   };
 }
@@ -62,7 +73,7 @@ export function unsupported(c: Call, prog: string, flags: string[]): number | nu
 }
 
 const now = () => fileNow();
-const mtime = (n: FileNode | DirNode) => n.mtime ?? IMAGE_BUILT;
+export const mtime = (n: FileNode | DirNode) => n.mtime ?? IMAGE_BUILT;
 
 export const mkdir: Cmd = (c) => {
   const o = opts(c, 'mkdir', 'pvm:Z', {
@@ -84,15 +95,19 @@ export const mkdir: Cmd = (c) => {
   const host = c.s.host;
   let status = 0;
   for (const arg of o.args) {
-    const path = resolvePath(host, arg);
-    const steps = o.has('p') ? ancestors(path) : [path];
-    for (const step of steps) {
-      const last = step === path;
-      const shown = last ? arg : step;
-      const st = stat(host, step, c.user);
+    // With -p, each directory on the way too, named as far as it was typed.
+    const steps =
+      o.has('p') && arg
+        ? [...arg.matchAll(/[^/]+/g)].map((m) => arg.slice(0, m.index + m[0].length))
+        : [arg];
+    for (const [k, shown] of steps.entries()) {
+      const last = k === steps.length - 1;
+      const step = newDirPath(resolvePath(host, shown));
+      const st = stat(host, step, c.user, o.has('p'));
       if (typeof st !== 'string') {
         if (st.dir && o.has('p')) continue;
-        c.err(`mkdir: cannot create directory ${quote(shown)}: File exists\n`);
+        const why = last ? 'File exists' : 'Not a directory';
+        c.err(`mkdir: cannot create directory ${quote(shown)}: ${why}\n`);
         status = 1;
         break;
       }
@@ -102,7 +117,7 @@ export const mkdir: Cmd = (c) => {
         break;
       }
       const parent = parentOf(step);
-      const pst = stat(host, parent, c.user, true);
+      const pst = step ? stat(host, parent, c.user, true) : st;
       if (typeof pst === 'string' || !pst.dir) {
         const why = typeof pst === 'string' ? pst : 'Not a directory';
         c.err(`mkdir: cannot create directory ${quote(shown)}: ${why}\n`);
@@ -172,11 +187,6 @@ export const rmdir: Cmd = (c) => {
   return status;
 };
 
-function ancestors(path: string): string[] {
-  const parts = path.split('/').filter(Boolean);
-  return parts.map((_, k) => '/' + parts.slice(0, k + 1).join('/'));
-}
-
 export const touch: Cmd = (c) => {
   const o = opts(c, 'touch', 'acmd:r:t:h', {
     'no-create': ['c', 0],
@@ -206,7 +216,13 @@ export const touch: Cmd = (c) => {
       continue;
     }
     if (o.has('c')) continue;
-    const e = create(c, path, '');
+    if (st === 'No such file or directory' && path.endsWith('/')) {
+      c.err(`touch: setting times of ${shq(arg)}: ${st}\n`);
+      status = 1;
+      continue;
+    }
+    const e =
+      typeof st === 'string' && st !== 'No such file or directory' ? st : create(c, path, '');
     if (e) {
       c.err(`touch: cannot touch ${shq(arg)}: ${e}\n`);
       status = 1;
@@ -216,12 +232,16 @@ export const touch: Cmd = (c) => {
 };
 
 /** Creates a regular file as the caller; returns the error open(O_CREAT) would give, or null. */
-function create(c: Call, path: string, content: string, mode = 0o666): string | null {
+export function create(c: Call, path: string, content: string, mode = 0o666): string | null {
   const host = c.s.host;
+  if (!path) return 'No such file or directory';
+  if (path.endsWith('/')) return 'Not a directory';
   const parent = parentOf(path);
   const pst = stat(host, parent, c.user, true);
   if (typeof pst === 'string') return pst;
   if (!pst.dir) return 'Not a directory';
+  const fixed = kernelOnly(path);
+  if (fixed) return fixed;
   if (!canChange(host, parent, c.user)) return 'Permission denied';
   host.fs.files[path] = {
     content,
@@ -234,434 +254,6 @@ function create(c: Call, path: string, content: string, mode = 0o666): string | 
   if (ctx) host.fs.files[path]!.context = ctx;
   touchDir(host, parent);
   return null;
-}
-
-export const rm: Cmd = (c) => {
-  const o = opts(c, 'rm', 'dfiIrRv', {
-    dir: ['d', 0],
-    force: ['f', 0],
-    interactive: ['i', 2],
-    recursive: ['r', 0],
-    verbose: ['v', 0],
-    'no-preserve-root': ['N', 0],
-    'preserve-root': ['P', 2],
-  });
-  if (typeof o === 'number') return o;
-  const force = o.has('f');
-  const recursive = o.has('r') || o.has('R');
-  if (!o.args.length) {
-    if (force) return 0;
-    c.err("rm: missing operand\nTry 'rm --help' for more information.\n");
-    return 1;
-  }
-  return rmOperands(
-    c,
-    o.args,
-    { recursive, force, verbose: o.has('v'), dir: o.has('d') },
-    0,
-    false,
-  );
-};
-
-interface RmFlags {
-  recursive: boolean;
-  force: boolean;
-  verbose: boolean;
-  dir: boolean;
-  interactive?: boolean;
-}
-
-/**
- * rm's operands in turn. On a terminal, a file the user can't write is asked about first, as
- * coreutils does without -f; the question stops here and answerRm() carries on.
- */
-function rmOperands(
-  c: Call,
-  args: string[],
-  f: RmFlags,
-  status: number,
-  confirmed: boolean,
-): number {
-  const host = c.s.host;
-  for (const [k, arg] of args.entries()) {
-    const path = resolvePath(host, arg);
-    if (path === '/' && f.recursive) {
-      c.err(
-        "rm: it is dangerous to operate recursively on '/'\n" +
-          'rm: use --no-preserve-root to override this failsafe\n',
-      );
-      status = 1;
-      continue;
-    }
-    if (/(^|\/)\.\.?$/.test(arg)) {
-      c.err(`rm: refusing to remove '.' or '..' directory: skipping ${shq(arg)}\n`);
-      status = 1;
-      continue;
-    }
-    const st = stat(host, path, c.user);
-    if (typeof st === 'string') {
-      if (!(f.force && st === 'No such file or directory')) {
-        c.err(`rm: cannot remove ${shq(arg)}: ${st}\n`);
-        status = 1;
-      }
-      continue;
-    }
-    if (st.dir && !f.recursive && !f.dir) {
-      c.err(`rm: cannot remove ${shq(arg)}: Is a directory\n`);
-      status = 1;
-      continue;
-    }
-    const file = st.node as FileNode;
-    // Without -f, a terminal asks about write-protected files. `interactive` is never set: rm()
-    // doesn't pass -i on.
-    const prot = c.tty && !allowed(host, file, c.user, W);
-    const ask =
-      !(confirmed && k === 0) &&
-      !f.force &&
-      !st.dir &&
-      file.link === undefined &&
-      (f.interactive || prot);
-    if (ask) {
-      const empty = !file.size && file.content === '';
-      c.ctl.ask = {
-        ask: { kind: 'rm', operands: args.slice(k), ...f, status },
-        prompt: `rm: remove ${prot ? 'write-protected ' : ''}regular ${empty ? 'empty ' : ''}file ${shq(arg)}? `,
-      };
-      return status;
-    }
-    if (!remove(c, path, arg, st, f.recursive, f.verbose)) status = 1;
-  }
-  return status;
-}
-
-/** The answer to rm's question: y removes the file (if the directory allows), anything else skips it. */
-export function answerRm(c: Call, ask: Extract<Ask, { kind: 'rm' }>, input: string): number {
-  const f = {
-    recursive: ask.recursive,
-    force: false,
-    verbose: ask.verbose,
-    dir: ask.dir,
-    interactive: ask.interactive,
-  };
-  if (/^[yY]/.test(input.trim())) return rmOperands(c, ask.operands, f, ask.status, true);
-  return rmOperands(c, ask.operands.slice(1), f, ask.status, false);
-}
-
-/** Removes one operand, a directory's contents first. Returns whether it all went. */
-function remove(
-  c: Call,
-  path: string,
-  shown: string,
-  st: Node,
-  deep: boolean,
-  v: boolean,
-): boolean {
-  const host = c.s.host;
-  let ok = true;
-  if (st.dir && deep) {
-    if (!allowed(host, st.node, c.user, R)) {
-      c.err(`rm: cannot remove ${shq(shown)}: Permission denied\n`);
-      return false;
-    }
-    for (const name of children(host, path).sort(collate)) {
-      const child = `${path === '/' ? '' : path}/${name}`;
-      const cst = stat(host, child, c.user);
-      if (typeof cst === 'string') continue;
-      ok = remove(c, child, `${shown.replace(/\/$/, '')}/${name}`, cst, deep, v) && ok;
-    }
-    if (!ok) return false;
-    if (children(host, path).length) return false;
-  } else if (st.dir && children(host, path).length) {
-    c.err(`rm: cannot remove ${shq(shown)}: Directory not empty\n`);
-    return false;
-  }
-  const parent = parentOf(path);
-  if (!canChange(host, parent, c.user) || stickyBlocks(host, parent, st.node.owner, c.user)) {
-    c.err(`rm: cannot remove ${shq(shown)}: Permission denied\n`);
-    return false;
-  }
-  if (st.dir) delete host.fs.dirs[path];
-  else delete host.fs.files[path];
-  touchDir(host, parent);
-  if (v) c.out(`removed ${st.dir ? 'directory ' : ''}${shq(shown)}\n`);
-  return true;
-}
-
-export const cp: Cmd = (c) => copyOrMove(c, 'cp');
-export const mv: Cmd = (c) => copyOrMove(c, 'mv');
-
-function copyOrMove(c: Call, prog: 'cp' | 'mv'): number {
-  const o =
-    prog === 'cp'
-      ? opts(c, 'cp', 'afinprRuvLPdHT', {
-          archive: ['a', 0],
-          force: ['f', 0],
-          interactive: ['i', 0],
-          'no-clobber': ['n', 0],
-          preserve: ['p', 2],
-          recursive: ['r', 0],
-          update: ['u', 2],
-          verbose: ['v', 0],
-          'no-target-directory': ['T', 0],
-        })
-      : opts(c, 'mv', 'finuvT', {
-          force: ['f', 0],
-          interactive: ['i', 0],
-          'no-clobber': ['n', 0],
-          update: ['u', 2],
-          verbose: ['v', 0],
-          'no-target-directory': ['T', 0],
-        });
-  if (typeof o === 'number') return o;
-  const args = o.args;
-  if (!args.length) {
-    c.err(`${prog}: missing file operand\nTry '${prog} --help' for more information.\n`);
-    return 1;
-  }
-  if (args.length === 1) {
-    c.err(
-      `${prog}: missing destination file operand after ${shq(args[0]!)}\n` +
-        `Try '${prog} --help' for more information.\n`,
-    );
-    return 1;
-  }
-  const host = c.s.host;
-  const destArg = args[args.length - 1]!;
-  const dest = resolvePath(host, destArg);
-  const dst = stat(host, dest, c.user, true);
-  const intoDir = typeof dst !== 'string' && dst.dir && !o.has('T');
-  if (args.length > 2 && !intoDir) {
-    c.err(
-      typeof dst === 'string'
-        ? `${prog}: target ${shq(destArg)}: ${dst}\n`
-        : `${prog}: target ${shq(destArg)} is not a directory\n`,
-    );
-    return 1;
-  }
-  const flags = {
-    recursive: o.has('r') || o.has('R') || o.has('a'),
-    preserve: o.has('p') || o.has('a'),
-    verbose: o.has('v'),
-    noClobber: o.has('n'),
-  };
-  let status = 0;
-  for (const arg of args.slice(0, -1)) {
-    const src = resolvePath(host, arg);
-    const name = src.split('/').pop() || '/';
-    const to = intoDir ? `${dest === '/' ? '' : dest}/${name}` : dest;
-    const toShown = intoDir ? `${destArg.replace(/\/$/, '')}/${name}` : destArg;
-    const ok =
-      prog === 'cp' ? copy(c, src, arg, to, toShown, flags) : move(c, src, arg, to, toShown);
-    if (!ok) status = 1;
-    else if (flags.verbose) {
-      c.out(`${prog === 'mv' ? 'renamed ' : ''}${shq(arg)} -> ${shq(toShown)}\n`);
-    }
-  }
-  return status;
-}
-
-interface CopyFlags {
-  recursive: boolean;
-  preserve: boolean;
-  verbose: boolean;
-  noClobber: boolean;
-}
-
-function copy(
-  c: Call,
-  src: string,
-  shown: string,
-  to: string,
-  toShown: string,
-  f: CopyFlags,
-): boolean {
-  const host = c.s.host;
-  const st = stat(host, src, c.user, true);
-  if (typeof st === 'string') {
-    c.err(`cp: cannot stat ${shq(shown)}: ${st}\n`);
-    return false;
-  }
-  if (src === to) {
-    c.err(`cp: ${shq(shown)} and ${shq(toShown)} are the same file\n`);
-    return false;
-  }
-  const dst = stat(host, to, c.user, true);
-  if (st.dir) {
-    if (!f.recursive) {
-      c.err(`cp: -r not specified; omitting directory ${shq(shown)}\n`);
-      return false;
-    }
-    if (to.startsWith(src + '/')) {
-      // cp makes the new directory before it notices, so an empty one is left there.
-      const parent = parentOf(to);
-      if (typeof dst === 'string' && canChange(host, parent, c.user)) {
-        host.fs.dirs[to] = { ...(st.node as DirNode), owner: c.user, mtime: now() };
-        delete host.fs.dirs[to]!.context;
-        touchDir(host, parent);
-      }
-      c.err(`cp: cannot copy a directory, ${shq(shown)}, into itself, ${shq(toShown)}\n`);
-      return false;
-    }
-    if (!allowed(host, st.node, c.user, R)) {
-      c.err(`cp: cannot access ${shq(shown)}: Permission denied\n`);
-      return false;
-    }
-    if (typeof dst !== 'string' && !dst.dir) {
-      c.err(`cp: cannot overwrite non-directory ${shq(toShown)} with directory ${shq(shown)}\n`);
-      return false;
-    }
-    if (typeof dst === 'string') {
-      const parent = parentOf(to);
-      const pst = stat(host, parent, c.user, true);
-      if (typeof pst === 'string' || !pst.dir || !canChange(host, parent, c.user)) {
-        const why =
-          typeof pst === 'string' ? pst : !pst.dir ? 'Not a directory' : 'Permission denied';
-        c.err(`cp: cannot create directory ${shq(toShown)}: ${why}\n`);
-        return false;
-      }
-      const node = st.node as DirNode;
-      host.fs.dirs[to] = {
-        owner: f.preserve && c.user === 'root' ? node.owner : c.user,
-        group: f.preserve && c.user === 'root' ? node.group : primaryGroup(host, c.user),
-        mode: f.preserve ? node.mode : node.mode & ~umaskFor(c.user),
-        mtime: now(),
-      };
-      const ctx = newContext(to, parent, pst.node as DirNode);
-      if (ctx) host.fs.dirs[to]!.context = ctx;
-      touchDir(host, parent);
-    }
-    let ok = true;
-    for (const name of children(host, src).sort(collate)) {
-      ok =
-        copy(
-          c,
-          `${src}/${name}`,
-          `${shown.replace(/\/$/, '')}/${name}`,
-          `${to}/${name}`,
-          `${toShown}/${name}`,
-          f,
-        ) && ok;
-    }
-    if (f.preserve) host.fs.dirs[to]!.mtime = mtime(st.node);
-    return ok;
-  }
-  const r = readFile(host, src, c.user);
-  if ('error' in r) {
-    c.err(`cp: cannot open ${shq(shown)} for reading: ${r.error}\n`);
-    return false;
-  }
-  const node = st.node as FileNode;
-  if (typeof dst !== 'string') {
-    if (dst.dir) {
-      c.err(`cp: cannot overwrite directory ${shq(toShown)} with non-directory\n`);
-      return false;
-    }
-    if (f.noClobber) return true;
-    if (!allowed(host, dst.node, c.user, W)) {
-      c.err(`cp: cannot create regular file ${shq(toShown)}: Permission denied\n`);
-      return false;
-    }
-    const out = dst.node as FileNode;
-    out.content = r.content;
-    out.size = node.size;
-    out.mtime = f.preserve ? mtime(node) : now();
-    if (f.preserve) out.mode = node.mode;
-    return true;
-  }
-  const e = create(c, to, r.content, node.mode);
-  if (e) {
-    c.err(`cp: cannot create regular file ${shq(toShown)}: ${e}\n`);
-    return false;
-  }
-  const out = host.fs.files[to]!;
-  if (node.size !== undefined) out.size = node.size;
-  if (f.preserve) {
-    out.mode = node.mode;
-    out.mtime = mtime(node);
-    if (c.user === 'root') {
-      out.owner = node.owner;
-      out.group = node.group;
-    }
-  }
-  return true;
-}
-
-function move(c: Call, src: string, shown: string, to: string, toShown: string): boolean {
-  const host = c.s.host;
-  const st = stat(host, src, c.user);
-  if (typeof st === 'string') {
-    c.err(`mv: cannot stat ${shq(shown)}: ${st}\n`);
-    return false;
-  }
-  if (src === to) {
-    c.err(`mv: ${shq(shown)} and ${shq(toShown)} are the same file\n`);
-    return false;
-  }
-  if (st.dir && (to + '/').startsWith(src + '/')) {
-    c.err(`mv: cannot move ${shq(shown)} to a subdirectory of itself, ${shq(toShown)}\n`);
-    return false;
-  }
-  const dst = stat(host, to, c.user);
-  if (typeof dst !== 'string') {
-    if (dst.dir && !st.dir) {
-      c.err(`mv: cannot overwrite directory ${shq(toShown)} with non-directory\n`);
-      return false;
-    }
-    if (!dst.dir && st.dir) {
-      c.err(`mv: cannot overwrite non-directory ${shq(toShown)} with directory ${shq(shown)}\n`);
-      return false;
-    }
-    if (dst.dir && children(host, to).length) {
-      c.err(`mv: cannot move ${shq(shown)} to ${shq(toShown)}: Directory not empty\n`);
-      return false;
-    }
-  }
-  const from = parentOf(src);
-  const into = parentOf(to);
-  const ist = stat(host, into, c.user, true);
-  if (typeof ist === 'string' || !ist.dir) {
-    const why = typeof ist === 'string' ? ist : 'Not a directory';
-    c.err(`mv: cannot move ${shq(shown)} to ${shq(toShown)}: ${why}\n`);
-    return false;
-  }
-  if (
-    !canChange(host, from, c.user) ||
-    !canChange(host, into, c.user) ||
-    stickyBlocks(host, from, st.node.owner, c.user)
-  ) {
-    c.err(`mv: cannot move ${shq(shown)} to ${shq(toShown)}: Permission denied\n`);
-    return false;
-  }
-  // A rename keeps the inode, so the file keeps its time and its SELinux context.
-  const keep = (n: FileNode | DirNode, path: string) => {
-    if (!n.context) n.context = contextOf(path, n);
-  };
-  if (st.dir) {
-    const prefix = src + '/';
-    for (const table of [host.fs.dirs, host.fs.files] as Record<string, FileNode | DirNode>[]) {
-      for (const p of Object.keys(table)) {
-        if (p !== src && !p.startsWith(prefix)) continue;
-        const n = table[p]!;
-        keep(n, p);
-        delete table[p];
-        table[to + p.slice(src.length)] = n;
-      }
-    }
-  } else {
-    const n = host.fs.files[src]!;
-    keep(n, src);
-    delete host.fs.files[src];
-    host.fs.files[to] = n;
-  }
-  for (const table of [host.fs.dirs, host.fs.files] as Record<string, FileNode | DirNode>[]) {
-    for (const p of Object.keys(table)) {
-      const n = table[p]!;
-      if (n.context && n.context === contextOf(p, { ...n, context: undefined })) delete n.context;
-    }
-  }
-  touchDir(host, from);
-  touchDir(host, into);
-  return true;
 }
 
 const LS_LONG: LongOpts = {
@@ -737,6 +329,7 @@ export const ls: Cmd = (c) => {
     byTime: o.has('t'),
     bySize: o.has('S'),
     one: o.has('1') || (!c.tty && !o.has('C')),
+    tty: c.tty,
     now: c.s.playground.start + c.s.playground.clock,
   };
   const args = o.args.length ? o.args : ['.'];
@@ -752,7 +345,7 @@ export const ls: Cmd = (c) => {
       continue;
     }
     const e = { name: arg, path, node: st.node, dir: st.dir };
-    if (st.dir && !o.has('d')) dirs.push(e);
+    if (st.dir && !o.has('d')) dirs.push({ ...e, path: resolvePath(host, arg, true) });
     else files.push(e);
   }
   const out: string[] = [];
@@ -768,7 +361,7 @@ export const ls: Cmd = (c) => {
       continue;
     }
     if (out.length) out.push('\n');
-    if (headers) out.push(`${d.name}:\n`);
+    if (headers) out.push(`${c.tty ? quoteIfNeeded(d.name) : d.name}:\n`);
     const entries: Entry[] = children(host, d.path)
       .filter((n) => flags.all || flags.almost || !n.startsWith('.'))
       .map((n) => {
@@ -800,6 +393,8 @@ interface LsFlags {
   byTime: boolean;
   bySize: boolean;
   one: boolean;
+  /** The output is a terminal's: names are quoted. */
+  tty: boolean;
   now: number;
 }
 
@@ -873,14 +468,12 @@ export function human(n: number): string {
   return `${r}${units[k]}`;
 }
 
-function modeString(e: Entry): string {
-  const m = e.node.mode;
-  const type = e.dir ? 'd' : (e.node as FileNode).link !== undefined ? 'l' : '-';
+/** rwxr-xr-x, as ls -l and mv's question show a mode. */
+export function permissions(m: number): string {
   const bit = (b: number, ch: string) => (m & b ? ch : '-');
   const x = (b: number, special: number, set: string, unset: string) =>
     m & special ? (m & b ? set : unset) : bit(b, 'x');
   return (
-    type +
     bit(0o400, 'r') +
     bit(0o200, 'w') +
     x(0o100, 0o4000, 's', 'S') +
@@ -907,24 +500,38 @@ export function lsDate(t: number, now: number): string {
   return `${day}  ${d.getUTCFullYear()}`;
 }
 
-/** A name as ls shows it on a terminal: quoted for the shell if it needs it. */
-const lsName = (n: string) =>
-  /^[A-Za-z0-9._@%+=:,/~^-]+$/.test(n) ? n : shq(n).replace(/^''$/, "''");
+const PLAIN = /^[\p{L}\p{N}_%+,./:@\]-][\p{L}\p{N}_%+,./:@\]{}#~-]*$/u;
+/** A name as cat and wc show it in a message: quoted only if the shell would need it. */
+export const quoteIfNeeded = (n: string): string => (PLAIN.test(n) ? n : shq(n));
+
+/**
+ * Names as ls shows them on a terminal: quoted for the shell if they need it. In a long listing
+ * or in columns, the others then move over by one, so that the names line up.
+ */
+function lsNames(names: string[], f: LsFlags): string[] {
+  const plain = (n: string) => !f.tty || PLAIN.test(n);
+  const shift = (f.long || !f.one) && !names.every(plain);
+  return names.map((n) => (plain(n) ? (shift ? ` ${n}` : n) : shq(n)));
+}
 
 function render(host: Host, entries: Entry[], f: LsFlags, inDir: boolean): string[] {
+  const shown = lsNames(
+    entries.map((e) => e.name),
+    f,
+  );
   if (f.long) {
-    const rows = entries.map((e) => {
+    const rows = entries.map((e, k) => {
       const node = e.node as FileNode;
       const sz = e.dir ? dirSize(host, e.path) : size(e);
       return {
-        mode: modeString(e) + '.',
+        mode: `${e.dir ? 'd' : node.link !== undefined ? 'l' : '-'}${permissions(node.mode)}.`,
         links: String(nlink(host, e)),
         owner: e.node.owner,
         group: e.node.group,
         ctx: contextOf(e.path, e.node),
         size: f.human ? human(sz) : String(sz),
         date: lsDate(mtime(e.node), f.now),
-        name: lsName(e.name) + (node.link !== undefined ? ` -> ${node.link}` : ''),
+        name: shown[k]! + (node.link !== undefined ? ` -> ${node.link}` : ''),
       };
     });
     const w = (k: 'links' | 'owner' | 'group' | 'ctx' | 'size') =>
@@ -944,7 +551,7 @@ function render(host: Host, entries: Entry[], f: LsFlags, inDir: boolean): strin
     return out;
   }
   const names = entries.map(
-    (e) => (f.context ? `${contextOf(e.path, e.node)} ` : '') + lsName(e.name),
+    (e, k) => (f.context ? `${contextOf(e.path, e.node)} ` : '') + shown[k]!,
   );
   if (f.one) return names.map((n) => n + '\n');
   return columns(names);

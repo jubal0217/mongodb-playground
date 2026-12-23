@@ -1,15 +1,20 @@
-import { NOT_INSTALLED, ON_IMAGE } from '../image';
+import { resolvePath, stat } from '../fs';
+import { NOT_INSTALLED } from '../image';
+import { BASH_BUILTINS, USR_BIN, USR_SBIN } from '../image-commands';
+import type { Ask, FileNode, Host } from '../playground';
 import type { Call, Cmd } from '../shell/run';
 import { bash } from '../shell/run';
-import { BUILTINS, echo, falseCmd, printf, pwd, trueCmd } from './builtins';
-import { dnf } from './dnf';
+import { BUILTINS, cdProgram, echo, falseCmd, printf, pwdProgram, trueCmd } from './builtins';
+import { answerCopy, cp, mv } from './copy';
+import { answerDnf, dnf } from './dnf';
 import { firewallCmd } from './firewall-cmd';
 import { rpm } from './rpm';
 import { cat, clear, tee } from './files';
-import { cp, ls, mkdir, mv, rm, rmdir, touch } from './fileops';
+import { ls, mkdir, rmdir, touch } from './fileops';
 import { grep, head, sed, sort, tail, wc } from './text';
 import { getent, ip, ping, ss } from './netinfo';
 import { pgrep, ps, top } from './procs';
+import { answerRm, rm } from './remove';
 import { sysctl } from './settings';
 import {
   date,
@@ -19,13 +24,14 @@ import {
   hostnamectl,
   lsblk,
   nproc,
+  sleep,
   uname,
   uptime,
   w,
   who,
 } from './sysinfo';
 import { groupsCmd, id, whoami } from './ids';
-import { ssh } from './ssh';
+import { answerHostKey, ssh } from './ssh';
 import { su, sudo } from './sudo';
 import { git } from './git';
 import { journalctl } from './journalctl';
@@ -33,11 +39,12 @@ import { make } from './make';
 import { mongod } from './mongod';
 import { mongosh } from './mongosh';
 import { getenforce, semodule, sestatus, setenforce } from './selinux';
-import { systemctl } from './systemctl';
+import { answerPolkit, systemctl } from './systemctl';
 
 /** Programs on the lab servers, looked up after the builtins. sudo sees only these. */
 const PROGRAMS = new Map<string, Cmd>([
   ['cat', cat],
+  ['cd', cdProgram],
   ['clear', clear],
   ['cp', cp],
   ['dnf', (c) => dnf(c)],
@@ -65,8 +72,9 @@ const PROGRAMS = new Map<string, Cmd>([
   ['semodule', semodule],
   ['sestatus', sestatus],
   ['setenforce', setenforce],
+  ['sleep', sleep],
   ['sort', sort],
-  ['pwd', pwd],
+  ['pwd', pwdProgram],
   // Looked up when called: ssh.ts imports the shell runner, which imports this file.
   ['ssh', (c) => ssh(c)],
   ['su', su],
@@ -101,41 +109,54 @@ const PROGRAMS = new Map<string, Cmd>([
   ['yum', (c) => dnf(c)],
 ]);
 
-/** Programs from packages the image doesn't have: "command not found" until one is installed. */
-const FROM_PACKAGE: Record<string, string> = {
-  'firewall-cmd': '/usr/bin/firewall-cmd',
-  git: '/usr/bin/git',
-  make: '/usr/bin/make',
-  mongod: '/usr/bin/mongod',
-  mongosh: '/usr/bin/mongosh',
-};
+/**
+ * Whether the server has this program: from the image, or from a package once that is installed.
+ * nftables' iptables is a link the lab's package data has under another name.
+ */
+function has(host: Host, dir: string, name: string): boolean {
+  if ((dir === '/usr/bin' ? USR_BIN : USR_SBIN).has(name)) return true;
+  const file = name === 'iptables' ? 'iptables-nft' : name;
+  return `${dir}/${file}` in host.fs.files;
+}
 
-/** Installed with firewalld, but not acted out: one dim line instead of a false answer. */
-const FROM_PACKAGE_ONLY: Record<string, string> = {
-  'firewall-offline-cmd': '/usr/bin/firewall-offline-cmd',
-  firewalld: '/usr/sbin/firewalld',
-  ipset: '/usr/sbin/ipset',
-  iptables: '/usr/sbin/iptables-nft',
-  nft: '/usr/sbin/nft',
-};
+/** The program a path leads to (`/bin/ls`, `/usr/bin/mongod`), or what the shell says instead. */
+function programAt(c: Call, typed: string): { name: string } | { error: string } {
+  const host = c.s.host;
+  const path = resolvePath(host, typed, true);
+  const [, dir, name] = /^(\/usr\/s?bin)\/([^/]+)$/.exec(path) ?? [];
+  if (dir && name && has(host, dir, name)) return { name };
+  const st = stat(host, path, c.user, true);
+  if (typeof st === 'string') return { error: st };
+  if (st.dir) return { error: 'Is a directory' };
+  if (!((st.node as FileNode).mode & 0o111)) return { error: 'Permission denied' };
+  return { name: typed };
+}
 
 export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
-  const name = c.argv[0]!;
+  let name = c.argv[0]!;
   const builtin = from === 'shell' ? BUILTINS.get(name) : undefined;
+  c.s.ran = { name: name.replace(/.*\//, ''), builtin: !!builtin };
   if (builtin) return builtin(c);
   if (c.s.host === c.s.playground.laptop) return onLaptop(c, name);
-  const prog = PROGRAMS.get(name);
-  const binary = FROM_PACKAGE[name];
-  if (prog && (!binary || c.s.host.fs.files[binary])) return prog(c);
-
   const prefix = from === 'sudo' ? 'sudo: ' : `${bash(c.s)}: `;
-  if (name.includes('/') && from === 'shell') {
-    c.err(`${bash(c.s)}: ${name}: No such file or directory\n`);
-    return 127;
+  if (name.includes('/')) {
+    const at = programAt(c, name);
+    if ('error' in at) {
+      c.err(`${prefix}${name}: ${from === 'sudo' ? 'command not found' : at.error}\n`);
+      return from === 'sudo' ? 1 : at.error.startsWith('No such file') ? 127 : 126;
+    }
+    if (at.name.includes('/')) {
+      c.info("(the lab doesn't run scripts or programs of your own)");
+      return 1;
+    }
+    name = at.name;
+    c = { ...c, argv: [name, ...c.argv.slice(1)] };
   }
-  const only = FROM_PACKAGE_ONLY[name];
-  if (ON_IMAGE.has(name) || (only && c.s.host.fs.files[only])) {
-    c.info(`(${name} is on RHEL 9, but the lab doesn't act it out yet)`);
+  const installed = has(c.s.host, '/usr/bin', name) || has(c.s.host, '/usr/sbin', name);
+  const prog = installed && PROGRAMS.get(name);
+  if (prog) return prog(c);
+  if (installed || (from === 'shell' && BASH_BUILTINS.has(name))) {
+    c.info(`(${name} is on this server, but the lab doesn't act it out yet)`);
     return 1;
   }
   c.err(`${prefix}${name}: command not found\n`);
@@ -146,10 +167,27 @@ export function dispatch(c: Call, from: 'shell' | 'sudo'): number {
   return from === 'sudo' ? 1 : 127;
 }
 
+/** Answers a question a command put to the learner. Returns the command's exit status. */
+export function answer(c: Call, ask: Ask, input: string): number {
+  if (ask.kind === 'hostkey') return answerHostKey(c, ask, input);
+  if (ask.kind === 'dnf') return answerDnf(c, ask, input);
+  if (ask.kind === 'polkit') return answerPolkit(c, ask.verb, ask.unit);
+  if (ask.kind === 'rm') return answerRm(c, ask, input);
+  if (ask.kind === 'overwrite') return answerCopy(c, ask, input);
+  // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
+  // PAM waits about 2 seconds after a failure, then su about 1. Only su's second is added here.
+  c.s.playground.clock += 1;
+  c.err('su: Authentication failure\n');
+  if (ask.user === 'root')
+    c.note('Root has no password on a cloud image. Use sudo -i, or sudo su -.', 'info');
+  return 1;
+}
+
 function onLaptop(c: Call, name: string): number {
+  name = name.replace(/^(\/usr)?\/bin\//, '');
   if (name === 'clear') return clear(c);
   if (name === 'ssh') return ssh(c);
-  if (PROGRAMS.has(name) || ON_IMAGE.has(name)) {
+  if (PROGRAMS.has(name) || USR_BIN.has(name) || USR_SBIN.has(name) || BASH_BUILTINS.has(name)) {
     c.info("(the lab doesn't simulate your laptop's own tools; ssh to a server first)");
     return 1;
   }

@@ -99,7 +99,13 @@
     "terminal": "80 columns, 24 rows, TERM=xterm-256color, pager off",
     "retrieved": "2026-12-09",
     "notes": "The host used cgroup v1, so status shows no Memory: or CPU: lines and the journal no \"Consumed ... CPU time\" lines. RHEL 9.8 on a VM uses cgroup v2 and prints both; the lab prints them with made-up numbers. Format of both from src/systemctl/systemctl-show.c and src/core/unit.c in redhat-plumbers/systemd-rhel9 at tag v252-67.6.",
-    "files": ["mongod-service.txt", "mongod-failures.txt", "polkit.txt", "oneshot-unit.txt"]
+    "files": [
+      "mongod-service.txt",
+      "mongod-failures.txt",
+      "polkit.txt",
+      "polkit-actions.txt",
+      "oneshot-unit.txt"
+    ]
   },
   "mongod-9.0.9": {
     "what": "How mongod 9.0.9 reads /etc/mongod.conf: the shipped file changed by each sed expression, run with `mongod -f <file> --outputConfig` and as the mongod service. Recorded in the same container as systemd-252.",
@@ -158,10 +164,11 @@
     ],
     "terminal": "80 columns, 24 rows, TERM=xterm-256color, pager off",
     "retrieved": "2026-12-10",
-    "notes": "golden-path and mistakes ran one after the other on one server; rich-timeout-direct and policies-targets on another, where the recording script also restarted firewalld before some parts. not-root ran firewall-cmd as cloud-user through su, without polkit's agent; that container's cloud-user had no sudo rule and SELinux was off, unlike the lab's. reload-timeout-bug shows firewalld 1.3.4 failing a reload while a --timeout rule waits, and what the daemon logged. connections.txt is mongosh, bash's /dev/tcp and ssh from 10.0.0.10 to 10.0.0.11 under each firewall setting, mongod listening on 10.0.0.11:27017. firewall-cmd and the daemon were read in their 1.3.4 Python source from the installed package.",
+    "notes": "golden-path and mistakes ran one after the other on one server; rich-timeout-direct and policies-targets on another, where the recording script also restarted firewalld before some parts. not-root ran firewall-cmd as cloud-user through su, without polkit's agent; that container's cloud-user had no sudo rule and SELinux was off, unlike the lab's. rich-destination.txt, recorded 2026-12-22, is firewall-cmd on 10.0.0.11 and bash's /dev/tcp from 10.0.0.10. reload-timeout-bug shows firewalld 1.3.4 failing a reload while a --timeout rule waits, and what the daemon logged. connections.txt is mongosh, bash's /dev/tcp and ssh from 10.0.0.10 to 10.0.0.11 under each firewall setting, mongod listening on 10.0.0.11:27017. firewall-cmd and the daemon were read in their 1.3.4 Python source from the installed package.",
     "files": [
       "golden-path.txt",
       "mistakes.txt",
+      "rich-destination.txt",
       "rich-timeout-direct.txt",
       "policies-targets.txt",
       "not-root.txt",
@@ -265,15 +272,22 @@
     ],
     "terminal": "80 columns (stty), LANG=en_US.UTF-8",
     "retrieved": "2026-12-20",
-    "notes": "A container isn't the lab's KVM VM: SELinux is off (ls -Z shows ?), the file systems are overlay and ext4, the disks, CPUs and memory are the host's, docker exec runs with umask 000, and there are no kernel threads or login sessions. Those outputs are used for their layout only; the lab's own values follow Red Hat's KVM guest image at 2 vCPUs, 4 GiB and 20 GB, and are illustrative. Left out of the files: the host's kernel version (replaced with HOST-KERNEL), its kernel build line, the container's resolver settings, and container IDs (replaced with CONTAINER). options.txt, recorded 2026-12-22 on mongodb0 with umask 0002, runs more options of the file and text tools on the same mongod.conf and /etc/hosts as text.txt.",
+    "notes": "A container isn't the lab's KVM VM: SELinux is off (ls -Z shows ?), the file systems are overlay and ext4, the disks, CPUs and memory are the host's, docker exec runs with umask 000, and there are no kernel threads or login sessions. Those outputs are used for their layout only; the lab's own values follow Red Hat's KVM guest image at 2 vCPUs, 4 GiB and 20 GB, and are illustrative. Left out of the files: the host's kernel version (replaced with HOST-KERNEL), its kernel build line, the container's resolver settings, and container IDs (replaced with CONTAINER). options.txt, recorded 2026-12-22 on mongodb0 with umask 0002, runs more options of the file and text tools on the same mongod.conf and /etc/hosts as text.txt. questions.txt, locked.txt, names.txt, root.txt, settings.txt and shell.txt, recorded 2026-12-22, are what a 200-column terminal showed after a login (questions and locked on mongodb0, root and settings on mongodb1, names and shell on mongodb2), without the Last login line and the exit at the end. names sets LANG as the lab's image has it. commands.txt, from the same day on mongodb1, has the '$ command' form, without colours; the script's name in bash's messages is changed to -bash.",
     "files": [
+      "commands.txt",
       "disk.txt",
       "files.txt",
+      "locked.txt",
       "login.txt",
+      "names.txt",
       "network.txt",
       "options.txt",
       "processes.txt",
+      "questions.txt",
+      "root.txt",
       "services.txt",
+      "settings.txt",
+      "shell.txt",
       "system.txt",
       "text.txt"
     ]

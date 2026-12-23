@@ -1,10 +1,12 @@
-import { dispatch } from '../commands';
+import { answer, dispatch } from '../commands';
+import type { FsError } from '../fs';
 import { readFile, resolvePath, writeFile } from '../fs';
 import { glob, hasGlob } from '../glob';
 import type { MongoshSession } from '../mongosh/repl';
-import type { Ask, Host, Playground, ShellState } from '../playground';
-import type { AndOr, Command, Pipeline, Script, Word } from './parse';
-import { parse } from './parse';
+import type { Ask, AskOutput, Host, Playground, Rest, ShellState } from '../playground';
+import { findUser } from '../users';
+import type { Command, Pipeline, Script, Word } from './parse';
+import { parse, source } from './parse';
 
 export type LineKind = 'out' | 'err' | 'info';
 export interface Line {
@@ -46,6 +48,10 @@ export interface Session {
   depth: number;
   /** Running a command string handed to `bash -c`, as ssh does for `ssh host cmd`. */
   inline?: boolean;
+  /** With `inline`, what bash calls itself in messages when it isn't `bash`. */
+  shellName?: string;
+  /** The command that ran last, for a redirect's write error. */
+  ran?: { name: string; builtin: boolean };
   /** For ps, pgrep and top: each stage's words (literal parts only) and which stage runs now. */
   pipe?: { stages: string[][]; index: number };
 }
@@ -53,6 +59,8 @@ export interface Session {
 export type Sink = (text: string) => void;
 export interface Io {
   stdin: string;
+  /** Standard input is a pipe, a file or a heredoc, not the terminal. */
+  piped?: boolean;
   out: Sink;
   err: Sink;
   /** Standard output is the terminal, not a pipe or a file: ls prints columns, ps cuts lines. */
@@ -69,20 +77,24 @@ export { COLUMNS } from '../term';
 export interface Ctl {
   exit: boolean;
   code: number;
+  /** `logout` ends a login shell without printing its name, as `exit` does. */
+  quiet?: boolean;
+  /** The rest of the line is dropped, and the shell goes on. */
+  drop?: boolean;
+  /** Whether the terminal can be handed over: only for the line typed, not in a pipe or `$(...)`. */
+  terminal?: boolean;
   enter?: ShellState;
   /** ssh logged in to this server: the learner types there next. */
   login?: number;
   /** A question to put to the learner (ssh's host key check, a password). */
-  ask?: { ask: Ask; prompt: string };
+  ask?: { ask: Ask; prompt: string; output?: AskOutput };
   mongosh?: MongoshSession;
+  /** What is left of the line when it stops for one of these. */
+  rest?: Rest;
 }
 
-/**
- * Something that ends the line typed: the commands after it on the line don't run. In bash that is
- * so for `exit` only; after a new shell, ssh, mongosh or a question ends, bash runs them.
- */
-const halted = (ctl: Ctl): boolean =>
-  ctl.exit ||
+/** Whether a command wants the terminal for a new shell, ssh, mongosh or a question. */
+export const wantsTerminal = (ctl: Ctl): boolean =>
   ctl.enter !== undefined ||
   ctl.login !== undefined ||
   ctl.ask !== undefined ||
@@ -92,6 +104,8 @@ export interface Call {
   s: Session;
   argv: string[];
   stdin: string;
+  /** Standard input is the terminal: rm and mv then ask about files the user can't write. */
+  stdinTty: boolean;
   /** Who the command runs as: the shell's user, or another one under sudo. */
   user: string;
   tty: boolean;
@@ -107,28 +121,45 @@ export type Cmd = (c: Call) => number;
 const MAX_DEPTH = 8;
 
 /**
- * What starts the shell's error messages: `$0` (`-bash` for a login shell, else `bash`), or
+ * What starts the shell's error messages: `-bash` for a login shell, else `bash`, or
  * `bash: line 1` for a `bash -c` string.
  */
-export const bash = (s: Session): string => (s.inline ? 'bash: line 1' : argv0(s));
-const argv0 = (s: Session): string => (s.host.shell.login && !s.inline ? '-bash' : 'bash');
+export const bash = (s: Session): string =>
+  s.inline ? `${s.shellName ?? 'bash'}: line 1` : s.host.shell.login ? '-bash' : 'bash';
+/** `$0`. sudo -s starts bash by its path; the messages leave the path out. */
+const argv0 = (s: Session): string =>
+  s.inline ? 'bash' : s.host.shell.login ? '-bash' : (s.host.shell.arg0 ?? 'bash');
 
 export function runScript(s: Session, script: Script, io: Io, ctl: Ctl): number {
-  let status = s.host.shell.status;
-  for (const node of script) {
-    status = runAndOr(s, node, io, ctl);
-    if (halted(ctl)) break;
-  }
-  return status;
+  return runRest(s, { list: [], script }, s.host.shell.status, io, ctl);
 }
 
-function runAndOr(s: Session, node: AndOr, io: Io, ctl: Ctl): number {
-  let status = runPipeline(s, node.first, io, ctl);
-  for (const { op, pipeline } of node.rest) {
-    if (halted(ctl)) break;
-    if ((op === '&&') === (status === 0)) status = runPipeline(s, pipeline, io, ctl);
+/**
+ * Runs what is left of a line, after a command that ended with `status`. When a command exits or
+ * takes the terminal it stops there, with what is still left in `ctl.rest`.
+ */
+export function runRest(s: Session, rest: Rest, status: number, io: Io, ctl: Ctl): number {
+  let { list, script } = rest;
+  for (;;) {
+    let next: Pipeline | undefined;
+    if (list.length) {
+      const { op, pipeline } = list[0]!;
+      list = list.slice(1);
+      if ((op === '&&') !== (status === 0)) continue;
+      next = pipeline;
+    } else {
+      if (!script.length) return status;
+      next = script[0]!.first;
+      list = script[0]!.rest;
+      script = script.slice(1);
+    }
+    status = runPipeline(s, next, io, ctl);
+    if (ctl.drop) return status;
+    if (ctl.exit || wantsTerminal(ctl)) {
+      if (list.length || script.length) ctl.rest = { list, script };
+      return status;
+    }
   }
-  return status;
 }
 
 function runPipeline(s: Session, cmds: Pipeline, io: Io, ctl: Ctl): number {
@@ -151,7 +182,7 @@ function runPipeline(s: Session, cmds: Pipeline, io: Io, ctl: Ctl): number {
         runCommand(
           s,
           cmd,
-          { stdin, out, err: io.err, tty: last && io.tty },
+          { stdin, piped: k > 0 || io.piped, out, err: io.err, tty: last && io.tty },
           { exit: false, code: 0 },
         ),
       );
@@ -177,16 +208,27 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
   const assigns = cmd.assigns.map((a) => [a.name, expandString(s, a.value, io)] as const);
 
   let stdin = io.stdin;
+  let piped = io.piped ?? false;
   const fds = new Map<number, Sink>([
     [1, io.out],
     [2, io.err],
   ]);
   const user = s.host.shell.user;
+  const failed: FsError[] = [];
+  /** The files that sinks write to, in case the command ends in a question. */
+  const files = new Map<Sink, string>();
   let tty = io.tty;
   for (const r of cmd.redirects) {
-    const target = expandString(s, r.target, io);
+    const names = r.op === '<<' ? [expandString(s, r.target, io)] : expandFields(s, r.target, io);
+    if (names.length !== 1) {
+      const typed = r.target.map((p) => (p.t === 'lit' ? p.v : source(p))).join('');
+      io.err(`${bash(s)}: ${typed}: ambiguous redirect\n`);
+      return 1;
+    }
+    const target = names[0]!;
     if (r.op === '<<') {
       stdin = target;
+      piped = true;
       continue;
     }
     if (r.op === '>&') {
@@ -207,6 +249,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
         return 1;
       }
       stdin = f.content;
+      piped = true;
       continue;
     }
     // The shell opens the file before the command runs, as the shell's own user.
@@ -216,18 +259,86 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
       if (e === 'Permission denied') redirectNote(s, argv, target, r.op === '>>');
       return 1;
     }
-    fds.set(r.fd, (t) => void writeFile(s.host, path, t, true, user));
+    const sink = appendTo(s.host, path, user, (x) => failed.push(x));
+    fds.set(r.fd, sink);
+    files.set(sink, path);
     if (r.fd === 1) tty = false;
   }
 
   if (!argv.length) {
     for (const [name, value] of assigns) s.host.shell.vars[name] = value;
-    return 0;
+    // `x=$(cmd)` ends with cmd's status.
+    const ran = cmd.assigns.some((a) => a.value.some((p) => p.t === 'sub'));
+    return ran ? s.host.shell.status : 0;
   }
-  return dispatch(
-    makeCall(s, argv, { stdin, out: fds.get(1)!, err: fds.get(2)!, tty }, ctl),
-    'shell',
+  const aliased = rootAlias(s, cmd);
+  if (aliased) argv.splice(1, 0, '-i');
+  const [out, err] = [fds.get(1)!, fds.get(2)!];
+  const call = makeCall(s, argv, { stdin, piped, out, err, tty }, ctl);
+  let status = dispatch(call, 'shell');
+  if (ctl.ask && (files.has(out) || files.has(err)))
+    ctl.ask.output = { out: files.get(out), err: files.get(err) };
+  if (failed.length) status = writeError(call, failed[0]!);
+  if (piped) status = answerFromPipe(call, status);
+  if (!ctl.terminal && wantsTerminal(ctl)) {
+    ctl.ask = ctl.enter = ctl.login = ctl.mongosh = undefined;
+    call.info(
+      '(the lab asks questions and opens shells only for a command typed on its own, not in a pipe, $(...) or ssh HOST COMMAND)',
+    );
+    status = 1;
+  }
+  if (aliased && ctl.ask) {
+    call.note(
+      `RHEL's /root/.bashrc makes ${argv[0]} an alias for ${argv[0]} -i, so in a root shell it asks first. ${argv[0] === 'cp' ? '\\cp' : `${argv[0]} -f`} doesn't ask.`,
+      'info',
+    );
+  }
+  return status;
+}
+
+/** Whether root's shell turns this command into its -i form, as the aliases in ~/.bashrc do. */
+function rootAlias(s: Session, cmd: Command): boolean {
+  const [first, ...more] = cmd.words[0]!;
+  // A quoted word (\rm) isn't an alias.
+  return (
+    s.host.shell.user === 'root' &&
+    !s.inline &&
+    !more.length &&
+    first?.t === 'lit' &&
+    !first.q &&
+    /^(rm|cp|mv)$/.test(first.v)
   );
+}
+
+/** A sink that appends to a file. */
+export const appendTo =
+  (host: Host, path: string, user: string, failed: (e: FsError) => void = () => {}): Sink =>
+  (text) => {
+    const e = writeFile(host, path, text, true, user);
+    if (e) failed(e);
+  };
+
+/** dnf, rm, cp and mv read the answers to their questions from a pipe or file, a line each. */
+function answerFromPipe(c: Call, status: number): number {
+  const lines = c.stdin.split('\n');
+  while (c.ctl.ask && /^(dnf|rm|overwrite)$/.test(c.ctl.ask.ask.kind)) {
+    const { ask, prompt } = c.ctl.ask;
+    c.ctl.ask = undefined;
+    (ask.kind === 'dnf' ? c.out : c.err)(prompt);
+    status = answer(c, ask, lines.shift() ?? '');
+  }
+  return status;
+}
+
+/** A redirect the kernel refused, as when a setting under /proc or /sys gets a wrong value. */
+function writeError(c: Call, e: FsError): number {
+  const { name, builtin } = c.s.ran!;
+  if (name === 'sed') {
+    c.err(`sed: couldn't flush stdout: ${e}\n`);
+    return 4;
+  }
+  c.err(`${builtin ? `${bash(c.s)}: ` : ''}${name}: write error: ${e}\n`);
+  return name === 'grep' || name === 'ls' ? 2 : 1;
 }
 
 export function makeCall(s: Session, argv: string[], io: Io, ctl: Ctl): Call {
@@ -235,6 +346,7 @@ export function makeCall(s: Session, argv: string[], io: Io, ctl: Ctl): Call {
     s,
     argv,
     stdin: io.stdin,
+    stdinTty: !io.piped && !s.inline,
     user: s.host.shell.user,
     tty: io.tty ?? false,
     ctl,
@@ -286,6 +398,7 @@ function substitute(s: Session, src: string, io: Io): string {
     io.err(
       `${bash(s)}: command substitution: line 1: syntax error near unexpected token \`${r.token}'\n`,
     );
+  if (r.kind === 'unsupported') s.screen.write(`(the lab doesn't run ${r.what})\n`, 'info');
   if (r.kind !== 'ok') return '';
   let buf = '';
   const inner: Session = { ...s, depth: s.depth + 1 };
@@ -302,7 +415,8 @@ function substitute(s: Session, src: string, io: Io): string {
 
 function partValue(s: Session, p: Word[number], io: Io): string {
   if (p.t === 'lit') return p.v;
-  if (p.t === 'tilde') return s.host.shell.home;
+  if (p.t === 'tilde')
+    return p.user === undefined ? s.host.shell.home : (findUser(s.host, p.user)?.home ?? source(p));
   return p.t === 'var' ? varValue(s, p.name) : substitute(s, p.src, io);
 }
 

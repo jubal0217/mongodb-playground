@@ -397,7 +397,7 @@ a.prov {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 719px) {
   .page-2,
   .site-footer .wrap {
     grid-template-columns: minmax(0, 1fr);

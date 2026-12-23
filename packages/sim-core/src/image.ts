@@ -310,20 +310,6 @@ export const NOT_INSTALLED: Record<string, string> = {
 };
 
 /**
- * Commands that ship with the image but that the sim doesn't act out. Each answers with one dim
- * line instead of a false "command not found".
- */
-export const ON_IMAGE = new Set(
-  (
-    'alias awk bash chmod chown chronyc crontab curl cut dmesg du env file find getsebool ' +
-    'kill killall less ln lscpu lsmod man modprobe more mount nice nmcli openssl passwd ' +
-    'pidof pkill python3 renice restorecon rsync scp semanage setsebool sh source stat ' +
-    'subscription-manager tar tcpdump timedatectl tr tuned-adm type umount useradd usermod ' +
-    'vi visudo watch which xargs'
-  ).split(' '),
-);
-
-/**
  * The Red Hat repositories a registered RHEL 9 server has (from /etc/yum.repos.d/redhat.repo,
  * which subscription-manager writes and the lab doesn't show as a file).
  */

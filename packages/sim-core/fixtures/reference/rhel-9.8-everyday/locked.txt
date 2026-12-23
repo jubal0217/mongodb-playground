@@ -1,0 +1,26 @@
+[cloud-user@mongodb0 ~]$ mkdir lab; cd lab
+[cloud-user@mongodb0 lab]$ echo 1 > a; echo 2 > b; mkdir w q; echo 3 > w/f; chmod 444 b w/f; chmod 555 w; chmod 000 q
+[cloud-user@mongodb0 lab]$ rm b
+rm: remove write-protected regular file 'b'? n
+[cloud-user@mongodb0 lab]$ rm -i b
+rm: remove write-protected regular file 'b'? n
+[cloud-user@mongodb0 lab]$ cp a b
+cp: cannot create regular file 'b': Permission denied
+[cloud-user@mongodb0 lab]$ cp -i a b
+cp: unwritable 'b' (mode 0444, r--r--r--); try anyway? y
+cp: cannot create regular file 'b': Permission denied
+[cloud-user@mongodb0 lab]$ cp -f -i a b
+cp: replace 'b', overriding mode 0444 (r--r--r--)? n
+[cloud-user@mongodb0 lab]$ mv a b
+mv: replace 'b', overriding mode 0444 (r--r--r--)? n
+[cloud-user@mongodb0 lab]$ mv -i a b
+mv: replace 'b', overriding mode 0444 (r--r--r--)? n
+[cloud-user@mongodb0 lab]$ rm -r w
+rm: descend into write-protected directory 'w'? y
+rm: remove write-protected regular file 'w/f'? y
+rm: cannot remove 'w/f': Permission denied
+[cloud-user@mongodb0 lab]$ rm -r q
+rm: descend into write-protected directory 'q'? y
+rm: remove write-protected directory 'q'? y
+[cloud-user@mongodb0 lab]$ cd ..; rm -rf lab
+rm: cannot remove 'lab/w/f': Permission denied

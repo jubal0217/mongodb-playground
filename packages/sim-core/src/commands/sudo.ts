@@ -1,7 +1,7 @@
 import { isDir } from '../fs';
 import { LOGIN_USER } from '../image';
 import { makeShell } from '../playground';
-import type { Call, Cmd } from '../shell/run';
+import type { Call, Cmd, Ctl } from '../shell/run';
 import type { User } from '../users';
 import { findUser } from '../users';
 import type { LongOpts } from './getopt';
@@ -76,7 +76,14 @@ function shellPath(u: User, login: boolean, su: boolean): string {
 }
 
 /** Makes `u`'s shell the one the learner types into next, or says why it can't. */
-function enter(c: Call, u: User, login: boolean, su: boolean, shell = u.shell): number {
+function enter(
+  c: Call,
+  u: User,
+  login: boolean,
+  su: boolean,
+  shell = u.shell,
+  arg0?: string,
+): number {
   if (shell.endsWith('/nologin')) {
     c.out('This account is currently not available.\n');
     return 1;
@@ -87,6 +94,7 @@ function enter(c: Call, u: User, login: boolean, su: boolean, shell = u.shell): 
   }
   const cwd = login && isDir(c.s.host, u.home) ? u.home : c.s.host.shell.cwd;
   c.ctl.enter = makeShell(u.name, u.home, shellPath(u, login, su), login, cwd);
+  if (arg0) c.ctl.enter.arg0 = arg0;
   return 0;
 }
 
@@ -135,19 +143,30 @@ export function sudo(c: Call, run: (c: Call, from: 'shell' | 'sudo') => number):
     return 1;
   }
   if (!p.operands.length)
-    return enter(c, u, mode === 'i', false, mode === 's' ? '/bin/bash' : u.shell);
+    return mode === 's'
+      ? enter(c, u, false, false, '/bin/bash', '/bin/bash')
+      : enter(c, u, true, false);
   if (!mode) return run({ ...c, argv: p.operands, user: u.name }, 'sudo');
 
   // With -i or -s, sudo hands the command to the shell as `-c`, so builtins work too. It runs in
   // a child shell: nothing it does reaches the learner's own shell.
   const sh = c.s.host.shell;
   const saved = { cwd: sh.cwd, oldCwd: sh.oldCwd, vars: { ...sh.vars }, user: sh.user };
+  const ctl: Ctl = { exit: false, code: 0 };
+  const { inline, shellName } = c.s;
   try {
+    Object.assign(c.s, { inline: true, shellName: mode === 'i' ? '-bash' : '/bin/bash' });
     sh.user = u.name;
     if (mode === 'i' && isDir(c.s.host, u.home)) sh.cwd = u.home;
-    return run({ ...c, argv: p.operands, user: u.name, ctl: { exit: false, code: 0 } }, 'shell');
+    return run({ ...c, argv: p.operands, user: u.name, ctl }, 'shell');
   } finally {
     Object.assign(sh, saved);
+    Object.assign(c.s, { inline, shellName });
+    // A question or a session the command opens is the learner's; only its `exit` isn't.
+    c.ctl.ask = ctl.ask;
+    c.ctl.enter = ctl.enter;
+    c.ctl.login = ctl.login;
+    c.ctl.mongosh = ctl.mongosh;
   }
 }
 

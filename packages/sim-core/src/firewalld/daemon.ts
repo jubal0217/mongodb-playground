@@ -139,6 +139,7 @@ export function fwLog(d: Ctx, level: 'WARNING' | 'ERROR' | '', msg: string): voi
     `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
   const f = d.sv.fs.files[LOG] ?? { content: '', owner: 'root', group: 'root', mode: 0o640 };
   f.content += `${stamp} ${text}\n`;
+  delete f.size;
   d.sv.fs.files[LOG] = f;
 }
 
@@ -327,7 +328,7 @@ function loadRuntime(sv: Server, rt: FwRuntime): void {
   for (const [iface, zone] of Object.entries(sv.nmZones)) {
     const target = zone && rt.zones[zone] ? zone : rt.defaultZone;
     for (const z of Object.values(rt.zones)) z.interfaces = z.interfaces.filter((i) => i !== iface);
-    rt.zones[target]!.interfaces.push(iface);
+    rt.zones[target]?.interfaces.push(iface);
     if (!zone) rt.nmDefault.push(iface);
   }
 }
@@ -922,8 +923,9 @@ export function setDefaultZone(d: Ctx, zone: string): void {
     if (zone === rt.defaultZone) throw new FwError('ZONE_ALREADY_SET', zone);
     const old = rt.defaultZone;
     for (const iface of rt.nmDefault) {
-      rt.zones[old]!.interfaces = rt.zones[old]!.interfaces.filter((i) => i !== iface);
-      rt.zones[zone]!.interfaces.push(iface);
+      const from = rt.zones[old];
+      if (from) from.interfaces = from.interfaces.filter((i) => i !== iface);
+      rt.zones[zone]?.interfaces.push(iface);
     }
     rt.defaultZone = zone;
     confSet(d.sv, 'DefaultZone', zone);

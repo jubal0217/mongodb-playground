@@ -1,0 +1,99 @@
+[cloud-user@mongodb2 ~]$ echo one; sudo -i; echo "back with $?"
+one
+[root@mongodb2 ~]# whoami
+root
+[root@mongodb2 ~]# false
+[root@mongodb2 ~]# exit
+logout
+back with 1
+[cloud-user@mongodb2 ~]$ sudo -i && echo yes || echo no
+[root@mongodb2 ~]# exit 3
+logout
+no
+[cloud-user@mongodb2 ~]$ sudo -s; pwd; whoami
+[root@mongodb2 cloud-user]# cd /tmp
+[root@mongodb2 tmp]# exit
+exit
+/home/cloud-user
+cloud-user
+[cloud-user@mongodb2 ~]$ x=5; sudo -i; echo $x
+[root@mongodb2 ~]# x=9
+[root@mongodb2 ~]# exit
+logout
+5
+[cloud-user@mongodb2 ~]$ sudo su -; sudo -i; echo done
+[root@mongodb2 ~]# exit
+logout
+[root@mongodb2 ~]# exit
+logout
+done
+[cloud-user@mongodb2 ~]$ sudo -i
+[root@mongodb2 ~]# history
+    1  whoami
+    2  false
+    3  exit
+    4  exit 3
+    5  cd /tmp
+    6  exit
+    7  x=9
+    8  exit
+    9  history
+[root@mongodb2 ~]# sudo -s
+[root@mongodb2 ~]# history | tail -2
+    8  exit
+    9  history | tail -2
+[root@mongodb2 ~]# exit
+exit
+[root@mongodb2 ~]# exit
+logout
+[cloud-user@mongodb2 ~]$ sudo tail -3 /root/.bash_history
+history
+sudo -s
+exit
+[cloud-user@mongodb2 ~]$ sudo ls -l /root/.bash_history | head -c 10; echo
+-rw-------
+[cloud-user@mongodb2 ~]$ sudo cd /root; pwd
+/home/cloud-user
+[cloud-user@mongodb2 ~]$ sudo cd /nosuch
+/bin/cd: line 2: cd: /nosuch: No such file or directory
+[cloud-user@mongodb2 ~]$ /bin/ls /etc/hosts; /usr/bin/ls /etc/hosts; sudo /usr/bin/ls /etc/hosts
+/etc/hosts
+/etc/hosts
+/etc/hosts
+[cloud-user@mongodb2 ~]$ /usr/bin/nothing; echo $?
+-bash: /usr/bin/nothing: No such file or directory
+127
+[cloud-user@mongodb2 ~]$ /etc/hosts; echo $?
+-bash: /etc/hosts: Permission denied
+126
+[cloud-user@mongodb2 ~]$ /etc; echo $?
+-bash: /etc: Is a directory
+126
+[cloud-user@mongodb2 ~]$ sudo /etc/hosts; echo $?
+sudo: /etc/hosts: command not found
+1
+[cloud-user@mongodb2 ~]$ cd /lib/systemd/system; pwd; pwd -P
+/lib/systemd/system
+/usr/lib/systemd/system
+[cloud-user@mongodb2 system]$ ls mongod.service; ls /lib/systemd/system/mongod.service
+mongod.service
+/lib/systemd/system/mongod.service
+[cloud-user@mongodb2 system]$ cd ..; pwd; cd -P /lib/systemd; pwd
+/lib/systemd
+/usr/lib/systemd
+[cloud-user@mongodb2 systemd]$ cd /sbin; cd ..; pwd; cd
+/
+[cloud-user@mongodb2 ~]$ ls -ld /lib | head -c 10; echo; ls -ld /lib/ | head -c 10; echo
+lrwxrwxrwx
+dr-xr-xr-x
+[cloud-user@mongodb2 ~]$ mkdir lab; cd lab
+[cloud-user@mongodb2 lab]$ printf 'y\nn\n' > answers; echo x > a; echo y > b
+[cloud-user@mongodb2 lab]$ rm -i a b < answers; echo "status $?"; ls a b
+rm: remove regular file 'a'? rm: remove regular file 'b'? status 0
+ls: cannot access 'a': No such file or directory
+b
+[cloud-user@mongodb2 lab]$ echo y | rm -i b; ls
+rm: remove regular file 'b'? answers
+[cloud-user@mongodb2 lab]$ echo x > a; echo y | sudo rm -i a; ls
+rm: remove regular file 'a'? answers
+[cloud-user@mongodb2 lab]$ cd ..; rm -r lab

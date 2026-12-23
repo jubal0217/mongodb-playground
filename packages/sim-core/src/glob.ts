@@ -1,5 +1,5 @@
 import { collate } from './collate';
-import { children, isDir } from './fs';
+import { children, isDir, resolvePath } from './fs';
 import type { Host } from './playground';
 import { allowed, R, X } from './users';
 
@@ -32,46 +32,37 @@ const unescape = (s: string) => s.replace(/\\(.)/g, '$1');
 
 /**
  * bash's pathname expansion as `user`, from directory `cwd`: the matching paths in collation
- * order, or none. A name starting with a dot matches only a pattern starting with one.
+ * order, or none. They keep the slashes and `./` of the pattern, and a pattern ending in a slash
+ * matches directories only. A name starting with a dot matches only a pattern starting with one.
  */
 export function glob(host: Host, pattern: string, cwd: string, user: string): string[] {
-  const abs = pattern.startsWith('/');
-  let found: string[] = [abs ? '' : '.'];
-  const parts = pattern.split('/').filter((p, k) => p || k === 0);
-  for (const [k, part] of parts.entries()) {
-    if (!part) continue;
-    const last = k === parts.length - 1;
+  const at = (path: string) => (path.startsWith('/') ? path : `${cwd}/${path}`);
+  const lead = /^\/*/.exec(pattern)![0];
+  let found = [lead];
+  // Each name in the pattern, with the slashes after it.
+  for (const [, part = '', slashes] of pattern.slice(lead.length).matchAll(/([^/]+)(\/*)/g)) {
     const next: string[] = [];
     for (const base of found) {
-      const dir =
-        base === '.'
-          ? cwd
-          : !base
-            ? '/'
-            : base.startsWith('/')
-              ? base
-              : `${cwd === '/' ? '' : cwd}/${base}`;
+      const add = (name: string) => {
+        const full = resolvePath(host, at(base + name), !!slashes);
+        if (isDir(host, full) || (!slashes && full in host.fs.files))
+          next.push(base + name + slashes);
+      };
       if (!hasGlob(part)) {
-        const path = `${base === '.' ? '' : base}${base === '.' ? '' : '/'}${unescape(part)}`;
-        const full = path.startsWith('/') ? path : `${cwd === '/' ? '' : cwd}/${path}`;
-        if (last ? isDir(host, full) || full in host.fs.files : isDir(host, full)) {
-          next.push(path);
-        }
+        add(unescape(part));
         continue;
       }
+      const dir = resolvePath(host, at(base || '.'), true);
       const node = host.fs.dirs[dir];
       if (!node || !allowed(host, node, user, R) || !allowed(host, node, user, X)) continue;
       const re = toRegExp(part);
-      const names = children(host, dir)
+      if (part.startsWith('.')) ['.', '..'].filter((n) => re.test(n)).forEach(add);
+      children(host, dir)
         .filter((n) => re.test(n) && (!n.startsWith('.') || part.startsWith('.')))
-        .sort(collate);
-      for (const n of names) {
-        const path = base === '.' ? n : `${base}/${n}`;
-        const full = path.startsWith('/') ? path : `${cwd === '/' ? '' : cwd}/${path}`;
-        if (last || isDir(host, full)) next.push(path);
-      }
+        .sort(collate)
+        .forEach(add);
     }
     found = next;
   }
-  return found.filter((p) => p !== '.' && p !== '');
+  return found;
 }

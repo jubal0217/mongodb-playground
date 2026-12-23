@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createPlayground, exec } from '../src';
 import type { ExecResult, Playground } from '../src';
@@ -316,4 +316,21 @@ describe("MongoDB's SELinux policy files (content/upstream)", () => {
       expect(createHash('sha256').update(f.text).digest('hex'), path).toBe(f.sha256);
     }
   });
+});
+
+describe('the recordings', () => {
+  const dir = new URL('../fixtures/reference/', import.meta.url);
+  const sources = JSON.parse(readFileSync(new URL('sources.json', dir), 'utf8')) as Record<
+    string,
+    { files?: string[] | Record<string, unknown> }
+  >;
+  const listed = (name: string) => {
+    const files = sources[name]?.files ?? [];
+    return (Array.isArray(files) ? files : Object.keys(files)).map((f) => f.split('/').pop());
+  };
+  for (const d of readdirSync(dir, { withFileTypes: true }).filter((x) => x.isDirectory())) {
+    it(`sources.json lists every file in ${d.name}`, () => {
+      expect([...listed(d.name)].sort()).toEqual(readdirSync(new URL(d.name, dir)).sort());
+    });
+  }
 });

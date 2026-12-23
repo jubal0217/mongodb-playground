@@ -48,18 +48,25 @@ const tcpPort = (ports: string[], port: number) =>
     return proto === 'tcp' && portInRange(String(port), range!);
   });
 
-/**
- * Whether a rich rule's matches (family, source, element) take this connection. A rule with a
- * destination never does.
- */
-function richMatches(r: RichRule, src: string, port: number): boolean {
+/** A new connection as the rules see it. `dst` is the server's own address. */
+interface Packet {
+  src: string;
+  dst: string;
+  port: number;
+}
+
+/** Whether a rich rule's matches (family, source, destination, element) take this connection. */
+function richMatches(r: RichRule, { src, dst, port }: Packet): boolean {
   if (r.family === 'ipv6') return false;
   if (r.source) {
     if (!r.source.addr) return false;
     const inside = inSubnet(src, r.source.addr);
     if (inside === r.source.invert) return false;
   }
-  if (r.destination) return false;
+  if (r.destination) {
+    if (!r.destination.addr) return false;
+    if (inSubnet(dst, r.destination.addr) === r.destination.invert) return false;
+  }
   const e = r.element;
   if (!e) return true;
   if (e.kind === 'port') return e.protocol === 'tcp' && portInRange(String(port), e.port);
@@ -89,8 +96,8 @@ const allows = (o: Common, port: number) =>
  * One zone or policy: rich rules with a negative priority, then deny rules, then allow rules
  * (services, ports, accepting rich rules), then positive priorities. Null: nothing decided.
  */
-function evaluate(o: Common, src: string, port: number): Verdict | null {
-  const rs = rules(o).filter((r) => richMatches(r, src, port));
+function evaluate(o: Common, p: Packet): Verdict | null {
+  const rs = rules(o).filter((r) => richMatches(r, p));
   const byPriority = (a: RichRule, b: RichRule) => a.priority - b.priority;
   for (const r of rs.filter((x) => x.priority < 0).sort(byPriority)) {
     const v = richVerdict(r);
@@ -100,7 +107,7 @@ function evaluate(o: Common, src: string, port: number): Verdict | null {
     const v = richVerdict(r);
     if (v && v !== 'accept') return v;
   }
-  if (allows(o, port)) return 'accept';
+  if (allows(o, p.port)) return 'accept';
   if (rs.some((r) => r.priority === 0 && richVerdict(r) === 'accept')) return 'accept';
   for (const r of rs.filter((x) => x.priority > 0).sort(byPriority)) {
     const v = richVerdict(r);
@@ -166,21 +173,49 @@ export function verdict(sv: Server, now: number, src: string, port: number): Ver
   const direct = directVerdict(rt, src, port);
   if (direct) return direct;
   const zone = zoneFor(rt, src);
-  const z: Zone = rt.zones[zone]!;
+  const z: Zone | undefined = rt.zones[zone];
+  // The zone's files are gone from /usr/lib/firewalld: nothing opens the port.
+  if (!z) return 'reject-host';
   const policies = policiesFor(rt, zone);
+  const packet = { src, dst: sv.ip, port };
   for (const [, p] of policies.filter(([, x]) => x.priority < 0)) {
-    const v = evaluate(p, src, port) ?? targetVerdict(p.target);
+    const v = evaluate(p, packet) ?? targetVerdict(p.target);
     if (v) return v;
   }
-  const v = evaluate(z, src, port);
+  const v = evaluate(z, packet);
   if (v) return v;
   const t = targetVerdict(z.target);
   if (t) return t;
   for (const [, p] of policies.filter(([, x]) => x.priority > 0)) {
-    const pv = evaluate(p, src, port) ?? targetVerdict(p.target);
+    const pv = evaluate(p, packet) ?? targetVerdict(p.target);
     if (pv) return pv;
   }
   return 'reject-host';
+}
+
+/** Whether the zone `src` falls in has `port` open, whatever another rule does about it. */
+export function openInZone(sv: Server, now: number, src: string, port: number): boolean {
+  const rt = runtime(sv, now);
+  const zone = rt?.zones[zoneFor(rt, src)];
+  return !rt || (!!zone && allows(zone, port));
+}
+
+/** The first rich rule in the zone `src` falls in that rejects or drops this connection. */
+export function denyingRule(
+  sv: Server,
+  now: number,
+  src: string,
+  port: number,
+): { zone: string; rule: string } | null {
+  const rt = runtime(sv, now);
+  if (!rt) return null;
+  const zone = zoneFor(rt, src);
+  const rule = rt.zones[zone]?.rules.find((text) => {
+    const r = parseRich(text);
+    const v = richMatches(r, { src, dst: sv.ip, port }) && richVerdict(r);
+    return v && v !== 'accept';
+  });
+  return rule ? { zone, rule } : null;
 }
 
 /**

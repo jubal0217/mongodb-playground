@@ -15,6 +15,7 @@ import type { MongodRun } from './mongod/process';
 import type { MongoshSession } from './mongosh/repl';
 import type { NodeRepl, SetRuntime } from './replset/set';
 import { nextRandom } from './rng';
+import type { AndOr, Script } from './shell/parse';
 import type { Systemd } from './systemd/manager';
 
 /** Bumped whenever a saved playground can no longer be read as is. */
@@ -59,11 +60,25 @@ export interface ShellState {
   vars: Record<string, string>;
   /** `$?` */
   status: number;
+  /** `$0` when it isn't the usual `-bash` or `bash`. */
+  arg0?: string;
   /** Its process ID, for a server's login shell and the shells started inside it, else unset. */
   pid?: number;
   /** Limits set with ulimit, by option letter: [soft, hard], -1 for unlimited. */
   limits?: Record<string, [number, number]>;
   history: string[];
+  /** How many of the lines in `history` are in ~/.bash_history already. */
+  saved?: number;
+  /** The rest of its line, to run when a question, an inner shell, ssh or mongosh ends. */
+  rest?: Rest;
+}
+
+/** What is left to run of a line: the rest of an `&&` / `||` list, then the commands after it. */
+export interface Rest {
+  list: AndOr['rest'];
+  script: Script;
+  /** On the laptop, the server whose ssh session it waits for. */
+  server?: number;
 }
 
 /**
@@ -85,6 +100,8 @@ export interface Server extends Host {
   /** The name the lab uses for this server, for example mongodb0. */
   name: string;
   ip: string;
+  /** The name typed for hostnamectl, when it had to be cleaned up to make the hostname. */
+  prettyHostname?: string;
   /** The server's ED25519 host key as known_hosts shows it, and its SHA256 fingerprint. Made up. */
   hostKey: string;
   fingerprint: string;
@@ -135,19 +152,8 @@ export type Ask =
       command: string | null;
     }
   | { kind: 'password'; user: string }
-  /**
-   * rm asking before it removes a file the user can't write; the first operand is the one asked
-   * about.
-   */
-  | {
-      kind: 'rm';
-      operands: string[];
-      recursive: boolean;
-      verbose: boolean;
-      dir: boolean;
-      interactive?: boolean;
-      status: number;
-    }
+  | ({ kind: 'rm' } & RmState)
+  | ({ kind: 'overwrite' } & CopyState)
   /** polkit's text agent asking for root's password, for systemctl run without sudo. */
   | { kind: 'polkit'; verb: string; unit: string }
   | {
@@ -161,6 +167,72 @@ export type Ask =
       /** RHEL's own packages, not MongoDB's. */
       rhel?: boolean;
     };
+
+/** The files a waiting command's output goes to, when its line redirected it. */
+export interface AskOutput {
+  out?: string;
+  err?: string;
+}
+
+/** rm between questions. */
+export interface RmState {
+  /** What is left to do. The first one is what rm asks about, unless it asks about `all`. */
+  todo: {
+    path: string;
+    /** The path as rm shows it. */
+    shown: string;
+    /** One of rm's operands, or a directory whose contents have had their turn. */
+    at?: 'operand' | 'end';
+    /** Typed as `LINK/`: the directory's contents can go, but not what the name stands for. */
+    link?: boolean;
+  }[];
+  /** rm -I's one question, for all of them. */
+  all?: boolean;
+  /** When to ask: always (-i), never (-f), or about what the user can't write. */
+  ask: 'always' | 'never' | 'protected';
+  /** -f: an operand that doesn't exist is no error. */
+  ignoreMissing: boolean;
+  recursive: boolean;
+  verbose: boolean;
+  dir: boolean;
+  /** Directories that can't go, as something under them stays. rm doesn't ask about them. */
+  kept: string[];
+  user: string;
+  status: number;
+}
+
+/** cp or mv between questions. */
+export interface CopyState {
+  prog: 'cp' | 'mv';
+  /**
+   * What is left to copy or move, with the paths as shown. The first one is what the question is
+   * about. `end` is a copied directory's time, set for -p once its contents are there.
+   */
+  todo: {
+    src: string;
+    shown: string;
+    to: string;
+    toShown: string;
+    /** One of the sources typed, not something inside one. */
+    operand?: boolean;
+    /** For something inside one: where that source is being copied to. */
+    top?: { to: string; shown: string; toShown: string };
+    end?: number;
+  }[];
+  /** Where the sources typed went so far, and which ones were done. */
+  written: string[];
+  copied: string[];
+  /** What to do about a file that is already there: -i asks, -n skips it, mv -f never asks. */
+  existing: 'ask' | 'skip' | 'replace' | 'default';
+  recursive: boolean;
+  preserve: boolean;
+  /** A symbolic link is copied as a link. */
+  links: boolean;
+  force: boolean;
+  verbose: boolean;
+  user: string;
+  status: number;
+}
 
 /**
  * Everything the lab knows. Plain JSON, so it can be saved, compared and sent to a worker.
@@ -181,6 +253,7 @@ export interface Playground {
   /** Lines typed so far of a command that isn't finished (open quote, heredoc, trailing pipe). */
   pending: string[] | null;
   ask: Ask | null;
+  askOutput?: AskOutput;
   laptop: Host;
   servers: Server[];
   replsets?: Record<string, SetRuntime>;

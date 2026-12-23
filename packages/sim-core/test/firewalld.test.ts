@@ -11,9 +11,9 @@ import { PLAYGROUNDS, START } from './playgrounds';
 
 /**
  * firewalld 1.3.4 on RHEL 9.8, recorded in containers with NetworkManager owning eth0
- * (fixtures/reference/firewalld-1.3.4). The recordings other than connections.txt and
- * reload-timeout-bug.txt are replayed on a lab server, and their output and exit codes must come
- * out the same.
+ * (fixtures/reference/firewalld-1.3.4). The recordings other than connections.txt,
+ * reload-timeout-bug.txt and rich-destination.txt are replayed on a lab server, and their output
+ * and exit codes must come out the same.
  */
 
 const dir = new URL('../fixtures/reference/', import.meta.url);
@@ -284,6 +284,22 @@ describe('firewalld 1.3.4: what a connection meets', () => {
     lab.run('firewall-cmd --zone=internal --add-port=27017/tcp');
     // Open, but nothing listens yet: mongod isn't installed on the lab's server.
     expect(to(lab.pg, 27017)).toBe('refused');
+  });
+
+  it('matches the destination of a rich rule, as recorded', () => {
+    const lab = setup();
+    const outcomes = {
+      open: 'ok',
+      'No route to host': 'no-route',
+      'Connection refused': 'refused',
+    };
+    for (const b of blocks(ref('firewalld-1.3.4/rich-destination.txt'))) {
+      if (b.cmd.startsWith('firewall-cmd')) lab.run(b.cmd);
+      else {
+        const said = b.out.split('\n')[0]!.split(': ').at(-1) as keyof typeof outcomes;
+        expect(to(lab.pg, 22)).toBe(outcomes[said]);
+      }
+    }
   });
 
   it('follows rich rules, targets, direct rules, policies and panic mode', () => {

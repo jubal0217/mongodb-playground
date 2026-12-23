@@ -1,5 +1,6 @@
 import { readFile, resolvePath, writeFile } from '../fs';
 import type { Cmd } from '../shell/run';
+import { quoteIfNeeded } from './fileops';
 
 export const cat: Cmd = (c) => {
   const files = c.argv.slice(1);
@@ -30,7 +31,7 @@ export const cat: Cmd = (c) => {
     }
     const r = readFile(c.s.host, resolvePath(c.s.host, f), c.user);
     if ('error' in r) {
-      c.err(`cat: ${f}: ${r.error}\n`);
+      c.err(`cat: ${quoteIfNeeded(f)}: ${r.error}\n`);
       if (r.error === 'Permission denied') {
         c.note(`${c.user} can't read ${f}. Read it as root: sudo cat ${f}`, 'info');
       }
@@ -51,10 +52,13 @@ export const tee: Cmd = (c) => {
     } else files.push(a);
   }
   let status = 0;
+  // A file that doesn't open is reported at once; a setting the kernel refuses, after the output.
+  const late: string[] = [];
   for (const f of files) {
     const e = writeFile(c.s.host, resolvePath(c.s.host, f), c.stdin, append, c.user);
     if (e) {
-      c.err(`tee: ${f}: ${e}\n`);
+      if (e === 'Invalid argument' || e === 'Input/output error') late.push(`tee: ${f}: ${e}\n`);
+      else c.err(`tee: ${f}: ${e}\n`);
       if (e === 'Permission denied') {
         c.note(
           `${c.user} can't write to ${f}. Put sudo before tee: ... | sudo tee ${append ? '-a ' : ''}${f}`,
@@ -64,6 +68,7 @@ export const tee: Cmd = (c) => {
     }
   }
   c.out(c.stdin);
+  late.forEach((line) => c.err(line));
   return status;
 };
 

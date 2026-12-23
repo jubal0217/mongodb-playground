@@ -11,6 +11,9 @@ export type Outcome = 'ok' | 'refused' | 'no-route' | 'net-unreach' | 'timeout';
 
 export const LAPTOP_IP = '10.0.0.1';
 
+export const addressOf = (pg: Playground, from: Host): string =>
+  from === pg.laptop ? LAPTOP_IP : (from as Server).ip;
+
 /** How long the client waits for each outcome, in seconds. Linux retries a SYN with no answer
  * for 2m14s (tcp_syn_retries 6); an ICMP host-prohibited answer takes about a second. */
 export const WAIT: Record<Outcome, number> = {
@@ -39,8 +42,7 @@ export function connect(
   if (loopback) return listening(target, '127.0.0.1', port) ? 'ok' : 'refused';
   // To its own address a server talks over lo, which firewalld doesn't filter.
   if (from === target) return listening(target, target.ip, port) ? 'ok' : 'refused';
-  const src = from === pg.laptop ? LAPTOP_IP : (from as Server).ip;
-  switch (verdict(target, pg.clock, src, port)) {
+  switch (verdict(target, pg.clock, addressOf(pg, from), port)) {
     case 'accept':
       return listening(target, target.ip, port) ? 'ok' : 'refused';
     case 'reject-port':
@@ -65,8 +67,7 @@ export const STRERROR: Record<Exclude<Outcome, 'ok'>, string> = {
 /** Whether a connection already open from `from` to `target` still gets its packets through. */
 export function stillOpen(pg: Playground, from: Host, target: Server, port: number): Outcome {
   if (from === target) return 'ok';
-  const src = from === pg.laptop ? LAPTOP_IP : (from as Server).ip;
-  switch (established(target, pg.clock, src, port)) {
+  switch (established(target, pg.clock, addressOf(pg, from), port)) {
     case 'accept':
       return 'ok';
     case 'drop':

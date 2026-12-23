@@ -1,5 +1,5 @@
 import { collate } from '../collate';
-import { byteLength, children, readFile, resolvePath, stat, touchDir } from '../fs';
+import { byteLength, children, kernelOnly, readFile, resolvePath, stat, touchDir } from '../fs';
 import type { FileNode } from '../playground';
 import { nextRandom } from '../rng';
 import type { Call, Cmd } from '../shell/run';
@@ -396,7 +396,7 @@ function walkFiles(c: Call, arg: string, implicit = false): string[] {
   // Names keep the path as given: `grep -r x .` prints ./file. With no path, grep searches
   // the working directory and prints names without ./ (implicit).
   const base = implicit ? '' : arg.replace(/\/$/, '') + '/';
-  return children(host, path)
+  return children(host, resolvePath(host, arg, true))
     .sort(collate)
     .flatMap((n) => walkFiles(c, `${base}${n}`));
 }
@@ -736,17 +736,22 @@ export const sed: Cmd = (c) => {
         continue;
       }
       const dir = path.slice(0, path.lastIndexOf('/')) || '/';
-      const d = host.fs.dirs[dir]!;
-      if (!allowed(host, d, c.user, W)) {
+      if (path === '/dev/null') {
+        c.err(`sed: couldn't edit ${f}: not a regular file\n`);
+        status = 4;
+        continue;
+      }
+      const d = host.fs.dirs[dir];
+      const why =
+        kernelOnly(path) ?? (d && allowed(host, d, c.user, W) ? null : 'Permission denied');
+      if (why) {
         const name =
           'sed' +
           Array.from(
             { length: 6 },
             () => TEMP[Math.floor(nextRandom(c.s.playground) * TEMP.length)],
           ).join('');
-        c.err(
-          `sed: couldn't open temporary file ${dir === '/' ? '' : dir}/${name}: Permission denied\n`,
-        );
+        c.err(`sed: couldn't open temporary file ${dir === '/' ? '' : dir}/${name}: ${why}\n`);
         return 4;
       }
       let out = '';

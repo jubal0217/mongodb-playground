@@ -8,6 +8,7 @@ import {
   ranInShell,
   repoConfigured,
   selinuxPolicyInstalled,
+  typed,
 } from './checks';
 import type { Docmap, Hint, HintContext } from './define';
 import { defineScenario, no, ok } from './define';
@@ -123,7 +124,7 @@ export const install = defineScenario({
       title: 'Check that SELinux enforces',
       docs: ['selinux-enforcement', 'configure-selinux'],
       optional: true,
-      check: ranInShell(/^(sudo )?getenforce\b/),
+      check: ranInShell('getenforce'),
       hint: (c) => ({ text: 'See which mode SELinux is in:', type: c.cmd('selinux-enforcement') }),
     },
     {
@@ -186,7 +187,7 @@ export const install = defineScenario({
       id: 'verify-installation',
       title: 'Check the installed version',
       docs: ['verify-installation'],
-      check: ranInShell(/^mongod --version\b/),
+      check: ranInShell('mongod --version'),
       hint: (c) => ({
         text: 'Ask mongod which version is installed:',
         type: c.cmd('verify-installation'),
@@ -209,7 +210,7 @@ export const install = defineScenario({
       id: 'verify-mongod-running',
       title: 'Check that it runs',
       docs: ['verify-mongod-running'],
-      check: all(ranInShell(/^(sudo )?systemctl status mongod(\.service)?\b/), (pg, k) =>
+      check: all(ranInShell('systemctl status mongod(?:\\.service)?'), (pg, k) =>
         mongodStartedWith(pg, k),
       ),
       hint: (c) => ({ text: "Check the service's status:", type: c.cmd('verify-mongod-running') }),
@@ -230,7 +231,7 @@ export const install = defineScenario({
       title: 'Connect with mongosh',
       docs: ['begin-using-mongodb'],
       check: (pg, k) =>
-        server(pg, k).mongosh || queries.ranInShell(server(pg, k), /^mongosh\b/)
+        server(pg, k).mongosh || queries.ranInShell(server(pg, k), typed('mongosh'))
           ? ok
           : no('not-connected'),
       hint: (c) => ({

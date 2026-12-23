@@ -16,8 +16,8 @@ mongodb0.example.net
 [cloud-user@mongodb0 ~]$ sudo hostnamectl hostname mongodb0.example.net
 [cloud-user@mongodb0 ~]$ hostnamectl set-hostname
 Too few arguments.
-[cloud-user@mongodb0 ~]$ sudo hostnamectl set-hostname 'bad name'
-Invalid static hostname 'bad name'
+[cloud-user@mongodb0 ~]$ sudo hostnamectl --static set-hostname 'bad name'
+Could not set static hostname: Invalid static hostname 'bad name'
 [cloud-user@mongodb0 ~]$ hostnamectl chassis
 (hostnamectl chassis isn't simulated yet)
 [cloud-user@mongodb0 ~]$ uname -a extra
@@ -47,7 +47,7 @@ lsblk: unknown column: COLOR
 vda  252:0    0  20G  0 disk
 [cloud-user@mongodb0 ~]$ df -t xfs
 Filesystem     1K-blocks    Used Available Use% Mounted on
-/dev/vda4       19651584 2664647  16986937  14% /
+/dev/vda4       19651584 2664683  16986901  14% /
 /dev/vda3         983040  239520    743520  25% /boot
 [cloud-user@mongodb0 ~]$ df -x tmpfs -h
 Filesystem      Size  Used Avail Use% Mounted on
@@ -245,7 +245,7 @@ Max file size             unlimited            unlimited            bytes
 819200
 [cloud-user@mongodb0 ~]$ ulimit -k
 -bash: ulimit: -k: invalid option
-ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPRT] [limit]
+ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPT] [limit]
 [cloud-user@mongodb0 ~]$ systemctl status NetworkManager
 ● NetworkManager.service - Network Manager
      Loaded: loaded (/usr/lib/systemd/system/NetworkManager.service; enabled; preset: enabled)

@@ -1,4 +1,5 @@
 import upstream from '../../../../content/upstream/mongodb-selinux.json';
+import { resolvePath } from '../fs';
 import { umaskFor } from '../image';
 import type { Server } from '../playground';
 import type { Call, Cmd } from '../shell/run';
@@ -22,7 +23,7 @@ const lineOf = (text: string) => MAKEFILE.split('\n').findIndex((l) => l.include
 
 export const make: Cmd = (c) => {
   const host = c.s.host;
-  const cwd = host.shell.cwd;
+  const cwd = resolvePath(host, '.');
   const targets = c.argv.slice(1).filter((a) => !a.startsWith('-'));
   const file = ['GNUmakefile', 'makefile', 'Makefile']
     .map((n) => host.fs.files[`${cwd}/${n}`])
@@ -66,7 +67,7 @@ export const make: Cmd = (c) => {
 /** The default target: the policy package, built by selinux-policy-devel's Makefile. */
 function build(c: Call, asked: boolean): number {
   const host = c.s.host;
-  const cwd = host.shell.cwd;
+  const cwd = resolvePath(host, '.');
   if (host.fs.files[`${cwd}/${PP}`]) {
     if (asked) c.out("make: Nothing to be done for 'default'.\n");
     return 0;
@@ -112,7 +113,7 @@ function install(c: Call): number {
   const built = build(c, false);
   if (built !== 0) return built;
   const host = c.s.host as Server;
-  const cwd = host.shell.cwd;
+  const cwd = resolvePath(host, '.');
   c.out(`cp ${PP} ${INSTALLED}\n`);
   const target = host.fs.dirs['/usr/share/selinux/targeted'];
   if (c.user !== 'root' && (!target || !allowed(host, target, c.user, W))) {

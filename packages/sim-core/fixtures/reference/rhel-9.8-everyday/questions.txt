@@ -1,0 +1,111 @@
+[cloud-user@mongodb0 ~]$ mkdir lab; cd lab
+[cloud-user@mongodb0 lab]$ echo x > a; touch b; mkdir -p d/e empty; echo 2 > d/e/2
+[cloud-user@mongodb0 lab]$ rm -i a b
+rm: remove regular file 'a'? n
+rm: remove regular empty file 'b'? y
+[cloud-user@mongodb0 lab]$ ls
+a  d  empty
+[cloud-user@mongodb0 lab]$ ls -l nosuch; rm -i a && echo "status $?"
+ls: cannot access 'nosuch': No such file or directory
+rm: remove regular file 'a'? yes
+status 0
+[cloud-user@mongodb0 lab]$ rm -ri d
+rm: descend into directory 'd'? y
+rm: descend into directory 'd/e'? y
+rm: remove regular file 'd/e/2'? n
+rm: remove directory 'd/e'? y
+rm: cannot remove 'd/e': Directory not empty
+[cloud-user@mongodb0 lab]$ y
+-bash: y: command not found
+[cloud-user@mongodb0 lab]$ ls d d/e
+d:
+e
+
+d/e:
+2
+[cloud-user@mongodb0 lab]$ rm -ri d; echo "status $?"
+rm: descend into directory 'd'? y
+rm: descend into directory 'd/e'? n
+status 0
+[cloud-user@mongodb0 lab]$ rm -vri d empty
+rm: descend into directory 'd'? y
+rm: descend into directory 'd/e'? y
+rm: remove regular file 'd/e/2'? y
+removed 'd/e/2'
+rm: remove directory 'd/e'? y
+removed directory 'd/e'
+rm: remove directory 'd'? y
+removed directory 'd'
+rm: remove directory 'empty'? y
+removed directory 'empty'
+[cloud-user@mongodb0 lab]$ ls
+[cloud-user@mongodb0 lab]$ touch 1 2 3 4 5
+[cloud-user@mongodb0 lab]$ rm -I 1
+[cloud-user@mongodb0 lab]$ rm -I 2 3 4 5; echo "status $?"
+rm: remove 4 arguments? n
+status 0
+[cloud-user@mongodb0 lab]$ rm -I 2 3 4 5
+rm: remove 4 arguments? y
+[cloud-user@mongodb0 lab]$ mkdir d; touch d/x
+[cloud-user@mongodb0 lab]$ rm -rI d
+rm: remove 1 argument recursively? y
+[cloud-user@mongodb0 lab]$ ls
+[cloud-user@mongodb0 lab]$ touch a; rm --interactive=never a; touch a; rm --interactive a
+rm: remove regular empty file 'a'? y
+[cloud-user@mongodb0 lab]$ touch a; rm --interactive=once a; rm --interactive=bad a
+rm: invalid argument ‘bad’ for ‘--interactive’
+Valid arguments are:
+  - ‘never’, ‘no’, ‘none’
+  - ‘once’
+  - ‘always’, ‘yes’
+Try 'rm --help' for more information.
+[cloud-user@mongodb0 lab]$ touch a; rm -if a; touch a; rm -fi a
+rm: remove regular empty file 'a'? y
+[cloud-user@mongodb0 lab]$ rm -i nofile; rm -f nofile; rm ''; rm -i ..; rm -r .
+rm: cannot remove 'nofile': No such file or directory
+rm: cannot remove '': No such file or directory
+rm: cannot remove '..': Is a directory
+rm: refusing to remove '.' or '..' directory: skipping '.'
+[cloud-user@mongodb0 lab]$ touch "it's" 'a b'
+[cloud-user@mongodb0 lab]$ ls
+'a b'  "it's"
+[cloud-user@mongodb0 lab]$ ls | cat
+a b
+it's
+[cloud-user@mongodb0 lab]$ rm -i "it's" 'a b'
+rm: remove regular empty file "it's"? y
+rm: remove regular empty file 'a b'? y
+[cloud-user@mongodb0 lab]$ echo 1 > a; echo 2 > b; mkdir d; echo 3 > d/a; echo 4 > d/b
+[cloud-user@mongodb0 lab]$ cp -i a b; cat b
+cp: overwrite 'b'? n
+2
+[cloud-user@mongodb0 lab]$ cp -i a b; cat b
+cp: overwrite 'b'? y
+1
+[cloud-user@mongodb0 lab]$ cp -i a c
+[cloud-user@mongodb0 lab]$ cp -i a b d; cat d/a d/b
+cp: overwrite 'd/a'? n
+cp: overwrite 'd/b'? y
+3
+1
+[cloud-user@mongodb0 lab]$ cp -v -i a b
+cp: overwrite 'b'? y
+'a' -> 'b'
+[cloud-user@mongodb0 lab]$ cp -ni a b
+cp: overwrite 'b'? n
+[cloud-user@mongodb0 lab]$ cp -in a b
+[cloud-user@mongodb0 lab]$ cp -i a d
+cp: overwrite 'd/a'?
+[cloud-user@mongodb0 lab]$ mv -i a b; ls
+mv: overwrite 'b'? n
+a  b  c  d
+[cloud-user@mongodb0 lab]$ mv -v -i a b; ls
+mv: overwrite 'b'? y
+renamed 'a' -> 'b'
+b  c  d
+[cloud-user@mongodb0 lab]$ echo 5 > a; mv -n a b; cat b
+1
+[cloud-user@mongodb0 lab]$ mv -f a b; cat b
+5
+[cloud-user@mongodb0 lab]$ rm -f a b c; rm -r d; ls
+[cloud-user@mongodb0 lab]$ cd ..; rmdir lab

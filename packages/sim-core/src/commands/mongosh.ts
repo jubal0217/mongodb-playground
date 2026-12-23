@@ -257,7 +257,7 @@ export function mongosh(c: Call): number {
       c.err(`MongoRuntimeError: Unable to parse ${cs.host}:${cs.port} with URL\n`);
       return 1;
     }
-    const selectMs = cs.uri.includes('serverSelectionTimeoutMS=2000') ? 2000 : 30000;
+    const selectMs = Number(/[?&]serverSelectionTimeoutMS=(\d+)/.exec(cs.uri)?.[1] ?? 30000);
     const rsName = /[?&]replicaSet=([^&]+)/.exec(cs.uri)?.[1];
     if (rsName) {
       // A replica set connection string: the driver looks for the set's primary.

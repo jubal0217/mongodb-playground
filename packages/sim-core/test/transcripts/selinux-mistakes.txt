@@ -56,7 +56,7 @@ Install  3 Packages
 Upgrade  5 Packages
 
 Total download size: 10 M
-Is this ok [y/N]:n
+Is this ok [y/N]: n
 Operation aborted.
 [cloud-user@mongodb0 mongodb-selinux]$ sudo yum install -y -q selinux-policy-devel
 [cloud-user@mongodb0 mongodb-selinux]$ make

@@ -43,7 +43,7 @@ function table(c: Call): { procs: Proc[]; self: Proc } {
       me ? parent : shellPid,
       me ? c.user : sv.shell.user,
       t,
-      argv[0]!.split('/').pop()!,
+      (argv[0] ?? sv.shell.arg0 ?? 'bash').split('/').pop()!,
       argv.join(' '),
       tty,
       me ? 'R+' : 'S+',

@@ -1,0 +1,121 @@
+$ sleep 0.2
+[0]
+$ sleep
+sleep: missing operand
+Try 'sleep --help' for more information.
+[1]
+$ sleep abc
+sleep: invalid time interval ‘abc’
+Try 'sleep --help' for more information.
+[1]
+$ sleep 1x
+sleep: invalid time interval ‘1x’
+Try 'sleep --help' for more information.
+[1]
+$ sleep -1
+sleep: invalid option -- '1'
+Try 'sleep --help' for more information.
+[1]
+$ sleep -- -1
+sleep: invalid time interval ‘-1’
+Try 'sleep --help' for more information.
+[1]
+$ sleep 0.1s 0.1
+[0]
+$ sleep 0 0m 0h 0d
+[0]
+$ sleep 1e-1
+[0]
+$ sleep ''
+sleep: invalid time interval ‘’
+Try 'sleep --help' for more information.
+[1]
+$ sleep .1
+[0]
+$ sleep 0.
+[0]
+$ sleep 5 abc
+sleep: invalid time interval ‘abc’
+Try 'sleep --help' for more information.
+[1]
+$ ulimit -Hn
+20000
+[0]
+$ ulimit -n 2048
+[0]
+$ ulimit -Hn
+2048
+[0]
+$ ulimit -Sn
+2048
+[0]
+$ ulimit -n 4096
+-bash: ulimit: open files: cannot modify limit: Operation not permitted
+[1]
+$ ulimit -Sn 512
+[0]
+$ ulimit -Hn
+2048
+[0]
+$ ulimit -Sn
+512
+[0]
+$ ulimit -SHn
+512
+[0]
+$ ulimit -Sn 4096
+-bash: ulimit: open files: cannot modify limit: Invalid argument
+[1]
+$ ulimit -Hn 256
+-bash: ulimit: open files: cannot modify limit: Invalid argument
+[1]
+$ ulimit -n hard
+[0]
+$ ulimit -Sn
+2048
+[0]
+$ ulimit -n unlimited
+-bash: ulimit: open files: cannot modify limit: Operation not permitted
+[1]
+$ ulimit -n abc
+-bash: ulimit: abc: invalid number
+[1]
+$ ulimit -n -5
+-bash: ulimit: -5: invalid option
+ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPT] [limit]
+[2]
+$ sudo hostnamectl set-hostname "bad name"
+[0]
+$ hostname
+badname
+[0]
+$ hostnamectl | head -n 2
+ Static hostname: badname
+ Pretty hostname: bad name
+[0]
+$ sudo hostnamectl set-hostname mongodb_1.example.net
+[0]
+$ hostname
+mongodb1.example.net
+[0]
+$ sudo hostnamectl set-hostname ..a..b..
+[0]
+$ hostname
+a.b
+[0]
+$ sudo hostnamectl set-hostname a-.b_-c
+[0]
+$ hostname
+a-b-c
+[0]
+$ sudo hostnamectl --static set-hostname a_b
+Could not set static hostname: Invalid static hostname 'a_b'
+[1]
+$ sudo hostnamectl set-hostname mongodb1.example.net.
+[0]
+$ hostname
+mongodb1.example.net
+[0]
+$ hostnamectl | head -n 1
+ Static hostname: mongodb1.example.net
+[0]

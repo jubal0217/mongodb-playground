@@ -162,6 +162,33 @@ describe('replica sets: recorded sessions replayed', () => {
   }
 });
 
+describe('replica sets: lines in mongod.log', () => {
+  /** A line up to its message: severity, component, ID and context, padded as mongod does. */
+  const head = (line: string) => /"s":".*?"msg"/.exec(line)?.[0].replace(/"ctx":"[^"]*"/, '');
+  it('pads the fields as the recorded lines do', () => {
+    const recorded = new Set(
+      ref('replication-log-lines.txt')
+        .trim()
+        .split('\n')
+        .map((l) => head(l.split('\t')[1]!)),
+    );
+    let pg = PLAYGROUNDS['three-servers-replset-ready']!();
+    for (const line of ['mongosh --quiet', 'rs.initiate()', 'sleep(20000)', 'exit'])
+      pg = exec(pg, line).playground;
+    const log = pg.servers[0]!.fs.files['/var/log/mongodb/mongod.log']!.content;
+    const ours = log
+      .split('\n')
+      .filter((l) => /"c":"(REPL|ELECTION)"/.test(l))
+      .map(head);
+    // Lines from mongod's start aren't in this recording.
+    const id = (h: string | undefined) => /"id":\d+/.exec(h ?? '')?.[0];
+    const ids = new Set([...recorded].map(id));
+    const both = ours.filter((h) => ids.has(id(h)));
+    expect(both.length).toBeGreaterThan(5);
+    expect(both.filter((h) => !recorded.has(h))).toEqual([]);
+  });
+});
+
 describe('replica sets: where the recordings came from', () => {
   it('lists every recording in sources.json', () => {
     const sources = JSON.parse(readFileSync(new URL('../sources.json', dir), 'utf8')) as Record<

@@ -93,12 +93,14 @@ export function optionsJson(options: Options): string {
 /** A name's IPv4 address on the server: /etc/hosts, then its own hostname, else null. */
 export function resolve(server: Server, name: string): string | null {
   if (/^[\d.]+$/.test(name) || name.includes(':')) return name;
+  const wanted = name.toLowerCase();
   for (const line of (server.fs.files['/etc/hosts']?.content ?? '').split('\n')) {
     const [ip, ...names] = line.replace(/#.*/, '').trim().split(/\s+/);
-    if (ip && names.includes(name)) return ip.includes(':') ? null : ip;
+    if (ip && names.some((n) => n.toLowerCase() === wanted)) return ip.includes(':') ? null : ip;
   }
   // nss-myhostname answers for the machine's own name with its addresses.
-  if (name === server.hostname || name === server.hostname.split('.')[0]) return server.ip;
+  const own = server.hostname.toLowerCase();
+  if (wanted === own || wanted === own.split('.')[0]) return server.ip;
   return null;
 }
 
@@ -335,6 +337,7 @@ function writeLog(
   const f = server.fs.files[path];
   if (f) {
     f.content = append ? f.content + text : text;
+    delete f.size;
     f.mtime = fileNow();
   } else {
     server.fs.files[path] = {
