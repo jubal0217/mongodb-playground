@@ -30,6 +30,7 @@ export default async function PlayPage(props: Props) {
   );
   return (
     <Lab
+      key={id}
       scenario={id}
       title={title}
       servers={nodes.map(({ name, ip }) => ({ name, ip }))}

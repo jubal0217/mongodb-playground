@@ -16,7 +16,7 @@ class FakeScreen implements Screen {
   rows: string[][] = [[]];
   row = 0;
   col = 0;
-  constructor(readonly width = 80) {}
+  constructor(public width = 80) {}
   columns(): number {
     return this.width;
   }
@@ -173,6 +173,18 @@ describe('the typed line on screen', () => {
   it('moves to the next row when the line fills one', () => {
     expect(draw(10, '$ ', 'abcdefgh', 8).at).toEqual([1, 0]);
     expect(draw(10, '$ ', 'abcdefgh', 0).at).toEqual([0, 2]);
+  });
+
+  it('draws the line again when the width changes', () => {
+    const { screen, view } = draw(10, '$ ', 'abcdefghijkl', 12);
+    // xterm.js leaves the line with the cursor to the program, wrapped as it was.
+    screen.width = 20;
+    view.resize();
+    expect(screen.text()).toEqual(['$ abcdefghijkl']);
+    screen.width = 8;
+    view.resize();
+    expect(screen.text()).toEqual(['$ abcdef', 'ghijkl']);
+    expect([screen.row, screen.col]).toEqual([1, 6]);
   });
 
   it('counts wide characters, tabs and pasted lines', () => {
@@ -460,6 +472,16 @@ describe('the lab at the terminal', () => {
     expect(l.session.switchTo(0)).toBe(true);
     expect(l.screen()).toEqual([`${P} echo zero`, 'zero', `${P} half`]);
     expect(l.view().at).toBe(0);
+  });
+
+  it('answers no for a list of names nobody chose before changing servers', () => {
+    const l = lab({ servers: 2 });
+    l.keys('\t\t');
+    l.session.switchTo(1);
+    l.type('echo hi');
+    expect(l.screen()[1]).toBe('hi');
+    l.session.switchTo(0);
+    expect(l.last()).toBe(P);
   });
 
   it('follows ssh from one server to another', () => {

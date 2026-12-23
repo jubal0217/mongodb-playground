@@ -106,6 +106,7 @@ export class LabSession {
     if (this.pg.at === server) return true;
     const next = focusServer(this.pg, server);
     if (next === this.pg) return false;
+    if (this.listing) this.answerListing({ kind: 'text', text: 'n' });
     const { pane } = this;
     // On the laptop the window belongs to no server, and nothing leads back to it.
     if (this.pg.at === null) this.page.close(pane.screen);
@@ -115,6 +116,12 @@ export class LabSession {
     this.page.show(this.pane.screen);
     this.changed();
     return true;
+  }
+
+  /** The terminal in view changed its width. */
+  resized(): void {
+    // Output still coming, and the question about a long list, stay as they are.
+    if (!this.finish && !this.listing) this.pane.view.resize();
   }
 
   /** What xterm.js received: keys, a paste, or text from an input method. */

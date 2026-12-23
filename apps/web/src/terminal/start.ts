@@ -41,7 +41,7 @@ class Window implements Screen {
   readonly term: Terminal;
   private readonly fitting = new FitAddon();
 
-  constructor(box: HTMLElement, onData: (data: string) => void) {
+  constructor(box: HTMLElement, onData: (data: string) => void, onResize: () => void) {
     this.term = new Terminal({
       ...look(),
       lineHeight: LINE_HEIGHT,
@@ -57,6 +57,7 @@ class Window implements Screen {
     this.fitting.fit();
     this.term.attachCustomKeyEventHandler(keyFilter(this.term));
     this.term.onData(onData);
+    this.term.onResize(onResize);
     // Bracketed paste: xterm.js marks pasted text, so a paste isn't run line by line.
     this.term.write('\x1b[?2004h');
   }
@@ -155,7 +156,11 @@ export async function startLab(options: LabOptions): Promise<Lab> {
   });
   const session: LabSession = new LabSession(playground, {
     open() {
-      const w = new Window(box, (data) => session.input(data));
+      const w = new Window(
+        box,
+        (data) => session.input(data),
+        () => w === current && session.resized(),
+      );
       windows.add(w);
       return w;
     },

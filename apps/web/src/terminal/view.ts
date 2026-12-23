@@ -33,6 +33,8 @@ interface Spot {
   col: number;
 }
 
+const TOP: Spot = { row: 0, col: 0 };
+
 /** Text as it is sent to the terminal, and where the terminal's cursor ends up. */
 function flow(text: string, from: Spot, columns: number): { data: string; end: Spot } {
   let { row, col } = from;
@@ -70,21 +72,22 @@ export class LineView {
   private lead = '';
   private text = '';
   private cursor = 0;
-  constructor(private readonly screen: Screen) {}
+  /** How wide the terminal was at the last draw. */
+  private columns: number;
+  constructor(private readonly screen: Screen) {
+    this.columns = screen.columns();
+  }
 
   /**
    * Starts a line at the terminal's cursor. It begins with `lead`: the prompt, a question, or
    * both. `shown` is the part of `lead` that is on the screen already.
    */
   open(lead: string, shown = ''): void {
-    const start = { row: 0, col: 0 };
-    const columns = this.screen.columns();
+    const columns = (this.columns = this.screen.columns());
     this.lead = lead;
     this.text = '';
     this.cursor = 0;
-    this.screen.write(
-      flow(lead, start, columns).data.slice(flow(shown, start, columns).data.length),
-    );
+    this.screen.write(flow(lead, TOP, columns).data.slice(flow(shown, TOP, columns).data.length));
   }
 
   /** Shows the line as it is now, in place of what was drawn before. */
@@ -93,6 +96,11 @@ export class LineView {
     this.text = text;
     this.cursor = cursor;
     this.screen.write(back + this.drawn());
+  }
+
+  /** Draws the line again after the terminal changed its width. */
+  resize(): void {
+    this.draw(this.text, this.cursor);
   }
 
   /** Moves the terminal's cursor behind the text, for the newline or `^C` that ends the line. */
@@ -104,14 +112,24 @@ export class LineView {
 
   private spots(): { at: Spot; end: Spot; lead: string; typed: string } {
     const columns = this.screen.columns();
-    const lead = flow(this.lead, { row: 0, col: 0 }, columns);
+    const lead = flow(this.lead, TOP, columns);
     const at = flow(this.text.slice(0, this.cursor), lead.end, columns).end;
     const typed = flow(this.text, lead.end, columns);
     return { at, end: typed.end, lead: lead.data, typed: typed.data };
   }
 
+  /**
+   * Back to where the line starts, clearing it. When the width changes, xterm.js wraps the rows
+   * above the cursor's line anew, and leaves that line for the program to draw again.
+   */
   private toTop(): string {
-    return `${up(this.spots().at.row)}\r\x1b[J`;
+    const before = (this.lead + this.text.slice(0, this.cursor)).split('\n');
+    const last = before.pop()!;
+    const now = this.screen.columns();
+    const above = before.reduce((n, l) => n + flow(`${l}\n`, TOP, now).end.row, 0);
+    const row = above + flow(last, TOP, this.columns).end.row;
+    this.columns = now;
+    return `${up(row)}\r\x1b[J`;
   }
 
   private drawn(): string {
