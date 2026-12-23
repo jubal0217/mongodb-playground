@@ -13,12 +13,20 @@ import { cells, columnsOf, LineView } from './view';
 
 /** A terminal of the kind xterm.js is, with what the session sends: text, moves and erases. */
 class FakeScreen implements Screen {
-  rows: string[][] = [[]];
+  grid: string[][] = [[]];
+  /** The first row still on the screen, not scrolled off. */
+  top = 0;
   row = 0;
   col = 0;
-  constructor(public width = 80) {}
+  constructor(
+    public width = 80,
+    readonly height = 24,
+  ) {}
   columns(): number {
     return this.width;
+  }
+  rows(): number {
+    return this.height;
   }
   write(data: string): void {
     for (const [part, n, cmd] of data.matchAll(/\x1b\[\??([\d;]*)([A-Za-z])|[^]/gu)) {
@@ -36,25 +44,26 @@ class FakeScreen implements Screen {
       }
     }
   }
-  private line = () => (this.rows[this.row] ??= []);
+  private line = () => (this.grid[this.row] ??= []);
   private down(): void {
     this.row++;
+    this.top = Math.max(this.top, this.row - this.height + 1);
     this.line();
   }
   private move(n: number, cmd: string): void {
     this.col = Math.min(this.col, this.width - 1);
-    if (cmd === 'A') this.row -= n;
+    if (cmd === 'A') this.row = Math.max(this.row - n, this.top);
     else if (cmd === 'B') this.row += n;
     else if (cmd === 'C') this.col += n;
-    else if (cmd === 'H') this.row = this.col = 0;
-    else if (cmd === 'J' && n === 2) this.rows = [[]];
+    else if (cmd === 'H') this.row = this.col = this.top = 0;
+    else if (cmd === 'J' && n === 2) this.grid = [[]];
     else if (cmd === 'J' && n === 1) {
-      this.rows.length = this.row + 1;
+      this.grid.length = this.row + 1;
       this.line().length = this.col;
     }
   }
   text(): string[] {
-    return this.rows.map((r) =>
+    return this.grid.map((r) =>
       Array.from(r, (c) => c ?? ' ')
         .join('')
         .trimEnd(),
@@ -179,12 +188,36 @@ describe('the typed line on screen', () => {
     const { screen, view } = draw(10, '$ ', 'abcdefghijkl', 12);
     // xterm.js leaves the line with the cursor to the program, wrapped as it was.
     screen.width = 20;
-    view.resize();
+    view.resize(12);
     expect(screen.text()).toEqual(['$ abcdefghijkl']);
     screen.width = 8;
-    view.resize();
+    view.resize(12);
     expect(screen.text()).toEqual(['$ abcdef', 'ghijkl']);
     expect([screen.row, screen.col]).toEqual([1, 6]);
+  });
+
+  it('leaves the rows that have scrolled off alone', () => {
+    const screen = new FakeScreen(20, 4);
+    const view = new LineView(screen);
+    const pasted = ['a', 'b', 'c', 'd', 'e', 'f'].join('\n');
+    view.open('$ ');
+    view.draw(pasted, pasted.length);
+    view.draw(`${pasted}x`, pasted.length + 1);
+    view.draw(pasted, pasted.length);
+    const shown = ['$ a', 'b', 'c', 'd', 'e', 'f'];
+    expect(screen.text()).toEqual(shown);
+    // Home is on a row out of reach. A change there shows the whole line again below.
+    view.draw(pasted, 0);
+    expect([screen.row, screen.col]).toEqual([2, 0]);
+    view.draw(`x${pasted}`, 1);
+    expect(screen.text()).toEqual([...shown, '$ xa', ...shown.slice(1)]);
+    view.close();
+    expect([screen.row, screen.col]).toEqual([11, 1]);
+  });
+
+  it('keeps an accent with its letter', () => {
+    const { screen } = draw(20, '$ ', 'e\u0301e', 3);
+    expect(screen.col).toBe(4);
   });
 
   it('counts wide characters, tabs and pasted lines', () => {
@@ -451,6 +484,21 @@ describe('the lab at the terminal', () => {
       [0, 'mistake', 0],
     ]);
     expect(l.said[1]).toContain('Lab note: vim');
+  });
+
+  it('has the whole output in the transcript, also while it is still being shown', () => {
+    const l = lab();
+    l.type('sleep 60; echo late');
+    expect(l.session.transcript()).toBe(`${P} sleep 60; echo late\nlate\n${P}`);
+  });
+
+  it('shows nothing more once the page is gone', () => {
+    const l = lab();
+    l.type('sleep 60; echo late');
+    l.session.dispose();
+    l.pass(5000);
+    expect(l.last()).toBe('');
+    expect(l.said).toEqual([]);
   });
 
   it('reads out the end of a long output', () => {

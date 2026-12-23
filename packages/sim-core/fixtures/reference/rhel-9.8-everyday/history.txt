@@ -113,3 +113,58 @@ echo a ls /tmp/x;echo b | cat b
    94  echo "a
 echo a ls /tmp/x;echo b | cat b"
    95  history 6
+
+[cloud-user@mongodb0 ~]$ cat > stop.sh <<'EOF'
+> #!/bin/bash
+> name=Hello!world
+> echo !!
+> EOF
+[cloud-user@mongodb0 ~]$ cat stop.sh
+#!/bin/bash
+name=Hello!world
+echo !!
+[cloud-user@mongodb0 ~]$ cat <<EOF
+> Hello!world
+> EOF
+Hello!world
+[cloud-user@mongodb0 ~]$ cat > s2.sh <<'EOF'
+#!/bin/bash
+echo hi
+EOF
+echo next
+next
+[cloud-user@mongodb0 ~]$ cat s2.sh
+#!/bin/bash
+echo hi
+[cloud-user@mongodb0 ~]$ echo "a
+> !nope
+-bash: !nope: event not found
+> b"
+a
+b
+[cloud-user@mongodb0 ~]$ echo c
+c
+[cloud-user@mongodb0 ~]$ echo "a
+!nope
+b"
+echo d
+-bash: !nope: event not found
+a
+b
+d
+[cloud-user@mongodb0 ~]$ echo e
+e
+[cloud-user@mongodb0 ~]$ echo one # !nope
+one
+[cloud-user@mongodb0 ~]$ # !nope
+[cloud-user@mongodb0 ~]$ echo one#!nope
+-bash: !nope: event not found
+[cloud-user@mongodb0 ~]$ echo !;
+-bash: !: event not found
+[cloud-user@mongodb0 ~]$ echo !|cat
+-bash: !: event not found
+[cloud-user@mongodb0 ~]$ echo !&&echo x
+-bash: !: event not found
+[cloud-user@mongodb0 ~]$ echo (!)
+-bash: !: event not found
+[cloud-user@mongodb0 ~]$ echo $PWD

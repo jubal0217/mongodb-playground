@@ -56,6 +56,14 @@ export function expandHistory(
     }
     if (ch === "'" && quote !== '"') quote = quote ? '' : ch;
     if (ch === '"' && quote !== "'") quote = quote ? '' : ch;
+    // A comment, up to the end of the line.
+    if (ch === '#' && !quote && /^$|[\s;&()|<>]/.test(all[i - 1] ?? '')) {
+      const end = all.indexOf('\n', i);
+      const comment = end < 0 ? all.slice(i) : all.slice(i, end);
+      text += comment;
+      i += comment.length;
+      continue;
+    }
     const next = all[i + 1] ?? ' ';
     const plain =
       ch !== '!' ||
@@ -66,12 +74,13 @@ export function expandHistory(
       // $!, ${!name} and [!a] are bash's own.
       /[$[{]/.test(all[i - 1] ?? '');
     const m = plain ? null : EVENT.exec(all.slice(i))!;
-    if (!m || (m[0] === '!' && m[2] === undefined)) {
+    if (!m) {
       text += ch;
       i++;
       continue;
     }
     const [typed, part, event = '!', spec] = m;
+    if (typed === '!') return { error: '!: event not found' };
     i += typed.length;
     if (/^:[a-z&]/.test(all.slice(i))) return { unsupported: 'history modifiers' };
     const found =

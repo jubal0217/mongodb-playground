@@ -13,7 +13,7 @@ The playground needs a terminal that feels real. xterm.js only draws the termina
 Use xterm.js 6.0.0 with two parts of our own, in `apps/web/src/terminal`:
 
 - A line editor that does what RHEL 9's bash does: arrow keys, history, Tab completion, paste, and Ctrl+A, E, U, K, W, Y, C, D and L. The simulator works out what Tab finds, because it knows the server's files.
-- A pacer. A command that takes no lab time prints at once. The others print line by line for as long as the real one would take, up to 3 seconds. Any key shows the rest, and what you type goes on the next line.
+- A pacer. A command that takes no lab time prints at once. The others print line by line for as long as the real one would take, up to 3 seconds. Any key shows the rest, and what you type goes on the next line. That includes Ctrl+C: the simulator has run the whole line by the time its output starts, so nothing stops halfway.
 
 xterm.js and the simulator load after the page has painted.
 

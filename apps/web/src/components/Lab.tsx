@@ -16,14 +16,16 @@ interface Props {
 }
 
 const BELL_MS = 150;
+/** Messages kept in the page for screen readers. */
+const KEPT = 20;
 
 export function Lab({ scenario, title, servers, docmap }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const lab = useRef<Started>(null);
   const [view, setView] = useState<LabView>({ at: 0, waiting: false, notes: [] });
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // The number makes the same text a new message, so it is read out again.
-  const [said, setSaid] = useState({ n: 0, text: '' });
+  // One paragraph a message: a screen reader says each as it is added, two at once included.
+  const [said, setSaid] = useState<{ n: number; text: string }[]>([]);
   const [ringing, setRinging] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
 
@@ -38,7 +40,8 @@ export function Lab({ scenario, title, servers, docmap }: Props) {
         box: box.current,
         label: (at) => `Terminal on ${at === null ? 'your laptop' : servers[at]!.name}`,
         changed: setView,
-        announce: (text) => setSaid((last) => ({ n: last.n + 1, text })),
+        announce: (text) =>
+          setSaid((all) => [...all.slice(1 - KEPT), { n: (all.at(-1)?.n ?? 0) + 1, text }]),
         bell: () => setRinging(true),
       });
       if (gone) return started.dispose();
@@ -124,7 +127,9 @@ export function Lab({ scenario, title, servers, docmap }: Props) {
         keyboard, press <kbd>Esc</kbd>, then <kbd>Tab</kbd>.
       </p>
       <div className="sr-only" role="log" aria-live="polite">
-        <p key={said.n}>{said.text}</p>
+        {said.map(({ n, text }) => (
+          <p key={n}>{text}</p>
+        ))}
       </div>
 
       <LabNotes notes={view.notes} servers={servers} />

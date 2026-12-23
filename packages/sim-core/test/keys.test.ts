@@ -85,6 +85,20 @@ describe('Tab', () => {
     expect(complete(run(pg, 'ls &&'), 'hostnamec')?.text).toBe('hostnamectl ');
   });
 
+  it.each([
+    ['cat "/etc/os-relea|"', 'cat "/etc/os-release|"'],
+    ["cat '/etc/os-relea|'", "cat '/etc/os-release|'"],
+    ['cat "/etc/os-relea|" more', 'cat "/etc/os-release|" more'],
+    ['ls "/etc/yum.re|"', 'ls "/etc/yum.repos.d/|"'],
+    ['ls "$HOM|"', 'ls "$HOME|"'],
+    ['hostnamec|"x"', 'hostnamectl|"x"'],
+    ['echo $PW|', 'echo $PWD/|'],
+  ])('minds what follows the cursor in %s', (line, want) => {
+    const [before = '', after] = line.split('|');
+    const c = complete(pg, before + after, before.length)!;
+    expect(`${before.slice(0, c.from)}${c.text}|${after}`).toBe(want);
+  });
+
   it('knows a program once its package is there', () => {
     expect(complete(one(), 'mongod')).toBeNull();
     expect(complete(ready(), 'mongosh')?.text).toBe('mongosh ');
@@ -110,6 +124,11 @@ describe('Ctrl+C', () => {
     const r = interrupt(asked, false);
     expect(text(r)).toEqual(['^C']);
     expect(typed(r.playground, 'echo $? *')).toEqual(['130 f']);
+  });
+
+  it('keeps an unfinished command in the history', () => {
+    const r = interrupt(run(one(), 'echo "b', 'c'), false);
+    expect(r.playground.servers[0]!.shell.history).toEqual(['echo "b\nc']);
   });
 
   it('is an answer to dnf, which ends by itself', () => {
@@ -154,6 +173,17 @@ describe('Ctrl+D', () => {
       "-bash: warning: here-document at line 1 delimited by end-of-file (wanted `EOF')",
       'body',
     ]);
+  });
+
+  it('leaves the heredoc in the history as it was typed', () => {
+    const r = endOfInput(run(one(), 'cat <<EOF', 'body'));
+    expect(r.playground.servers[0]!.shell.history).toEqual(['cat <<EOF\nbody\n']);
+  });
+
+  it('after a backslash, bash still reads the line', () => {
+    const r = endOfInput(run(one(), 'echo a\\'));
+    expect(text(r)).toEqual(['']);
+    expect(prompt(r.playground)).toBe('> ');
   });
 
   it.each([
@@ -205,8 +235,8 @@ describe('pasted lines', () => {
     const asked = run(one(), 'sudo yum install make\necho next');
     expect(typed(asked, 'n')).toEqual(['Operation aborted.', 'next']);
     expect(text(interrupt(asked, false))).toEqual(['^COperation aborted.', 'next']);
-    const rm = run(one(), 'touch f; rm -i f\necho next');
-    expect(text(interrupt(rm, false))).toEqual(['^C']);
+    const rm = run(one(), 'touch f; rm -i f; echo same\necho pasted');
+    expect(text(interrupt(rm, false))).toEqual(['^C', 'pasted']);
   });
 
   it('wait for the shell one of them opens', () => {
@@ -220,6 +250,18 @@ describe('pasted lines', () => {
     expect(output.map((l) => l.text)).toEqual(['a']);
     expect(prompt(playground)).toBe('> ');
     expect(typed(playground, 'echo c')).toEqual(['b', 'c']);
+  });
+
+  it('lose only the line whose ! finds nothing', () => {
+    expect(typed(one(), 'echo "a\n!nope\nb"\necho d')).toEqual([
+      '-bash: !nope: event not found',
+      'a',
+      'b',
+      'd',
+    ]);
+    expect(typed(one(), '!nope\necho after').at(-1)).toBe('after');
+    const open = exec(one(), 'echo "a\n!nope').playground;
+    expect(typed(open, 'b"')).toEqual(['a', 'b']);
   });
 
   it('are one program in mongosh', () => {
@@ -258,13 +300,31 @@ describe('history expansion', () => {
     expect(typed(quoted, "!!'")).toEqual(['!!', '!!']);
   });
 
+  it('leaves heredocs and comments alone', () => {
+    const script = "cat > s.sh <<'EOF'\n#!/bin/bash\nname=Hello!world\necho !!\nEOF";
+    const body = ['#!/bin/bash', 'name=Hello!world', 'echo !!'];
+    expect(typed(run(one(), script), 'cat s.sh')).toEqual(body);
+    expect(typed(run(one(), ...script.split('\n')), 'cat s.sh')).toEqual(body);
+    expect(said([], 'echo one # !nope')).toEqual(['one']);
+    expect(said([], '# !nope')).toEqual([]);
+    expect(said([], 'echo one#!nope')).toEqual(['-bash: !nope: event not found']);
+  });
+
   it('says what it cannot find, and runs nothing', () => {
     expect(said([], '!nope')).toEqual(['-bash: !nope: event not found']);
+    for (const line of ['echo !;', 'echo !|cat', 'echo !&&pwd'])
+      expect(said(['pwd'], line), line).toEqual(['-bash: !: event not found']);
     expect(said(['pwd'], '!99')).toEqual(['-bash: !99: event not found']);
     expect(said(['pwd'], '^nope^x')).toEqual(['-bash: :s^nope^x: substitution failed']);
     expect(said(['pwd'], 'echo !:5')).toEqual(['-bash: :5: bad word specifier']);
     expect(said(['pwd'], '!pwd:p')[0]).toContain("the lab doesn't run history modifiers");
     expect(exec(one(), '!nope').playground.servers[0]!.shell.history).toEqual([]);
+  });
+
+  it('joins a line that ends in a backslash to the next one', () => {
+    const r = exec(one(), 'echo line1 \\\n  more');
+    expect(text(r)).toEqual(['line1 more']);
+    expect(r.playground.servers[0]!.shell.history).toEqual(['echo line1   more']);
   });
 
   it('goes in the history as what it stood for', () => {
@@ -312,11 +372,24 @@ describe('the name in the prompt', () => {
 });
 
 describe('bash on its own', () => {
-  it('opens a shell with the same directory and variables', () => {
-    const pg = run(one(), 'X=1; cd /etc', 'bash');
-    expect(typed(pg, 'echo $X; pwd; whoami')).toEqual(['1', '/etc', 'cloud-user']);
+  it('opens a shell with the same directory and exported variables', () => {
+    const pg = run(one(), 'X=1; Y=2; export Y; export Z=3; cd /etc', 'A=5 bash');
+    expect(typed(pg, 'echo "[$X$Y$Z$A]"; pwd; whoami')).toEqual(['[235]', '/etc', 'cloud-user']);
+    expect(typed(run(one(), 'X=1'), 'export | grep -c X=')).toEqual(['0']);
     expect(typed(run(one(), 'sudo bash'), 'whoami')).toEqual(['root']);
-    expect(typed(one(), 'bash x.sh')[0]).toContain('the lab starts bash only on its own');
+  });
+
+  it('runs no scripts, and says so', () => {
+    for (const line of [
+      'bash x.sh',
+      'echo ls | bash',
+      'bash <<EOF\nls\nEOF',
+      'bash < /etc/hosts',
+    ]) {
+      const r = exec(one(), line);
+      expect(text(r)[0], line).toContain('the lab starts bash only on its own');
+      expect(prompt(r.playground), line).toBe('[cloud-user@mongodb0 ~]$ ');
+    }
   });
 });
 

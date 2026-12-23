@@ -113,6 +113,8 @@ export interface Call {
   user: string;
   tty: boolean;
   ctl: Ctl;
+  /** Variables set in front of the command, for it alone. */
+  env?: Record<string, string>;
   out: Sink;
   err: Sink;
   /** A dim line from the lab itself, not from the real tool. */
@@ -269,7 +271,11 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
   }
 
   if (!argv.length) {
-    for (const [name, value] of assigns) s.host.shell.vars[name] = value;
+    const { shell } = s.host;
+    for (const [name, value] of assigns) {
+      if (!Object.hasOwn(shell.vars, name)) (shell.unexported ??= []).push(name);
+      shell.vars[name] = value;
+    }
     // `x=$(cmd)` ends with cmd's status.
     const ran = cmd.assigns.some((a) => a.value.some((p) => p.t === 'sub'));
     return ran ? s.host.shell.status : 0;
@@ -278,6 +284,7 @@ function runCommand(s: Session, cmd: Command, io: Io, ctl: Ctl): number {
   if (aliased) argv.splice(1, 0, '-i');
   const [out, err] = [fds.get(1)!, fds.get(2)!];
   const call = makeCall(s, argv, { stdin, piped, out, err, tty }, ctl);
+  if (assigns.length) call.env = Object.fromEntries(assigns);
   let status = dispatch(call, 'shell');
   if (ctl.ask && (files.has(out) || files.has(err)))
     ctl.ask.output = { out: files.get(out), err: files.get(err) };

@@ -98,16 +98,20 @@ function enter(
   return 0;
 }
 
-/** `bash` on its own: a shell inside this one, with its variables and directory. */
+/** `bash` on its own: a shell inside this one, with its directory and exported variables. */
 export const bashCmd: Cmd = (c) => {
-  if (c.argv.length > 1) {
+  if (c.argv.length > 1 || !c.stdinTty) {
     c.info("(the lab starts bash only on its own; it doesn't run scripts, -c or other options)");
     return 1;
   }
   const u = findUser(c.s.host, c.user)!;
   const sh = c.s.host.shell;
   if (u.name !== sh.user) return enter(c, u, false, false, '/bin/bash');
-  c.ctl.enter = { ...makeShell(u.name, u.home, '', false, sh.cwd), vars: { ...sh.vars } };
+  const vars = Object.fromEntries(
+    Object.entries(sh.vars).filter(([name]) => !sh.unexported?.includes(name)),
+  );
+  Object.assign(vars, c.env);
+  c.ctl.enter = { ...makeShell(u.name, u.home, '', false, sh.cwd), vars };
   return 0;
 };
 

@@ -9,7 +9,7 @@ import { parse } from './shell/parse';
 import { expandHistory, loadHistory, saveHistory } from './shell/history';
 import type { Ctl, Io, Line, Note, Session } from './shell/run';
 import { Screen, appendTo, bash, makeCall, runRest, runScript, wantsTerminal } from './shell/run';
-import type { Playground } from './playground';
+import type { Playground, ShellState } from './playground';
 import { clonePlayground, currentHost, loginShell, nameShell } from './playground';
 import { now } from './time';
 import { mongoshInput, mongoshPrompt } from './mongosh/repl';
@@ -152,27 +152,33 @@ function runLines({ s, io, tick }: Turn, lines: string[], ctl: Ctl): void {
     do {
       const line = lines[0]!;
       lines = lines.slice(1);
+      if (line.includes('!') && inHeredoc(read)) {
+        read.push(line);
+        r = parse(read.join('\n'));
+        continue;
+      }
       const typed = expandHistory(host.shell.history, line, read.map((l) => l + '\n').join(''));
       if (!('text' in typed)) {
         if ('error' in typed) s.screen.write(`${bash(s)}: ${typed.error}\n`, 'err');
         else s.screen.write(`(the lab doesn't run ${typed.unsupported})\n`, 'info');
-        read.length = 0;
-        r = { kind: 'ok', script: [] };
+        // Only this line is lost: an unfinished command before it goes on.
+        r = { kind: 'incomplete' };
+        if (read.length) continue;
         break;
       }
       if (typed.text !== line) s.screen.write(`${typed.text}\n`, 'out');
       read.push(typed.text);
       r = parse(read.join('\n'));
     } while (r.kind === 'incomplete' && lines.length);
-    playground.pending = r.kind === 'incomplete' ? read : null;
-    if (r.kind === 'incomplete') return;
+    playground.pending = r.kind === 'incomplete' && read.length ? read : null;
+    if (playground.pending) return;
+    if (r.kind === 'incomplete') continue;
     const src = read.join('\n');
     if (!src.trim()) continue;
     // On the laptop, a line that waited for an ssh session is over once another line is typed.
     delete host.shell.rest;
     tick(SECONDS_PER_COMMAND);
-    // RHEL's /etc/profile sets HISTCONTROL=ignoredups.
-    if (host.shell.history[host.shell.history.length - 1] !== src) host.shell.history.push(src);
+    remember(host.shell, src);
 
     if (r.kind === 'error') {
       s.screen.write(`${bash(s)}: syntax error near unexpected token \`${r.token}'\n`, 'err');
@@ -185,6 +191,18 @@ function runLines({ s, io, tick }: Turn, lines: string[], ctl: Ctl): void {
       ctl.drop = false;
     }
   }
+}
+
+const inHeredoc = (read: string[]): boolean => {
+  const r = parse(read.join('\n'));
+  return r.kind === 'incomplete' && !!r.open && 'heredoc' in r.open;
+};
+
+/** Adds a command to the shell's history. RHEL's /etc/profile sets HISTCONTROL=ignoredups. */
+function remember(shell: ShellState, src: string): void {
+  // bash joins a line that ends in a backslash to the next one.
+  const line = /['"]|<</.test(src) ? src : src.replaceAll('\\\n', '');
+  if (shell.history[shell.history.length - 1] !== line) shell.history.push(line);
 }
 
 const stopped = (ctl: Ctl): boolean => ctl.exit || wantsTerminal(ctl);
@@ -267,10 +285,14 @@ export function interrupt(prev: Playground, typed: boolean, now?: number): ExecR
   io.out(ask?.kind === 'password' || ask?.kind === 'polkit' ? '\n' : '^C\n');
   playground.ask = null;
   delete playground.askOutput;
+  if (playground.pending) remember(host.shell, playground.pending.join('\n'));
   playground.pending = null;
-  delete host.shell.rest;
   host.shell.status = 130;
-  return done();
+  // The rest of the line is lost. Lines pasted below it still run.
+  const lines = host.shell.rest?.lines;
+  delete host.shell.rest;
+  if (lines) host.shell.rest = { list: [], script: [], lines };
+  return finish(turn, newCtl());
 }
 
 /** Ctrl+D on an empty line: the end of the input a shell, mongosh or a question reads. */
@@ -308,8 +330,12 @@ export function endOfInput(prev: Playground, now?: number): ExecResult {
         `${bash(s)}: warning: here-document at line ${at} delimited by end-of-file (wanted \`${open.heredoc}')\n`,
       );
       runLines(turn, [open.heredoc], ctl);
+      if (shell.history.at(-1) === `${src}\n${open.heredoc}`)
+        shell.history[shell.history.length - 1] = `${src}\n`;
       return finish(turn, ctl);
     }
+    // After a backslash bash goes on reading the line.
+    if (!open && src.endsWith('\\')) return done();
     playground.pending = null;
     if (open) io.err(`${bash(s)}: unexpected EOF while looking for matching \`${open.quote}'\n`);
     io.err(`${bash(s)}: syntax error: unexpected end of file\n`);

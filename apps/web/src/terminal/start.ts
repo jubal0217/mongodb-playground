@@ -68,6 +68,9 @@ class Window implements Screen {
   columns(): number {
     return this.term.cols;
   }
+  rows(): number {
+    return this.term.rows;
+  }
   fit(): void {
     if (!this.element.hidden) this.fitting.fit();
   }
@@ -87,7 +90,8 @@ function keyFilter(term: Terminal): (e: KeyboardEvent) => boolean {
     const ctrl = e.ctrlKey && !e.altKey && !e.metaKey;
     const key = e.key.toLowerCase();
     if (ctrl && key === 'v') return false;
-    if (ctrl && key === 'c' && term.hasSelection()) {
+    // On a Mac, Cmd+C copies and Ctrl+C is the terminal's.
+    if (ctrl && key === 'c' && term.hasSelection() && !/Mac/.test(navigator.platform)) {
       // The browser copies after this handler returns, so the selection goes a moment later.
       setTimeout(() => term.clearSelection());
       return false;
@@ -206,6 +210,7 @@ export async function startLab(options: LabOptions): Promise<Lab> {
     transcript: () => session.transcript(),
     focus: () => current?.term.focus(),
     dispose() {
+      session.dispose();
       resized.disconnect();
       themed.disconnect();
       for (const q of queries) q.removeEventListener('change', restyle);

@@ -158,3 +158,32 @@ body
 >
 -bash: syntax error: unexpected end of file
 logout
+
+[cloud-user@mongodb1 ~]$ echo "b
+> c
+> ^C
+[cloud-user@mongodb1 ~]$ history 2
+  101  echo "b
+c
+  102  history 2
+[cloud-user@mongodb1 ~]$ echo "b
+> ^C
+[cloud-user@mongodb1 ~]$ history 3
+  102  history 2
+  103  echo "b
+  104  history 3
+[cloud-user@mongodb1 ~]$ cat <<EOF
+> body
+>
+-bash: warning: here-document at line 14 delimited by end-of-file (wanted `EOF')
+body
+[cloud-user@mongodb1 ~]$ history 3
+  110  echo $?
+  111  cat <<EOF
+body
+
+  112  history 3
+[cloud-user@mongodb1 ~]$ echo a\
+>
+> echo $?
+a echo 0

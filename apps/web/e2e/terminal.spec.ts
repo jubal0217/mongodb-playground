@@ -58,6 +58,28 @@ test('prints a slow command in its own time, and asks its question', async ({ pa
   await expect(screen(page)).toContainText('Complete!', { timeout: 500 });
 });
 
+test('copies a long command as one line, and pastes it', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, 'install');
+  const box = page.locator('.term-box');
+  await box.click();
+  const long = `echo ${'abcdefghi '.repeat(14)}end`;
+  await page.keyboard.type(long);
+  await box.click({ clickCount: 3, position: { x: 40, y: 14 } });
+  await page.keyboard.press('Control+c');
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  await expect.poll(copied).toContain(long);
+  expect(await copied()).not.toContain('\n');
+  // With nothing selected, Ctrl+C is the terminal's again.
+  await page.keyboard.press('Control+c');
+  await expect(screen(page)).toContainText('^C');
+  await page.evaluate(() => navigator.clipboard.writeText('echo one\necho two\n'));
+  await page.keyboard.press('Control+v');
+  await expect(screen(page)).toContainText('echo two');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('log')).toContainText('one\ntwo');
+});
+
 test('works with the keyboard alone', async ({ page }) => {
   await open(page, 'install');
   await page.getByRole('button', { name: 'Transcript' }).focus();

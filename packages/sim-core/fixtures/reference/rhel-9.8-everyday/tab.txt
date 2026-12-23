@@ -47,3 +47,12 @@ echo x:al             -> echo x:alpha_
 A=1 hostnamec         -> A=1 hostnamectl_
 ex                    -> ex | bell | list: ex  exec  exit  expand  export  expr
 hostnamectl set-h     -> hostnamectl set-h | bell
+
+# With text after the cursor, shown as |.
+cat "/etc/hostnam|"        -> cat "/etc/hostname|"
+cat '/etc/hostnam|'        -> cat '/etc/hostname|'
+cat "/etc/hostnam|" more   -> cat "/etc/hostname|" more
+ls "/etc/yum.re|"          -> ls "/etc/yum.repos.d/|"
+ls "$HOM|"                 -> ls "$HOME|"
+hostnamec|"x"              -> hostnamectl|"x"
+echo $PW|                  -> echo $PWD/|

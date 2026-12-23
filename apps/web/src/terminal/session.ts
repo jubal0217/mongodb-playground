@@ -76,6 +76,8 @@ export class LabSession {
   private notes: LabNote[] = [];
   /** Output still being shown: call it to show the rest at once. */
   private finish: (() => void) | null = null;
+  /** Calls off the next step of that output. */
+  private cancel = () => {};
   /** The last key was a Tab that changed nothing, so another one lists the names. */
   private tabbed = false;
   /** "Display all 807 possibilities?" waits for a y or n. */
@@ -97,6 +99,7 @@ export class LabSession {
 
   /** The terminal in view as plain text, up to the line being typed. */
   transcript(): string {
+    this.finish?.();
     return [...this.pane.lines, this.pane.lead].join('\n').trimEnd();
   }
 
@@ -121,7 +124,13 @@ export class LabSession {
   /** The terminal in view changed its width. */
   resized(): void {
     // Output still coming, and the question about a long list, stay as they are.
-    if (!this.finish && !this.listing) this.pane.view.resize();
+    if (!this.finish && !this.listing) this.pane.view.resize(this.pane.editor.cursor);
+  }
+
+  /** The page is going away: nothing more is shown. */
+  dispose(): void {
+    this.cancel();
+    this.finish = null;
   }
 
   /** What xterm.js received: keys, a paste, or text from an input method. */
@@ -282,14 +291,13 @@ export class LabSession {
     const times = pace(result);
     const last = this.page.still() ? 0 : times.at(-1)!;
     let shown = 0;
-    let cancel = () => {};
     const print = (count: number) => {
       const next = lines.slice(shown, count);
       if (next.length) pane.screen.write(next.map(drawn).join(''));
       shown += next.length;
     };
     this.finish = () => {
-      cancel();
+      this.cancel();
       this.finish = null;
       print(ends);
       if (lines.length) pane.lines.push(...(row + lines.map((l) => l.text).join('\n')).split('\n'));
@@ -305,7 +313,7 @@ export class LabSession {
       if (elapsed >= last) return this.finish!();
       print(times.filter((t, k) => k < ends && t <= elapsed).length);
       const next = times.find((t) => t > elapsed)!;
-      cancel = this.page.later(next - elapsed, () => run(next));
+      this.cancel = this.page.later(next - elapsed, () => run(next));
     };
     run(0);
   }

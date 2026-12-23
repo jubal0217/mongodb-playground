@@ -58,6 +58,8 @@ export interface ShellState {
   cwd: string;
   oldCwd: string;
   vars: Record<string, string>;
+  /** The names in `vars` that no program sees, as they were set without `export`. */
+  unexported?: string[];
   /** The server's hostname when the shell started. Its prompt shows this one for good. */
   hostname?: string;
   /** `$?` */

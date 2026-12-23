@@ -24,3 +24,16 @@ playname.example
 [cloud-user@mongodb2 ~]$ sudo hostname mongodb0.example.net
 [cloud-user@mongodb2 ~]$ exit
 logout
+
+# What a shell inside another one gets.
+[cloud-user@mongodb1 ~]$ X=1
+[cloud-user@mongodb1 ~]$ bash
+[cloud-user@mongodb1 ~]$ echo "[$X]"
+[]
+[cloud-user@mongodb1 ~]$ exit
+exit
+[cloud-user@mongodb1 ~]$ A=5 bash
+[cloud-user@mongodb1 ~]$ echo "[$A]"
+[5]
+[cloud-user@mongodb1 ~]$ exit
+exit

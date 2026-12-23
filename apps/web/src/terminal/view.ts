@@ -3,6 +3,7 @@
 export interface Screen {
   write(data: string): void;
   columns(): number;
+  rows(): number;
 }
 
 /** What you type is brighter than what the server prints (`term-cmd` in docs/design.md). */
@@ -71,7 +72,8 @@ const right = (n: number) => (n > 0 ? `\x1b[${n}C` : '');
 export class LineView {
   private lead = '';
   private text = '';
-  private cursor = 0;
+  /** The row the terminal's cursor is on, counted from the one the line starts on. */
+  private row = 0;
   /** How wide the terminal was at the last draw. */
   private columns: number;
   constructor(private readonly screen: Screen) {
@@ -83,60 +85,88 @@ export class LineView {
    * both. `shown` is the part of `lead` that is on the screen already.
    */
   open(lead: string, shown = ''): void {
-    const columns = (this.columns = this.screen.columns());
+    this.columns = this.screen.columns();
     this.lead = lead;
     this.text = '';
-    this.cursor = 0;
-    this.screen.write(flow(lead, TOP, columns).data.slice(flow(shown, TOP, columns).data.length));
+    const { data, end } = flow(lead, TOP, this.columns);
+    this.row = end.row;
+    this.screen.write(data.slice(flow(shown, TOP, this.columns).data.length));
   }
 
-  /** Shows the line as it is now, in place of what was drawn before. */
+  /** Shows the line as it is now, redrawn from the first character that changed. */
   draw(text: string, cursor: number): void {
-    const back = this.toTop();
+    const lead = flow(this.lead, TOP, this.columns).end;
+    let same = sameUntil(this.text, text);
+    let from = flow(text.slice(0, same), lead, this.columns).end;
+    if (same && from.col === 0 && text[same - 1] !== '\n') {
+      // Clearing a row from its first column cuts it off from the row it continues, and copied
+      // text gets a line break there. So the character before is drawn again too.
+      same = sameUntil(text.slice(0, same - 1), text);
+      from = flow(text.slice(0, same), lead, this.columns).end;
+    }
+    const old = this.end();
+    let data: string;
+    if (from.row < old.row - this.screen.rows() + 1) {
+      // That row has scrolled off the top, out of the cursor's reach. The line is drawn again below.
+      data = `${down(old.row - this.row)}\r\n${this.whole(text)}`;
+    } else {
+      const go = from.row < this.row ? up(this.row - from.row) : down(from.row - this.row);
+      const rest = flow(text.slice(same), from, this.columns).data;
+      data = `${go}\r${right(from.col)}\x1b[J${rest && TYPED + rest + PLAIN}`;
+    }
     this.text = text;
-    this.cursor = cursor;
-    this.screen.write(back + this.drawn());
+    this.screen.write(data + this.place(cursor));
   }
 
-  /** Draws the line again after the terminal changed its width. */
-  resize(): void {
-    this.draw(this.text, this.cursor);
+  /**
+   * Draws the line again after the terminal changed its width. xterm.js has wrapped the lines
+   * above the cursor's anew, and leaves the one with the cursor to the program.
+   */
+  resize(cursor: number): void {
+    const above = (this.lead + this.text.slice(0, cursor)).split('\n').slice(0, -1);
+    const height = (columns: number) =>
+      above.reduce((n, l) => n + flow(`${l}\n`, TOP, columns).end.row, 0);
+    const within = this.row - height(this.columns);
+    this.columns = this.screen.columns();
+    const back = up(height(this.columns) + within);
+    this.screen.write(`${back}\r\x1b[J${this.whole(this.text)}${this.place(cursor)}`);
   }
 
   /** Moves the terminal's cursor behind the text, for the newline or `^C` that ends the line. */
   close(): void {
-    const { at, end } = this.spots();
-    this.screen.write(down(end.row - at.row) + '\r' + right(end.col));
-    this.cursor = this.text.length;
+    const { row, col } = this.end();
+    this.screen.write(`${down(row - this.row)}\r${right(col)}`);
+    this.row = row;
   }
 
-  private spots(): { at: Spot; end: Spot; lead: string; typed: string } {
-    const columns = this.screen.columns();
-    const lead = flow(this.lead, TOP, columns);
-    const at = flow(this.text.slice(0, this.cursor), lead.end, columns).end;
-    const typed = flow(this.text, lead.end, columns);
-    return { at, end: typed.end, lead: lead.data, typed: typed.data };
+  private end(text = this.text): Spot {
+    return flow(text, flow(this.lead, TOP, this.columns).end, this.columns).end;
   }
 
-  /**
-   * Back to where the line starts, clearing it. When the width changes, xterm.js wraps the rows
-   * above the cursor's line anew, and leaves that line for the program to draw again.
-   */
-  private toTop(): string {
-    const before = (this.lead + this.text.slice(0, this.cursor)).split('\n');
-    const last = before.pop()!;
-    const now = this.screen.columns();
-    const above = before.reduce((n, l) => n + flow(`${l}\n`, TOP, now).end.row, 0);
-    const row = above + flow(last, TOP, this.columns).end.row;
-    this.columns = now;
-    return `${up(row)}\r\x1b[J`;
+  private whole(text: string): string {
+    const lead = flow(this.lead, TOP, this.columns);
+    const typed = flow(text, lead.end, this.columns).data;
+    return lead.data + (typed && TYPED + typed + PLAIN);
   }
 
-  private drawn(): string {
-    const { at, end, lead, typed } = this.spots();
-    const back = up(end.row - at.row) + '\r' + right(at.col);
-    return lead + (typed ? TYPED + typed + PLAIN : '') + back;
+  /** From the end of the text to `cursor`, or as near as the rows on the screen allow. */
+  private place(cursor: number): string {
+    const at = this.end(this.text.slice(0, cursor));
+    const end = this.end();
+    this.row = Math.max(at.row, end.row - this.screen.rows() + 1);
+    return `${up(end.row - this.row)}\r${right(this.row === at.row ? at.col : 0)}`;
   }
+}
+
+/** How far two texts are the same, up to a whole character with its combining marks. */
+function sameUntil(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  const splits = (text: string) =>
+    /^[\udc00-\udfff\p{Mn}\p{Me}\u200d]/u.test(text.slice(n)) ||
+    /^[\udc00-\udfff]/.test(text.slice(n));
+  while (n > 0 && (splits(a) || splits(b))) n--;
+  return n;
 }
 
 /** Most names readline puts up without asking (completion-query-items). */

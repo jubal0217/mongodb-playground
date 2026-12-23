@@ -30,20 +30,26 @@ export function complete(pg: Playground, line: string, cursor = line.length): Co
   const from = word.start - before.length;
   if (from < 0) return null;
   const { raw, quote } = word;
-  // A space that is there already is not added again.
-  const after = line[cursor] === ' ' ? '' : ' ';
+  // What follows the cursor already, a space or the closing quote, is not added again.
+  const next = line[cursor] ?? '';
+  const after = /^[\s'"]/.test(next) ? '' : ' ';
+  const closing = next === quote ? '' : quote;
 
   const variable = quote !== "'" && /\$(\{?)([A-Za-z_][A-Za-z0-9_]*)?$/.exec(raw);
   if (variable) {
     const [typed, brace = '', name = ''] = variable;
     const close = brace && '}';
-    const { vars } = host.shell;
+    const { vars, cwd, oldCwd } = host.shell;
+    const value = (n: string) => ({ PWD: cwd, OLDPWD: oldCwd })[n] ?? vars[n] ?? '';
     const names = [...new Set([...Object.keys(vars), 'PWD', 'OLDPWD'])].sort(collate);
     return build(
       from + raw.length - typed.length,
       typed,
       names.filter((n) => n.startsWith(name)).map((n) => `$${brace}${n}${close}`),
-      (n) => n + quote + (isDir(host, vars[n.replace(/[${}]/g, '')] ?? '') ? '/' : after),
+      (n) => {
+        const folder = isDir(host, value(n.replace(/[${}]/g, ''))) && closing === quote;
+        return n + closing + (folder ? '/' : after);
+      },
     );
   }
 
@@ -56,7 +62,7 @@ export function complete(pg: Playground, line: string, cursor = line.length): Co
     const typed = unquote(host, raw);
     const names = [...new Set([...commandNames(host), ...KEYWORDS.split(' ')])];
     const found = names.filter((n) => n.startsWith(typed)).sort(collate);
-    return build(from, raw, found, (n) => n + quote + after);
+    return build(from, raw, found, (n) => n + closing + after);
   }
 
   // The directory stays as it was typed. The quote still open, if any, may start in either part.
@@ -88,7 +94,7 @@ export function complete(pg: Playground, line: string, cursor = line.length): Co
     names,
     (n) => {
       const folder = n.endsWith('/');
-      return opens + escape(folder ? n.slice(0, -1) : n, quote) + quote + (folder ? '/' : after);
+      return opens + escape(folder ? n.slice(0, -1) : n, quote) + closing + (folder ? '/' : after);
     },
     (common) => opens + escape(common.replace(/\/$/, ''), quote),
     typed,

@@ -44,3 +44,17 @@ line1 more
    65  history 2
 [cloud-user@mongodb1 ptest]$ exit
 logout
+
+# With Ctrl+C at the question, then while sleep runs.
+[cloud-user@mongodb1 ~]$ touch f; rm -i f; echo same
+echo pasted
+rm: remove regular empty file 'f'? ^C
+pasted
+[cloud-user@mongodb1 ~]$ echo $?
+0
+[cloud-user@mongodb1 ~]$ sleep 20; echo same
+echo pasted2
+^C
+pasted2
+[cloud-user@mongodb1 ~]$ echo $?
+0
