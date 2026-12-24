@@ -80,11 +80,17 @@ export const LOOK = ['systemctl status mongod', 'sudo tail /var/log/mongodb/mong
  * then the package's own mongod.conf. rpm leaves a file that was changed alone, so the package
  * has to go first. The data stays.
  */
-export const restore = (c: HintContext, ...look: string[]): string[] => [
-  ...look,
-  ...c.cmd('restore-mongod-conf'),
-  ...c.cmd('install-mongodb-org'),
-];
+export function restore(c: HintContext, ...look: string[]): string[] {
+  const { history } = c.pg.servers[c.server]!.shell;
+  const looked = (line: string) => history.slice(-RECENT).includes(line);
+  return [
+    ...look.filter((line) => !looked(line)),
+    ...c.cmd('restore-mongod-conf'),
+    ...c.cmd('install-mongodb-org'),
+  ];
+}
+/** How many lines back a look at the reason still counts. */
+const RECENT = 5;
 
 /** The set has a primary and at least `n` members that are primary or secondary. */
 export function replSetHealthy(pg: Playground, name: string, n: number): Verdict {

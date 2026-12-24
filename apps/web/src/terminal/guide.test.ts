@@ -119,7 +119,7 @@ describe('the steps beside the terminal', () => {
     expect(l.guide()).toMatchObject({
       next: null,
       hint: null,
-      summary: true,
+      summary: 'new',
       built: { proof: 'mongod 9.0.9, listening on 127.0.0.1:27017', commands: 7 },
       did: {
         'configure-repository@0': REPO,
@@ -133,7 +133,7 @@ describe('the steps beside the terminal', () => {
     expect(l.guide().done['start-mongod']).toEqual([0]);
     expect(l.guide().built!.commands).toBe(7);
     l.session.showSummary(false);
-    expect(l.guide().summary).toBe(false);
+    expect(l.guide().summary).toBe('closed');
     // The optional steps are still there to do.
     l.session.openStep({ step: 'selinux-enforcement' });
     expect(l.guide().hint!.step).toBe('selinux-prerequisites');
@@ -150,17 +150,33 @@ describe('the steps beside the terminal', () => {
     expect(l.guide().did['initiate@0']!.split('\n')).toHaveLength(3);
   });
 
-  it('notice a primary while nobody types', () => {
+  it('keep the hint open when the terminal comes to the server it is for', () => {
+    const l = start(replicaSet);
+    l.session.openStep({ step: 'set-hostname', server: 1 });
+    l.session.switchTo(1);
+    l.session.askHint();
+    l.session.switchTo(0);
+    expect(l.guide()).toMatchObject({ hinted: false, open: { server: 0 } });
+    while (l.guide().next!.server === 0) l.follow();
+    l.session.openStep(l.guide().next!);
+    l.session.askHint();
+    expect(l.guide().hint!.first).toMatchObject({ kind: 'server' });
+    l.session.switchTo(1);
+    expect(l.guide().hinted).toBe(true);
+  });
+
+  it('notice a primary while nobody types, and name the command that asked', () => {
     const l = start(replicaSet);
     l.session.resume();
     l.until('initiate');
     l.follow();
-    l.type('rs.conf()', 'rs.status()');
+    l.type('rs.conf()', 'rs.status()', 'show dbs');
     expect(l.guide().next!.step).toBe('ensure-primary');
     l.said.length = 0;
     l.pass(20_000);
     expect(l.guide().built!.proof).toMatch(/mongodb0 is PRIMARY/);
     expect(l.said.join(' ')).toContain('Step done: Find the primary. Lab complete.');
+    expect(l.guide().did['ensure-primary@0']).toBe('rs.status()');
   });
 });
 
@@ -173,6 +189,8 @@ describe('hint, typed in the terminal', () => {
     l.type('hint');
     expect(l.screen().join('')).toContain("Add MongoDB's repository.");
     expect(l.guide()).toMatchObject({ hinted: true, open: { step: 'configure-repository' } });
+    // Prose wraps between words, not wherever the row ends.
+    expect(l.screen().slice(1, 4).join(' ')).toContain('No editor works in the lab yet, so printf');
     expect(l.last()).toBe('[cloud-user@mongodb0 ~]$');
     expect(l.session.playground.servers[0]!.shell.history).toEqual([]);
     expect(l.said.at(-1)).toContain('sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo');
@@ -197,7 +215,7 @@ describe('hint, typed in the terminal', () => {
     l.session.switchTo(1);
     l.type('hint');
     const text = l.screen().slice(-3).join(' ');
-    expect(text).toContain('This step is on mongodb0. Click its card above the terminal.');
+    expect(text).toContain('Go to mongodb0: click its card above the terminal.');
     expect(text).not.toContain('Start mongosh');
   });
 

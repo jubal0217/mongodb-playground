@@ -51,7 +51,7 @@ async function follow(page: Page): Promise<boolean> {
     const text = await first.innerText();
     const command = first.locator('code');
     if (await command.isVisible()) await run(page, (await command.textContent())!);
-    else await server(page, /on (mongodb\d)/.exec(text)![1]!).click();
+    else await server(page, /(mongodb\d)/.exec(text)![1]!).click();
     return true;
   }
   const ask = card(page).getByRole('button', { name: 'Need a hint?' });
@@ -92,11 +92,35 @@ test.describe('followed to the end', () => {
       await expect(page.getByText(`All ${steps} steps done`)).toBeVisible();
       await summary.getByRole('button', { name: 'Back to the steps' }).click();
       await expect(summary).toBeHidden();
+      await expect(card(page).getByRole('heading', { level: 2 })).toBeFocused();
       await page.getByRole('button', { name: /view the summary/ }).click();
-      await expect(summary).toBeVisible();
+      await expect(summary.getByRole('heading', { name: 'Lab complete' })).toBeFocused();
       expect(errors).toEqual([]);
     });
   }
+});
+
+test('shows the summary when the learner is back at the steps', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'install');
+  // The last command is left for later.
+  while (!(await page.getByText('Step 8 of 8').isVisible())) await follow(page);
+  while (
+    await card(page)
+      .getByRole('button', { name: /^Next step/ })
+      .isVisible()
+  ) {
+    await follow(page);
+  }
+  await tab(page, /^Notes/).click();
+  await run(page, 'db.runCommand( { serverStatus: 1, none: 1, mem: 1 } )');
+  await expect(tab(page, /^Steps/)).toHaveAccessibleName('Steps lab complete');
+  await expect(page.getByRole('heading', { name: 'Lab complete' })).toBeHidden();
+  await tab(page, /^Steps/).click();
+  await expect(page.getByRole('heading', { name: 'Lab complete' })).toBeInViewport();
+  await tab(page, /^Notes/).click();
+  await expect(tab(page, /^Steps/)).toHaveAccessibleName('Steps');
 });
 
 test('hint, typed in the terminal, shows the hint in the card too', async ({ page }) => {
@@ -188,6 +212,10 @@ test('gives the terminal the whole width while it is hidden, in the next lab too
   await expect(page.getByRole('region', { name: 'Lab panel' })).toBeHidden();
   expect(await width()).toBeGreaterThan(beside + 400);
   await expect(page.getByText('Step 1 of 11 on mongodb0:')).toBeVisible();
+  await page.getByRole('link', { name: 'Skip to the steps' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Show the steps' })).toBeFocused();
   await run(page, 'echo x >> /etc/hosts');
   await expect(page.getByText('1 new note')).toBeVisible();
   await expectNoViolations(page);
@@ -217,6 +245,9 @@ test.describe('in dark mode', () => {
     await group.click();
     await page.getByRole('button', { name: 'Build the policy' }).click();
     await expect(card(page)).toContainText('Optional');
+    await group.click();
+    await expect(card(page)).toBeHidden();
+    await group.click();
     await card(page).getByText('Why').click();
     await expect(card(page)).toContainText('Where it comes from');
     await expect(

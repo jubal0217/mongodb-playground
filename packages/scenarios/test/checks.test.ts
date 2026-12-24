@@ -231,7 +231,7 @@ describe('hints: questions come first', () => {
       server: 0,
       first: { kind: 'server', type: null },
     });
-    expect(first(left)!.text).toMatch(/^This step is on mongodb0\./);
+    expect(first(left)!.text).toMatch(/^Go to mongodb0:/);
     expect(first(exec(left, 'ssh cloud-user@10.0.0.10').playground)).toMatchObject(asks('yes'));
   });
 
@@ -382,6 +382,32 @@ describe('what a step’s card shows', () => {
 });
 
 describe('progress', () => {
+  it('counts a command only when it worked', () => {
+    const status = (p: Playground, step: string) =>
+      goals(install, p).find((g) => g.step === step)!.status;
+    let pg = run(begin(install), 0, 'mongod --version', repo({}));
+    pg = run(pg, 0, 'sudo yum install -y -q mongodb-org', 'mongosh');
+    expect(status(pg, 'verify-installation')).toBe('todo');
+    expect(status(pg, 'connect')).toBe('todo');
+    pg = run(pg, 0, 'mongosh --nodb --quiet', 'db.runCommand({serverStatus: 1})', 'exit');
+    expect(status(pg, 'connect')).toBe('todo');
+    expect(status(pg, 'check-server-status')).toBe('todo');
+    pg = run(pg, 0, 'sudo systemctl start mongod', 'mongosh --quiet');
+    expect(status(pg, 'connect')).toBe('done');
+    expect(status(run(pg, 0, 'db.serverStatu('), 'check-server-status')).toBe('todo');
+    expect(status(run(pg, 0, 'db.serverStatus()'), 'check-server-status')).toBe('done');
+  });
+
+  it.each(['systemctl status -l mongod', 'systemctl --no-pager -n 20 status mongod.service'])(
+    'counts %s',
+    (line) => {
+      let pg = run(begin(install), 0, repo({}), 'sudo yum install -y -q mongodb-org');
+      pg = run(pg, 0, 'sudo systemctl start mongod', line);
+      const goal = goals(install, pg).find((g) => g.step === 'verify-mongod-running');
+      expect(goal!.status).toBe('done');
+    },
+  );
+
   it.each([
     ['mongod --version', 'verify-installation'],
     ['/usr/bin/mongod --version', 'verify-installation'],
@@ -644,6 +670,37 @@ describe('hints for mistakes: commands from the doc map', () => {
     );
     expect(nextHint(replicaSet, byAddress, DOCMAP)).toMatchObject({ type: [], first: null });
     expect(nextHint(replicaSet, byAddress, DOCMAP)!.text).toMatch(/Press Reset/);
+  });
+
+  it('rs.initiate() on another member: the hint goes there to add the others', () => {
+    let pg = begin(replicaSet);
+    let h = nextHint(replicaSet, pg, DOCMAP)!;
+    while (h.step !== 'connect') {
+      pg = follow(pg, h);
+      h = nextHint(replicaSet, pg, DOCMAP)!;
+    }
+    pg = run(pg, 1, 'exit', 'mongosh --quiet', 'rs.initiate()', 'exit');
+    pg = run(pg, 0, 'exit', 'mongosh --quiet');
+    expect(nextHint(replicaSet, pg, DOCMAP)).toMatchObject({
+      step: 'initiate',
+      server: 0,
+      on: 1,
+      first: { kind: 'server', text: expect.stringContaining('mongodb1') },
+    });
+    expect(finished(replicaSet, walk(replicaSet, { from: pg }).pg)).toBe(true);
+  });
+
+  it.each([
+    ['cloned with sudo', ['sudo git clone https://github.com/mongodb/mongodb-selinux']],
+    [
+      'cloned in a root shell',
+      ['sudo -i', 'git clone https://github.com/mongodb/mongodb-selinux', 'exit'],
+    ],
+  ])('the SELinux policy %s: the hints still build and apply it', (_, lines) => {
+    let from = run(begin(install), 0, repo({}), 'sudo yum install -y -q mongodb-org');
+    from = run(from, 0, 'sudo dnf install -y -q git make selinux-policy-devel', ...lines);
+    const { pg } = walk(install, { from, optional: true, limit: 40 });
+    expect(selinuxPolicyInstalled(pg, 0)).toEqual({ ok: true });
   });
 
   it('mongosh on mongodb0 that is connected to another member is left first', () => {

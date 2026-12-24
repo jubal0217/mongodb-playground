@@ -519,6 +519,20 @@ describe('the server cards', () => {
     expect(words(l)[0]).toEqual(['mongod stopped', '27017 closed']);
   });
 
+  it('stay busy when the panel changes while the output is coming', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    l.type('exit', 'sudo systemctl restart mongod');
+    l.session.sawNotes();
+    l.type('rm -i /etc/hosts');
+    l.pass(3000);
+    l.keys('\x03');
+    l.type('sudo systemctl restart mongod');
+    l.session.openStep({ step: 'any' });
+    expect(words(l).flat()).toContain('mongod restarting');
+    expect(l.view().waiting).toBe(false);
+  });
+
   it('show an election while nobody types, and say it once', () => {
     const { l } = deployed();
     l.pass(15_000);

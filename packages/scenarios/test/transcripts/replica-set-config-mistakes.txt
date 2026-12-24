@@ -28,7 +28,7 @@
 #server: 2
 [cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 0
-#hint: This step is on mongodb2. Click its card above the terminal. mongod listens on localhost only. Add the hostname the other members will use:
+#hint: Go to mongodb2: click its card above the terminal. mongod listens on localhost only. Add the hostname the other members will use:
 [cloud-user@localhost ~]$ mongosh --host mongodb2.example.net --port 27017
 Current Mongosh Log ID:	6b17c79177e7d9a39f1931b7
 Connecting to:		mongodb://mongodb2.example.net:27017/?directConnection=true&appName=mongosh+2.14.3

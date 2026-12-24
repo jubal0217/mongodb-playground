@@ -10,6 +10,7 @@ import {
   repoConfigured,
   restore,
   selinuxPolicyInstalled,
+  typed,
 } from './checks';
 import type { Docmap, Hint, HintContext } from './define';
 import { defineScenario, no, ok } from './define';
@@ -17,15 +18,23 @@ import { defineScenario, no, ok } from './define';
 /** The build packages the SELinux policy page lists under Before You Begin. */
 const POLICY_BUILD = ['git', 'make', 'checkpolicy', 'policycoreutils', 'selinux-policy-devel'];
 
+/** systemctl status for mongod, with or without options such as -l or -n 20. */
+const STATUS =
+  'systemctl\\s+(?:-\\S+\\s+(?:\\d+\\s+)?)*status\\s+(?:-\\S+\\s+(?:\\d+\\s+)?)*mongod(?:\\.service)?';
+
 const server = (pg: Playground, k: number): Server => pg.servers[k]!;
 
-/** Where the policy's clone is, if anywhere: the mongodb-selinux directory with its Makefile. */
+const MAKEFILE = '/mongodb-selinux/Makefile';
+
+/** Where the learner's own clone of the policy is, if anywhere. One made with sudo is root's. */
 function clone(pg: Playground, k: number): string | null {
-  const make = Object.keys(server(pg, k).fs.files).find((p) =>
-    p.endsWith('/mongodb-selinux/Makefile'),
+  const { fs, shell } = server(pg, k);
+  const make = Object.keys(fs.files).find(
+    (p) => p.endsWith(MAKEFILE) && fs.files[p]!.owner === shell.user,
   );
   return make ? make.slice(0, -'/Makefile'.length) : null;
 }
+
 const atHome = ({ pg, server: k }: HintContext) => {
   const { cwd, home } = server(pg, k).shell;
   return cwd === home;
@@ -153,11 +162,18 @@ export const install = defineScenario({
       docs: ['selinux-download'],
       optional: true,
       group: 'SELinux policy',
-      check: (pg, k) => (clone(pg, k) ? ok : no('not-cloned')),
-      hint: (c) => ({
-        text: 'Clone the policy into your home directory:',
-        type: atHome(c) ? c.cmd('selinux-download') : ['cd', ...c.cmd('selinux-download')],
-      }),
+      check: (pg, k) =>
+        clone(pg, k) || queries.selinuxPolicyInstalled(server(pg, k)) ? ok : no('not-cloned'),
+      hint: (c) => {
+        const { fs, shell } = server(c.pg, c.server);
+        const get = atHome(c) ? c.cmd('selinux-download') : ['cd', ...c.cmd('selinux-download')];
+        return fs.files[shell.home + MAKEFILE]
+          ? {
+              text: "The clone in your home directory belongs to root, so you can't build in it. Remove it, and clone again without sudo:",
+              type: ['sudo rm -rf ~/mongodb-selinux', ...get],
+            }
+          : { text: 'Clone the policy into your home directory:', type: get };
+      },
     },
     {
       id: 'selinux-build',
@@ -165,7 +181,11 @@ export const install = defineScenario({
       docs: ['selinux-build'],
       optional: true,
       group: 'SELinux policy',
-      check: (pg, k) => (queries.policyBuilt(server(pg, k)) ? ok : no('not-built')),
+      check: (pg, k) =>
+        `${clone(pg, k)}/build/targeted/mongodb.pp` in server(pg, k).fs.files ||
+        queries.selinuxPolicyInstalled(server(pg, k))
+          ? ok
+          : no('not-built'),
       hint: (c) => {
         const dir = clone(c.pg, c.server);
         return {
@@ -216,9 +236,7 @@ export const install = defineScenario({
       id: 'verify-mongod-running',
       title: 'Check that it runs',
       docs: ['verify-mongod-running'],
-      check: all(ranInShell('systemctl status mongod(?:\\.service)?'), (pg, k) =>
-        mongodStartedWith(pg, k),
-      ),
+      check: all(ranInShell(STATUS), (pg, k) => mongodStartedWith(pg, k)),
       hint: (c) => ({ text: "Check the service's status:", type: c.cmd('verify-mongod-running') }),
     },
     {
@@ -236,9 +254,8 @@ export const install = defineScenario({
       id: 'connect',
       title: 'Connect with mongosh',
       docs: ['begin-using-mongodb'],
-      // A line in mongosh's history: it was connected before.
       check: (pg, k) =>
-        queries.mongoshAtHome(pg, k) || queries.ranInMongosh(server(pg, k), /./)
+        queries.ranInShell(server(pg, k), typed('mongosh(?![^;&|]*--(?:nodb|version|help))'))
           ? ok
           : no('not-connected'),
       hint: (c) => {
@@ -257,7 +274,7 @@ export const install = defineScenario({
       id: 'check-server-status',
       title: 'Check the server status',
       docs: ['check-server-status'],
-      check: ranInMongosh(/serverStatus/),
+      check: ranInMongosh(/\bserverStatus\b/),
       hint: (c) => ({
         text: 'Ask mongod for its status. none: 1 leaves out the long sections:',
         type: c.cmd('check-server-status'),

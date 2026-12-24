@@ -31,7 +31,8 @@ export interface Lab {
   detach(): void;
   switchTo(server: number): void;
   openStep(place: { step: string; server?: number }): void;
-  askHint(): void;
+  /** Shows the hint in its card, and returns it. */
+  askHint(): string;
   showSummary(open: boolean): void;
   sawNotes(): void;
   transcript(): string;

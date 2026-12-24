@@ -9,19 +9,22 @@ import type { LabNote } from '../terminal/session';
 import { CheckIcon, ReadIcon } from './Icons';
 import type { StepActions } from './StepCard';
 import { Pips, StepCard } from './StepCard';
+import type { SummaryText } from './Summary';
+import { Summary } from './Summary';
 
 interface Props {
   steps: readonly StepInfo[];
   servers: readonly string[];
   guide: GuideView;
   note: LabNote | null;
-  /** The summary of the finished lab, while it is open. */
-  summary: ReactNode;
+  /** The panel is open at this tab. */
+  visible: boolean;
+  summary: SummaryText;
+  /** `open` and `hint` return true when the focus stays in the panel. */
   actions: Omit<StepActions, 'open' | 'hint'> & {
-    /** Returns true when the focus stays in the panel. */
     open(place: { step: string; server?: number }, e: MouseEvent): boolean;
-    hint(): void;
-    showSummary(): void;
+    hint(e: MouseEvent): boolean;
+    showSummary(open: boolean): void;
   };
 }
 
@@ -40,37 +43,40 @@ export function progressOf(steps: readonly StepInfo[], { done, next }: GuideView
   return { percent: Math.floor((100 * ready) / all), count: needed.length, step };
 }
 
-export function Steps({ steps, servers, guide, note, summary, actions }: Props) {
+export function Steps(props: Props) {
+  const { steps, servers, guide, note, visible, summary, actions } = props;
   const { open, next, hinted } = guide;
   const { percent, count, step: now } = progressOf(steps, guide);
   const list = useRef<HTMLOListElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const hintText = useRef<HTMLParagraphElement>(null);
+  const summaryHeading = useRef<HTMLHeadingElement>(null);
   /** What to focus once the card has changed: the control that was used is gone. */
   const then = useRef<RefObject<HTMLElement | null> | null>(null);
 
   const place = key(open);
   /** What makes the card taller: its hint, a note, and the way on once it is done. */
   const grown = [hinted, note?.id, guide.done[open.step]?.includes(open.server)].join();
-  const shown = useRef({ place, grown });
-  const complete = guide.summary;
+  const summed = guide.summary === 'new';
+  const shown = useRef({ place, grown, summed });
   useEffect(() => {
-    if (shown.current.place !== place) scrollToCard(list.current!, 'top');
-    else if (complete) scrollToTop(list.current!);
+    // A panel out of view has nothing to scroll. What changed meanwhile is shown when it is back.
+    if (!visible) return;
+    if (summed && !shown.current.summed) scrollToTop(list.current!);
+    else if (shown.current.place !== place) scrollToCard(list.current!, 'top');
     else if (shown.current.grown !== grown) scrollToCard(list.current!, 'nearest');
-    shown.current = { place, grown };
+    shown.current = { place, grown, summed };
     then.current?.current?.focus({ preventScroll: true });
     then.current = null;
-  }, [place, grown, complete]);
+  }, [visible, place, grown, summed, guide.summary]);
 
   const all: StepActions = {
     ...actions,
     open(to, e) {
       if (actions.open(to, e)) then.current = heading;
     },
-    hint() {
-      then.current = hintText;
-      actions.hint();
+    hint(e) {
+      if (actions.hint(e)) then.current = hintText;
     },
   };
   const row = (s: StepInfo) =>
@@ -109,12 +115,32 @@ export function Steps({ steps, servers, guide, note, summary, actions }: Props) 
           <span style={{ width: `${percent}%` }} />
         </span>
       </div>
-      {guide.built && !guide.summary && (
-        <button type="button" className="btn next" onClick={actions.showSummary}>
+      {guide.summary === 'closed' && (
+        <button
+          type="button"
+          className="btn next"
+          onClick={() => {
+            then.current = summaryHeading;
+            actions.showSummary(true);
+          }}
+        >
           Lab complete: view the summary
         </button>
       )}
-      {summary}
+      {guide.summary && guide.summary !== 'closed' && (
+        <Summary
+          steps={steps}
+          servers={servers}
+          guide={guide}
+          text={summary}
+          heading={summaryHeading}
+          onCopy={(ok) => actions.copied(ok, false)}
+          onClose={() => {
+            then.current = heading;
+            actions.showSummary(false);
+          }}
+        />
+      )}
       <ol className="steps" role="list" ref={list}>
         {grouped(steps).map((part) =>
           Array.isArray(part) ? (
@@ -184,17 +210,20 @@ function Group({
   guide: GuideView;
   children: ReactNode;
 }) {
-  const inside = steps.some((s) => s.id === guide.open.step);
-  const [unfolded, setUnfolded] = useState(false);
+  const { step } = guide.open;
+  const inside = steps.some((s) => s.id === step);
+  /** The learner's own choice. Folding it lasts until another step opens. */
+  const [chosen, setChosen] = useState<{ shown: boolean; step: string } | null>(null);
+  const folded = chosen && !chosen.shown && chosen.step === step;
+  const shown = chosen?.shown || (inside && !folded);
   const done = steps.filter((s) => guide.done[s.id]).length;
-  const shown = unfolded || inside;
   return (
     <li>
       <button
         type="button"
         className="step-row"
         aria-expanded={shown}
-        onClick={() => !inside && setUnfolded(!unfolded)}
+        onClick={() => setChosen({ shown: !shown, step })}
       >
         <span className="mark" data-done={done === steps.length || undefined}>
           {done === steps.length ? <CheckIcon /> : <Chevron />}
@@ -240,7 +269,9 @@ function grouped(steps: readonly StepInfo[]): (StepInfo | StepInfo[])[] {
 function scrollToCard(list: HTMLElement, to: 'top' | 'nearest'): void {
   const box = boxOf(list);
   if (box.scrollHeight <= box.clientHeight) return;
-  const card = list.querySelector('.step-card')!.getBoundingClientRect();
+  // The card can be in a group that is folded up.
+  const card = list.querySelector('.step-card')?.getBoundingClientRect();
+  if (!card) return;
   const view = box.getBoundingClientRect();
   const top = card.top - view.top - CARD_GAP;
   const end = card.bottom - view.bottom + CARD_GAP;

@@ -26,6 +26,8 @@ export interface Hint {
   text: string;
   type: string[];
   where?: Where;
+  /** The server to type on, when it isn't the one the hint is for. */
+  on?: number;
 }
 
 /** A command a step's card shows, and the doc map entry it comes from. */

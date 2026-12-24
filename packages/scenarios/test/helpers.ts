@@ -15,10 +15,10 @@ export const typeOn = (pg: Playground, server: number, line: string): Playground
   exec(pg.at === server ? pg : focusServer(pg, server), line).playground;
 
 /** Does what a hint says: what comes first, and its commands unless that changes the hint. */
-export function follow(pg: Playground, { first, server, type }: NextHint): Playground {
+export function follow(pg: Playground, { first, on, type }: NextHint): Playground {
   if (first?.kind === 'question') return exec(pg, first.type!).playground;
-  if (first?.kind === 'server') return focusServer(pg, server);
-  return [...(first ? [first.type!] : []), ...type].reduce((p, l) => typeOn(p, server, l), pg);
+  if (first?.kind === 'server') return focusServer(pg, on);
+  return [...(first ? [first.type!] : []), ...type].reduce((p, l) => typeOn(p, on, l), pg);
 }
 
 /** Follows only the hints until there are none left, or throws after `limit`. Returns the hints. */

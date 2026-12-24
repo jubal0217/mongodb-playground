@@ -3,6 +3,7 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { useEffect, useRef } from 'react';
 import type { LabNote } from '../terminal/session';
+import { CheckIcon } from './Icons';
 
 export type Tab = 'steps' | 'notes' | 'about';
 
@@ -44,7 +45,12 @@ export function LabPanel(props: Props) {
     tabs.current[id]!.focus();
   };
   return (
-    <section className="lab-panel" id="lab-panel" aria-label="Lab panel" hidden={hidden}>
+    <section
+      className="lab-panel"
+      id={hidden ? undefined : 'lab-panel'}
+      aria-label="Lab panel"
+      hidden={hidden}
+    >
       <div className="lab-tabs">
         <div role="tablist" aria-label="Lab panel" tabIndex={-1} onKeyDown={onKeyDown}>
           {TABS.map(({ id, label }) => (
@@ -67,8 +73,9 @@ export function LabPanel(props: Props) {
                 </span>
               )}
               {id === 'steps' && complete && (
-                <span className="dot">
-                  <span className="sr-only">, lab complete</span>
+                <span className="tab-done">
+                  <CheckIcon />
+                  <span className="sr-only">lab complete</span>
                 </span>
               )}
             </button>

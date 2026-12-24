@@ -99,6 +99,8 @@ export class LabSession {
   /** "Display all 807 possibilities?" waits for a y or n. */
   private listing: string[] | null = null;
   private cards: readonly Card[];
+  /** What the cards show instead while a command's output is still coming. */
+  private busy: readonly Card[] | null = null;
   private shown!: LabView;
   /**
    * How far the lab's clock is ahead of real time, in seconds. A command that takes a minute in
@@ -154,7 +156,7 @@ export class LabSession {
     const next = catchUp(this.pg, this.now());
     if (next === this.pg) return;
     this.pg = next;
-    const said = [...this.updateCards(), ...(this.guide?.update(next) ?? [])];
+    const said = [...this.updateCards(), ...(this.guide?.update(next, true) ?? [])];
     // A step can come undone, or its hint change, without a word.
     const same = JSON.stringify(this.guide?.view() ?? null) === JSON.stringify(this.shown.guide);
     if (same && !said.length) return;
@@ -208,10 +210,11 @@ export class LabSession {
     this.changed();
   }
 
-  /** "Need a hint?" on the card. */
-  askHint(): void {
-    this.guide?.ask();
+  /** "Need a hint?" on the card. Returns the hint, for a screen reader. */
+  askHint(): string {
+    const lines = this.guide?.ask() ?? [];
     this.changed();
+    return lines.join('\n');
   }
 
   showSummary(open: boolean): void {
@@ -334,14 +337,17 @@ export class LabSession {
   }
 
   /**
-   * The lab's own word at any prompt, which no program sees: it prints the hint, and what waited
-   * for an answer still waits.
+   * The lab's own word at a prompt, which no program sees: it prints the hint, and a question
+   * still waits for its answer. In a password or an unfinished command it is a word like others.
    */
   private hint(): void {
     const { pane } = this;
     const lines = this.guide!.ask();
-    pane.screen.write(lines.map((text) => drawn({ kind: 'info', text })).join(''));
-    pane.lines.push(...lines);
+    // The first line is prose, so it wraps between words. The others are commands to copy.
+    const [text, ...commands] = lines;
+    const shown = [...wrapped(text!, pane.screen.columns()), ...commands];
+    pane.screen.write(shown.map((line) => drawn({ kind: 'info', text: line })).join(''));
+    pane.lines.push(...shown);
     pane.view.open(pane.lead);
     this.changed();
     this.page.announce(lines.join('\n'));
@@ -427,6 +433,7 @@ export class LabSession {
     this.finish = () => {
       this.cancel();
       this.finish = null;
+      this.busy = null;
       this.ahead = Math.max(this.ahead, this.pg.start + this.pg.clock - this.page.now());
       print(ends);
       if (lines.length) pane.lines.push(...(row + lines.map((l) => l.text).join('\n')).split('\n'));
@@ -438,7 +445,10 @@ export class LabSession {
       this.speak(result, from.at);
       this.changed();
     };
-    if (last > 0) this.page.changed({ ...this.shown, cards: busyCards(from, this.pg) });
+    if (last > 0) {
+      this.busy = busyCards(from, this.pg);
+      this.changed();
+    }
     const run = (elapsed: number) => {
       if (elapsed >= last) return this.finish!();
       print(times.filter((t, k) => k < ends && t <= elapsed).length);
@@ -493,16 +503,24 @@ export class LabSession {
 
   private changed(): void {
     const { at, ask, pending } = this.pg;
-    this.shown = {
-      at,
-      waiting: !!ask || !!pending,
-      notes: this.notes,
-      fresh: this.fresh,
-      cards: this.cards,
-      guide: this.guide?.view() ?? null,
-    };
+    const news = { notes: this.notes, fresh: this.fresh, guide: this.guide?.view() ?? null };
+    // While output is still coming, the terminal is where it was, and no question waits yet.
+    this.shown = this.finish
+      ? { ...this.shown, ...news, cards: this.busy ?? this.cards }
+      : { ...news, at, waiting: !!ask || !!pending, cards: this.cards };
     this.page.changed(this.shown);
   }
+}
+
+/** Text in lines of at most this many characters, broken at spaces. */
+function wrapped(text: string, columns: number): string[] {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1)!;
+    if (last && last.length + 1 + word.length > columns) lines.push(word);
+    else lines[lines.length - 1] = last ? `${last} ${word}` : word;
+  }
+  return lines;
 }
 
 /** The lab's own remarks are dim, and everything a program prints is plain. */

@@ -1,4 +1,5 @@
 import type { Playground } from '@playground/sim-core';
+import { queries } from '@playground/sim-core';
 import type { Docmap, Scenario, Step, Verdict } from './define';
 import { commandsOf, serversOf } from './define';
 
@@ -89,12 +90,14 @@ export interface First {
 
 export interface NextHint {
   step: string;
-  /** The server to do it on. When the terminal isn't there, `first` says so. */
+  /** The step's server. */
   server: number;
+  /** The server to type on: another one when a mistake has to be put right there. */
+  on: number;
   first: First | null;
   /** The step's own hint, in the lab's words. */
   text: string;
-  /** The step's commands still to type on that server, in order. They come after `first`. */
+  /** The commands still to type there, in order. They come after `first`. */
   type: string[];
 }
 
@@ -114,27 +117,31 @@ export function nextHint(
   const { step, server, why = '' } = goal;
   const st = sc.steps.find((s) => s.id === step)!;
   const h = st.hint!({ pg, server, why, cmd: (id) => commandsOf(docmap, id) });
-  const first =
-    question(pg) ?? elsewhere(pg, server) ?? mongosh(pg, server, h.where === 'mongosh', h.type);
-  return { step, server, first, text: h.text, type: h.type };
+  const on = h.on ?? server;
+  const first = question(pg) ?? elsewhere(pg, on) ?? mongosh(pg, on, h.where === 'mongosh', h.type);
+  return { step, server, on, first, text: h.text, type: h.type };
 }
 
-/** The step is on a server the terminal isn't on. */
+/** What to type goes on a server the terminal isn't on. */
 const elsewhere = (pg: Playground, server: number): First | null =>
   pg.at === server
     ? null
     : {
         kind: 'server',
-        text: `This step is on ${pg.servers[server]!.name}. Click its card above the terminal.`,
+        text: `Go to ${pg.servers[server]!.name}: click its card above the terminal.`,
         type: null,
       };
 
-/** A bash command needs mongosh closed on that server, and a mongosh command needs it open. */
+/**
+ * A bash command needs mongosh closed on that server. A mongosh command needs it open, and
+ * connected to that server's own mongod.
+ */
 function mongosh(pg: Playground, server: number, wanted: boolean, type: string[]): First | null {
   if (!type.length) return null;
   const open = !!pg.servers[server]!.mongosh;
-  if (open && !wanted) {
-    return { kind: 'exit', text: 'Leave mongosh, since this is a shell command.', type: 'exit' };
+  if (open && (!wanted || !queries.mongoshAtHome(pg, server))) {
+    const why = wanted ? 'it is connected to another server' : 'the next command is for the shell';
+    return { kind: 'exit', text: `Leave mongosh: ${why}.`, type: 'exit' };
   }
   if (!open && wanted && type[0] !== 'mongosh') {
     return {

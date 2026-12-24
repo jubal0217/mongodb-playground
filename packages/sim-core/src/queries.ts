@@ -11,7 +11,6 @@ import { ON_IMAGE_RPMS } from './packages/rhel';
 import type { Playground, Server } from './playground';
 import type { MemberState } from './replset/set';
 import { running, serverFor } from './replset/set';
-import { HISTORY_FILE } from './shell/history';
 import { unitState } from './systemd/manager';
 
 /**
@@ -177,26 +176,13 @@ export function replicaSet(pg: Playground, name: string): SetView | null {
   return { name, members, primary };
 }
 
-/**
- * Whether a line matching `re` was typed into a shell on this server, by any user: in a shell
- * that is still open, or in one that has exited and left its lines in ~/.bash_history.
- */
+/** Whether a command matching `re` was typed into a shell on this server, by any user, and worked. */
 export const ranInShell = (sv: Server, re: RegExp): boolean =>
-  [...sv.outer, sv.shell].some((sh) => sh.history.some((line) => re.test(line))) ||
-  inFiles(sv, HISTORY_FILE).some((line) => re.test(line));
+  sv.worked.bash.some((line) => re.test(line));
 
-/** The lines of every file whose path ends in `/name`. */
-const inFiles = (sv: Server, name: string): string[] =>
-  Object.entries(sv.fs.files)
-    .filter(([p]) => p.endsWith(`/${name}`))
-    .flatMap(([, f]) => f.content.split('\n'));
-
-/** Whether something matching `re` was typed into mongosh on this server, by any user. */
-export function ranInMongosh(sv: Server, re: RegExp): boolean {
-  const open = sv.mongosh?.history ?? [];
-  const saved = inFiles(sv, '.mongodb/mongosh/mongosh_repl_history');
-  return [...open, ...saved].some((line) => re.test(line));
-}
+/** The same for what was typed into mongosh. */
+export const ranInMongosh = (sv: Server, re: RegExp): boolean =>
+  sv.worked.mongosh.some((line) => re.test(line));
 
 /**
  * mongosh is open on server `k` and connected to that server's own mongod, or to its replica set
@@ -215,11 +201,6 @@ export function hostsEntry(sv: Server, name: string): string[] {
     return ip && names.some((n) => n.toLowerCase() === name.toLowerCase()) ? [ip] : [];
   });
 }
-
-export const policyCloned = (sv: Server): boolean =>
-  Object.keys(sv.fs.files).some((p) => p.endsWith('/mongodb-selinux/Makefile'));
-export const policyBuilt = (sv: Server): boolean =>
-  Object.keys(sv.fs.files).some((p) => p.endsWith('/mongodb-selinux/build/targeted/mongodb.pp'));
 
 /** Whether a unit starts at boot: its link in multi-user.target.wants. */
 export const unitEnabled = (sv: Server, unit: string): boolean =>

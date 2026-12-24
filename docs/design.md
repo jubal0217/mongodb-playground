@@ -418,7 +418,7 @@ A Sheet with a 1px Rule border and 2px corners. Its tabs are Steps, Notes and Ab
 
 ### Step list
 
-The Steps tab starts with "Step 3 of 11 on mongodb0", the percentage done and a 6px Signal Blue bar. Below it is one row a step: its number in a circle, or a Leaf Green tick once it is done. A step for every server has a small numbered square for each one, green where it is done. Steps to read have a book and no number, and the optional ones fold into one row.
+The Steps tab starts with "Step 3 of 11 on mongodb0", the percentage done and a 6px Signal Blue bar. Below it is one row a step: its number in a circle, or a Leaf Green tick once it is done. A step for every server has a small numbered square for each one, which turns into a tick where it is done. Steps to read have a book and no number, and the optional ones fold into one row.
 
 One step is open at a time. The open card changes only when the learner asks: with a row, the Next step button, or `hint` in the terminal. When the terminal goes to another server, the card shows that server's commands.
 
@@ -428,7 +428,7 @@ The open step reaches from edge to edge of the panel, on Paper between two 1px R
 
 "First:" says what has to happen before the step's commands, without being asked: go to another server, leave or start mongosh, or answer the question the terminal waits on. It is a line in the card, not a box inside it.
 
-A command row has its provenance icon and the command, as mono text on `term-bg` with a 1px `term-line` border and a copy button. A long command wraps at its spaces with the continuation indented, and a long path or URL after a slash. A flag never breaks. The command a hint points at gets a dashed Signal Blue outline and a visible "Hint" label. When a mistake needs other commands than the step's, they show under the hint.
+A command row has its provenance icon and the command, as mono text on `term-bg` with a 1px `term-line` border and a copy button. A long command wraps at its spaces with the continuation indented, and a word too long for a line after a slash, a comma or a `\n`. A flag never breaks. The command a hint points at gets a dashed Signal Blue outline and a visible "Hint" label. When a mistake needs other commands than the step's, they show under the hint in place of the step's.
 
 ### Docs note
 
@@ -436,7 +436,7 @@ A callout where the docs disagree with themselves or hide a trap: a Signal Wash 
 
 ### Lab complete summary
 
-A Sheet card with the Float shadow and Ink text, above the step list. It says what you built, with a proof line read from the servers, and lists each step with the command that finished it. It has all the lab's commands to copy and the docs pages the steps follow, and no score. Ticks and the short burst of dots are Leaf Green; the only MongoDB green on it is the Next lab button, which is a Next step button. When the lab ends with another tab open, the Steps tab gets a Leaf Green dot. A finished lab stays finished, whatever the learner tries in it afterwards.
+A Sheet card with the Float shadow and Ink text, above the step list. It says what you built, with a proof line read from the servers, and lists each step with the command that finished it. It has all the lab's commands to copy and the docs pages the steps follow, and no score. Ticks and the short burst of dots are Leaf Green; the only MongoDB green on it is the Next lab button, which is a Next step button. When the lab ends with another tab open, the Steps tab gets a Leaf Green tick until the summary has been in view. A finished lab stays finished, whatever the learner tries in it afterwards.
 
 ### Next step button
 

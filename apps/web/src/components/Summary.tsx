@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { StepInfo } from '../lab/steps';
 import type { GuideView } from '../terminal/guide';
 import { key } from '../terminal/place';
 import { CapIcon, CheckIcon } from './Icons';
+import { useCopy } from './useCopy';
 
 export interface SummaryText {
   /** What the learner built. */
@@ -22,6 +22,9 @@ interface Props {
   servers: readonly string[];
   guide: GuideView;
   text: SummaryText;
+  heading: Ref<HTMLHeadingElement>;
+  /** The commands were copied, or the browser refused. */
+  onCopy(ok: boolean): void;
   onClose(): void;
 }
 
@@ -29,8 +32,9 @@ interface Props {
 const DOTS = 12;
 
 /** What the finished lab came to: no score, only what was built and how. */
-export function Summary({ steps, servers, guide, text, onClose }: Props) {
-  const [copied, setCopied] = useState(false);
+export function Summary(props: Props) {
+  const { steps, servers, guide, text, heading, onCopy, onClose } = props;
+  const [copied, copy] = useCopy();
   const built = guide.built!;
   const needed = steps.filter((s) => s.number);
   const pages = new Map(
@@ -48,7 +52,9 @@ export function Summary({ steps, servers, guide, text, onClose }: Props) {
         ))}
       </span>
       <div>
-        <h2 id="h-summary">Lab complete</h2>
+        <h2 id="h-summary" ref={heading} tabIndex={-1}>
+          Lab complete
+        </h2>
         <p>{text.built}</p>
       </div>
       <p className="summary-proof">{built.proof}</p>
@@ -86,12 +92,9 @@ export function Summary({ steps, servers, guide, text, onClose }: Props) {
       <button
         type="button"
         className="btn secondary small-btn"
-        onClick={async () => {
-          await navigator.clipboard.writeText(text.script);
-          setCopied(true);
-        }}
+        onClick={async () => onCopy(await copy(text.script))}
       >
-        {copied ? 'Copied' : 'Copy all commands'}
+        {copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Not copied' : 'Copy all commands'}
       </button>
       <h3>Docs you followed</h3>
       <ul className="summary-docs" role="list">

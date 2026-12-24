@@ -13,8 +13,8 @@ export interface StepActions {
   /** The simulator has loaded, so buttons that need it work. */
   ready: boolean;
   open(place: { step: string; server?: number }, e: MouseEvent): void;
-  hint(): void;
-  copied(byMouse: boolean): void;
+  hint(e: MouseEvent): void;
+  copied(ok: boolean, byMouse: boolean): void;
   viewNote(id: number): void;
 }
 
@@ -45,13 +45,16 @@ export function StepCard(props: Props) {
   // The commands to type once the terminal is where the step needs it.
   const type = first && !current!.move ? [] : (current?.type ?? []);
   const marked = hinted && !first ? type[0]?.text : undefined;
-  // After a mistake the hint can have other commands than the step has.
+  // After a mistake the hint can have other commands than the step. They take the step's place.
   const others = hinted && !rows.some((r) => r.text === type[0]?.text) ? type : [];
 
   const onServer = step.servers.length > 1 || (servers.length > 1 && !read);
   const next = hint && !same(hint, open) ? hint : null;
   return (
-    <li className="step-card" aria-current={current ? 'step' : undefined}>
+    <li
+      className="step-card"
+      aria-current={guide.next && same(guide.next, open) ? 'step' : undefined}
+    >
       <div className="step-head">
         <h2 ref={heading} tabIndex={-1}>
           {step.number && `${step.number}. `}
@@ -81,7 +84,9 @@ export function StepCard(props: Props) {
           {current!.move && <Commands rows={[current!.move]} actions={actions} />}
         </div>
       )}
-      {rows.length > 0 && <Commands rows={rows} marked={marked} actions={actions} />}
+      {rows.length > 0 && !others.length && (
+        <Commands rows={rows} marked={marked} actions={actions} />
+      )}
       {current &&
         (hinted ? (
           <div className="step-hint">
@@ -144,12 +149,7 @@ function Commands({
   return (
     <ul className="cmds" role="list">
       {rows.map((r) => (
-        <CommandRow
-          key={r.text}
-          row={r}
-          marked={r.text === marked}
-          onCopy={(_, byMouse) => actions.copied(byMouse)}
-        />
+        <CommandRow key={r.text} row={r} marked={r.text === marked} onCopy={actions.copied} />
       ))}
     </ul>
   );
@@ -172,7 +172,7 @@ export function Pips({
     <span className="pips" role="img" aria-label={words} title={words}>
       {step.servers.map((k) => (
         <span key={k} data-on={on.includes(k) || undefined}>
-          {k}
+          {on.includes(k) ? <CheckIcon /> : k}
         </span>
       ))}
     </span>

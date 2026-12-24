@@ -14,7 +14,6 @@ import type { ServerName } from './ServerCards';
 import { ServerCards } from './ServerCards';
 import { progressOf, Steps } from './Steps';
 import type { SummaryText } from './Summary';
-import { Summary } from './Summary';
 import { Transcript } from './Transcript';
 
 interface Props {
@@ -112,14 +111,18 @@ export function Lab(props: Props) {
   const names = servers.map((s) => s.name);
   const here = view.at === null ? null : servers[view.at]!;
   const guide = view.guide!;
-  const { built } = guide;
   const { step: now, count } = progressOf(steps, guide);
   const unseen = view.notes.filter((n) => n.kind === 'mistake' && !n.seen);
   const notesShown = tab === 'notes' && !hidden;
+  const stepsShown = tab === 'steps' && !hidden;
 
   useEffect(() => {
     if (notesShown) lab.current?.sawNotes();
   }, [notesShown, view.notes]);
+
+  useEffect(() => {
+    if (stepsShown && guide.summary === 'new') lab.current?.showSummary(true);
+  }, [stepsShown, guide.summary]);
 
   const hide = (yes: boolean) => {
     keepsHidden = yes;
@@ -168,7 +171,8 @@ export function Lab(props: Props) {
       />
 
       {hidden && (
-        <div className="strip">
+        // "Skip to the steps" lands here while they are hidden.
+        <div className="strip" id="lab-panel">
           <p>
             {now ? (
               <>
@@ -238,7 +242,7 @@ export function Lab(props: Props) {
       <LabPanel
         tab={tab}
         unseen={unseen.length}
-        complete={guide.summary && tab !== 'steps'}
+        complete={guide.summary === 'new'}
         hidden={hidden}
         hideButton={hideButton}
         onTab={(to) => {
@@ -254,18 +258,8 @@ export function Lab(props: Props) {
               servers={names}
               guide={guide}
               note={unseen.find((n) => n.id === view.fresh) ?? null}
-              summary={
-                built &&
-                guide.summary && (
-                  <Summary
-                    steps={steps}
-                    servers={names}
-                    guide={guide}
-                    text={summary}
-                    onClose={() => lab.current?.showSummary(false)}
-                  />
-                )
-              }
+              visible={stepsShown}
+              summary={summary}
               actions={{
                 ready,
                 open(place, e) {
@@ -281,16 +275,22 @@ export function Lab(props: Props) {
                     );
                   return !byMouse;
                 },
-                hint: () => lab.current?.askHint(),
-                copied(byMouse) {
-                  announce('Copied');
+                hint(e) {
+                  const text = lab.current?.askHint();
+                  const byMouse = e.detail > 0;
+                  toTerminal(byMouse);
+                  if (byMouse && text) announce(text);
+                  return !byMouse;
+                },
+                copied(ok, byMouse) {
+                  announce(ok ? 'Copied.' : 'The browser did not let the page copy.');
                   toTerminal(byMouse);
                 },
                 viewNote(id) {
                   setToNote(id);
                   setTab('notes');
                 },
-                showSummary: () => lab.current?.showSummary(true),
+                showSummary: (open) => lab.current?.showSummary(open),
               }}
             />
           ),

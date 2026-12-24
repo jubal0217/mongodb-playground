@@ -226,9 +226,7 @@ function bindHint(c: HintContext): Hint {
   };
 }
 
-/**
- * The other members that mongosh hasn't been pointed at from this one, by name or address.
- */
+/** The other members that mongosh hasn't connected to from this one, by name or address. */
 const untested = (pg: Playground, k: number) =>
   others(k).filter((j) => {
     const host = `${NAMES[j]!.replaceAll('.', '\\.')}|${IPS[j]!.replaceAll('.', '\\.')}`;
@@ -239,7 +237,7 @@ const untested = (pg: Playground, k: number) =>
 const testsFrom = (k: number, cmd: HintContext['cmd']) =>
   others(k).map((j) => cmd('rs-test-connections')[0]!.replace('mongodb1.example.net', NAMES[j]!));
 
-/** Every other member answers on 27017 from here, and mongosh was typed for each of them. */
+/** Every other member answers on 27017 from here, and mongosh has connected to each of them. */
 function connectionsTested(pg: Playground, k: number): Verdict {
   const deaf = others(k).find((j) => queries.reach(pg, k, j, 27017) !== 'ok');
   if (deaf !== undefined) return no(`unreachable:${NAMES[deaf]}`);
@@ -260,6 +258,8 @@ function initiated(pg: Playground): Verdict {
 /** rs.initiate() ran without the docs' three members: with no arguments it makes a set of one. */
 function membersHint(c: HintContext): Hint {
   const hosts = memberHosts(c.pg)!;
+  const { primary } = queries.replicaSet(c.pg, SET)!;
+  const on = HOSTS.indexOf(primary ?? hosts[0]!);
   if (hosts.some((h) => !HOSTS.includes(h))) {
     return {
       text: "The set has other members than the tutorial's, and rs.initiate() runs only once. Press Reset to start the lab again.",
@@ -269,7 +269,8 @@ function membersHint(c: HintContext): Hint {
   }
   const [add] = c.cmd('rs-add-member');
   return {
-    text: 'rs.initiate() ran without all three members, and it runs only once. Add the others on the primary:',
+    text: `rs.initiate() ran without all three members, and it runs only once. Add the others on ${NODES[on]!.name}, the primary:`,
+    on,
     type: HOSTS.filter((h) => !hosts.includes(h)).map((h) =>
       add!.replace('mongodb3.example.net:27017', h),
     ),

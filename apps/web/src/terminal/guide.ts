@@ -1,6 +1,6 @@
 import type { DocmapEntry } from '@playground/docmap/schema';
 import type { First, Goal, Scenario } from '@playground/scenarios';
-import { goals, nextGoal, nextHint, question } from '@playground/scenarios';
+import { goals, nextGoal, nextHint, question, stepCommands } from '@playground/scenarios';
 import type { Playground } from '@playground/sim-core';
 import type { Row } from '../lab/rows';
 import { rowOf } from '../lab/rows';
@@ -33,17 +33,17 @@ export interface GuideView {
   done: Record<string, number[]>;
   /** The step to do next, of those the lab needs. Null once the lab is finished. */
   next: Place | null;
-  /** The hint for the next step, or for the next optional one while an optional step is open. */
+  /** The hint for the next step. While an optional step is open, optional steps count too. */
   hint: Hint | null;
   /** The step whose card is open, and the server it is open for. */
   open: Place;
   /** The learner asked for the hint of the step that is open. */
   hinted: boolean;
-  /** The line that finished each step, by `step@server`. */
+  /** What was typed when each step got done, by `step@server`. */
   did: Record<string, string>;
   built: Built | null;
-  /** The summary of the finished lab is open. */
-  summary: boolean;
+  /** The summary of the finished lab: null until then, and new until it has been in view. */
+  summary: 'new' | 'open' | 'closed' | null;
 }
 
 /** Follows a learner through a scenario's steps. The card that is open changes only when asked. */
@@ -55,9 +55,10 @@ export class Guide {
   private hinted: string | null = null;
   private commands = 0;
   private line = '';
+  private readonly lines: string[] = [];
   private readonly did: Record<string, string> = {};
   private built: Built | null = null;
-  private summary = false;
+  private summary: GuideView['summary'] = null;
 
   constructor(
     private readonly sc: Scenario,
@@ -74,11 +75,15 @@ export class Guide {
     if (more) this.line += `\n${line}`;
     if (more || !line.trim()) return;
     this.line = line;
+    this.lines.push(line);
     if (!this.built) this.commands++;
   }
 
-  /** The lab moved on. Returns what that did to the steps, in words. */
-  update(pg: Playground): string[] {
+  /**
+   * The lab moved on, because of a command or, with `waited`, by the clock alone. Returns what
+   * that did to the steps, in words.
+   */
+  update(pg: Playground, waited = false): string[] {
     const { pg: from, goals: before } = this;
     this.pg = pg;
     this.goals = goals(this.sc, pg);
@@ -90,11 +95,11 @@ export class Guide {
       this.show({ step: this.open.step, server: pg.at });
     }
     const news = this.goals.filter((g, k) => g.status === 'done' && before[k]!.status === 'todo');
-    for (const g of news) this.did[key({ step: g.step, server: g.server })] = this.line;
+    for (const g of news) this.did[key(g)] = waited ? this.lastFor(g) : this.line;
     const said = news.map((g) => `Step done${this.on(g)}: ${g.title}.`);
     if (this.built || nextGoal(this.sc, pg, {}, this.goals)) return said;
     this.built = { proof: this.sc.proof(pg), commands: this.commands };
-    this.summary = true;
+    this.summary = 'new';
     return [...said, 'Lab complete. The summary is at the top of the Steps tab.'];
   }
 
@@ -104,7 +109,7 @@ export class Guide {
     const { at } = this.pg;
     const here = at !== null && servers.includes(at) ? at : servers[0]!;
     this.open = { step, server: server ?? here };
-    this.hinted = null;
+    if (this.hinted !== key(this.open)) this.hinted = null;
   }
 
   /** Shows the hint in the card of the step it is for. Returns it as lines for the terminal. */
@@ -124,7 +129,7 @@ export class Guide {
   }
 
   showSummary(open: boolean): void {
-    this.summary = open;
+    this.summary = open ? 'open' : 'closed';
   }
 
   view(): GuideView {
@@ -147,6 +152,13 @@ export class Guide {
       built,
       summary: this.summary,
     };
+  }
+
+  /** The last of the step's own commands that was typed: the clock did the rest. */
+  private lastFor({ step, server }: Place): string {
+    const st = this.sc.steps.find((s) => s.id === step)!;
+    const own = stepCommands(st, this.docmap, server).map((c) => c.text);
+    return this.lines.findLast((l) => own.includes(l.trim())) ?? '';
   }
 
   private serversOf(step: string): number[] {
