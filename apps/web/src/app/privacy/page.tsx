@@ -22,10 +22,9 @@ export default function PrivacyPage() {
       <section>
         <h2>What stays in your browser</h2>
         <p>
-          Your progress and your labs are stored in your browser only. They are never sent to a
-          server. If you clear the site data for this page, they are deleted.
+          Your labs run in the page you have open. Nothing you type is sent to a server. The site
+          doesn&apos;t save your labs yet, so reloading or closing the page deletes them.
         </p>
-        <p>Export and import will come later, so you can move your progress to another browser.</p>
       </section>
     </article>
   );

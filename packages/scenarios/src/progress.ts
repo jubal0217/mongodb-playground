@@ -69,11 +69,21 @@ function stages(sc: Scenario): Map<string, number> {
   return of;
 }
 
+/** Every goal the lab needs, in the order the next steps come when nothing goes wrong. */
+export function inOrder(sc: Scenario): { step: string; server: number }[] {
+  const stage = stages(sc);
+  return sc.steps
+    .filter((st) => !st.read && !st.optional)
+    .flatMap((st, k) => serversOf(sc, st).map((server) => ({ step: st.id, server, k })))
+    .sort((a, b) => stage.get(a.step)! - stage.get(b.step)! || a.server - b.server || a.k - b.k)
+    .map(({ step, server }) => ({ step, server }));
+}
+
 /** What comes before the step's own commands: an answer the terminal waits for, or a move. */
 export interface First {
   kind: 'question' | 'server' | 'exit' | 'mongosh';
   text: string;
-  /** What to type for it, or null when typing isn't what it takes. */
+  /** The answer, or the command to type for it. Null when typing isn't what it takes. */
   type: string | null;
 }
 
@@ -84,13 +94,13 @@ export interface NextHint {
   first: First | null;
   /** The step's own hint, in the lab's words. */
   text: string;
-  /** The commands still to type on that server, in order, leaving or starting mongosh included. */
+  /** The step's commands still to type on that server, in order. They come after `first`. */
   type: string[];
 }
 
 /**
- * The next thing to do: the next goal's hint, with doc map commands and the lab's own lines
- * around them. With `optional`, optional steps count too. Null when every step it counts is done.
+ * The next thing to do: the next goal's hint, and what comes before it. With `optional`, optional
+ * steps count too. Null when every step it counts is done.
  */
 export function nextHint(
   sc: Scenario,
@@ -104,9 +114,9 @@ export function nextHint(
   const { step, server, why = '' } = goal;
   const st = sc.steps.find((s) => s.id === step)!;
   const h = st.hint!({ pg, server, why, cmd: (id) => commandsOf(docmap, id) });
-  const move = mongosh(pg, server, h.where === 'mongosh', h.type);
-  const type = move ? [move.type!, ...h.type] : h.type;
-  return { step, server, first: question(pg) ?? elsewhere(pg, server) ?? move, text: h.text, type };
+  const first =
+    question(pg) ?? elsewhere(pg, server) ?? mongosh(pg, server, h.where === 'mongosh', h.type);
+  return { step, server, first, text: h.text, type: h.type };
 }
 
 /** The step is on a server the terminal isn't on. */
@@ -121,6 +131,7 @@ const elsewhere = (pg: Playground, server: number): First | null =>
 
 /** A bash command needs mongosh closed on that server, and a mongosh command needs it open. */
 function mongosh(pg: Playground, server: number, wanted: boolean, type: string[]): First | null {
+  if (!type.length) return null;
   const open = !!pg.servers[server]!.mongosh;
   if (open && !wanted) {
     return { kind: 'exit', text: 'Leave mongosh, since this is a shell command.', type: 'exit' };

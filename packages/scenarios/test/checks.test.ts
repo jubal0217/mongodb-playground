@@ -6,6 +6,7 @@ import {
   finished,
   firewallAllows,
   goals,
+  inOrder,
   install,
   mongodStartedWith,
   nextGoal,
@@ -274,7 +275,7 @@ describe('hints: questions come first', () => {
     expect(h).toMatchObject({
       step: 'check-server-status',
       first: { kind: 'mongosh', type: 'mongosh' },
-      type: ['mongosh', ...DOCMAP.get('check-server-status')!.exact!.trim().split('\n')],
+      type: DOCMAP.get('check-server-status')!.exact!.trim().split('\n'),
     });
     // mongod --version not typed yet, with mongosh open: the hint leaves mongosh first.
     let early = run(
@@ -286,9 +287,9 @@ describe('hints: questions come first', () => {
       'mongosh --quiet',
     );
     const back = nextHint(install, early, DOCMAP)!;
-    expect(back).toMatchObject({ step: 'verify-installation', type: ['exit', 'mongod --version'] });
+    expect(back).toMatchObject({ step: 'verify-installation', type: ['mongod --version'] });
     expect(back.first).toMatchObject({ kind: 'exit', type: 'exit' });
-    early = run(early, 0, ...back.type);
+    early = follow(early, back);
     expect(nextHint(install, early, DOCMAP)!.step).not.toBe('verify-installation');
   });
 });
@@ -317,6 +318,20 @@ describe('the next step', () => {
     }
     pg = run(pg, 1, 'sudo systemctl stop mongod', 'cd');
     expect(at(focusServer(pg, 0))).toBe('restart@1');
+  });
+
+  it('is the order of a lab without mistakes', () => {
+    for (const sc of scenarios) {
+      const seen = walk(sc).hints.map((h) => `${h.step}@${h.server}`);
+      const order = inOrder(sc).map((g) => `${g.step}@${g.server}`);
+      // The package turns the service on at boot, and the tests start on the last server set up.
+      const skipped = order.filter((g) => !seen.includes(g));
+      expect(skipped).toEqual(sc.id === 'install' ? ['enable-on-boot@0'] : []);
+      const setup = (g: string) => !g.startsWith('test-connections');
+      expect([...new Set(seen)].filter(setup)).toEqual(
+        order.filter((g) => setup(g) && !skipped.includes(g)),
+      );
+    }
   });
 
   it('leaves optional steps out, unless asked', () => {
@@ -356,9 +371,9 @@ describe('what a step’s card shows', () => {
 
   it('is where the hints point, on a lab without mistakes', () => {
     for (const sc of scenarios) {
-      for (const { step, server, first, type } of walk(sc, { optional: true }).hints) {
-        if (first?.kind === 'question') continue;
-        const own = type.filter((l) => l !== 'exit' && l !== first?.type);
+      for (const { step, server, type } of walk(sc, { optional: true }).hints) {
+        // Each test connection ends with exit.
+        const own = type.filter((l) => l !== 'exit');
         const cards = shown(sc, step, server).map((c) => c.text);
         expect(cards, `${sc.id}: ${step}`).toEqual(expect.arrayContaining(own));
       }
@@ -575,7 +590,7 @@ describe('hints for mistakes: commands from the doc map', () => {
     expect(nextHint(replicaSet, pg, DOCMAP)).toMatchObject({
       step: 'connect',
       first: { kind: 'exit' },
-      type: ['exit', 'mongosh'],
+      type: ['mongosh'],
     });
   });
 

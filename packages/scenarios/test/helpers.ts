@@ -14,10 +14,11 @@ export const begin = (sc: Scenario): Playground => sc.start(DOCMAP, { start: STA
 export const typeOn = (pg: Playground, server: number, line: string): Playground =>
   exec(pg.at === server ? pg : focusServer(pg, server), line).playground;
 
-/** Does what a hint says: answers the question that waits, or types its commands on its server. */
-export function follow(pg: Playground, h: NextHint): Playground {
-  if (h.first?.kind === 'question') return exec(pg, h.first.type!).playground;
-  return h.type.reduce((p, line) => typeOn(p, h.server, line), pg);
+/** Does what a hint says: what comes first, and its commands unless that changes the hint. */
+export function follow(pg: Playground, { first, server, type }: NextHint): Playground {
+  if (first?.kind === 'question') return exec(pg, first.type!).playground;
+  if (first?.kind === 'server') return focusServer(pg, server);
+  return [...(first ? [first.type!] : []), ...type].reduce((p, l) => typeOn(p, server, l), pg);
 }
 
 /** Follows only the hints until there are none left, or throws after `limit`. Returns the hints. */

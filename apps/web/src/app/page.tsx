@@ -1,7 +1,22 @@
+import Link from 'next/link';
+import { scenarios } from '@playground/scenarios';
 import { ProvIcon } from '../components/ProvIcon';
+import { Blocks } from '../components/Words';
+import { loadLabText } from '../lab/text';
 import { siteConfig } from '../site.config';
 
 export default function HomePage() {
+  const labs = scenarios.map(({ id, title, nodes, steps }) => ({
+    id,
+    title,
+    servers: nodes.length === 1 ? '1 server' : `${nodes.length} servers`,
+    needed: steps.filter((s) => !s.read && !s.optional).length,
+    ...loadLabText(
+      id,
+      title,
+      steps.map((s) => s.id),
+    ),
+  }));
   return (
     <div className="stack">
       <section className="intro-text" aria-labelledby="h-home">
@@ -11,10 +26,30 @@ export default function HomePage() {
           Practice installing MongoDB 9.0 and deploying a replica set. You follow the official docs
           step by step in a simulated terminal.
         </p>
-        <p className="note">
-          The playground is being built. You can follow the work on{' '}
-          <a href={siteConfig.repository}>GitHub</a>.
-        </p>
+        <div>
+          <Link className="btn" href={`/play/${labs[0]!.id}`}>
+            Start the first lab
+          </Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-labs">
+        <div className="section-head">
+          <h2 id="h-labs">Labs</h2>
+        </div>
+        <ul className="labs" role="list">
+          {labs.map((l) => (
+            <li key={l.id}>
+              <h3>
+                <Link href={`/play/${l.id}`}>{l.title}</Link>
+              </h3>
+              <Blocks blocks={l.goal} />
+              <p className="muted small">
+                {l.servers}, {l.needed} steps
+              </p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="h-how">
@@ -23,12 +58,16 @@ export default function HomePage() {
         </div>
         <ol className="how">
           <li>
-            <h3>SSH into a server</h3>
-            <p className="muted">Its card lights up, so you know where you are.</p>
+            <h3>Type in a simulated terminal</h3>
+            <p className="muted">
+              It answers as a real server would, and nothing you type can break a real machine.
+            </p>
           </li>
           <li>
             <h3>Follow one step at a time</h3>
-            <p className="muted">In the docs&apos; order, with a hint inside each step.</p>
+            <p className="muted">
+              In the docs&apos; order. Each step has its commands, a reason and a hint.
+            </p>
           </li>
           <li>
             <h3>Check where a command comes from</h3>

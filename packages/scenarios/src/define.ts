@@ -51,6 +51,8 @@ export interface Step {
   read?: boolean;
   /** A step the docs make optional: shown, checked, but not needed to finish. */
   optional?: boolean;
+  /** What a run of optional steps is about, in our words. The panel shows them as one group. */
+  group?: string;
   /** The commands of the step on a server, when they aren't those of `docs` as they stand. */
   commands?(server: number, cmd: HintContext['cmd']): Command[];
   check?(pg: Playground, server: number): Verdict;
@@ -91,6 +93,9 @@ export function defineScenario(s: Scenario): Scenario {
     if (!st.docs.length) problems.push(`step "${st.id}" links to no doc map entry`);
     if (!st.read && (!st.check || !st.hint)) {
       problems.push(`step "${st.id}" needs a check and a hint, or read: true`);
+    }
+    if (!!st.optional !== !!st.group) {
+      problems.push(`step "${st.id}": optional steps have a group, and no other steps do`);
     }
     if (st.read && (st.check || st.optional)) {
       problems.push(`step "${st.id}" is to read, so it has no check and isn't optional`);

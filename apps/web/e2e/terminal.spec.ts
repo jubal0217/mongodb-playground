@@ -44,7 +44,9 @@ test('runs commands, completes with Tab and explains a mistake', async ({ page }
   await page.keyboard.press('Control+u');
   await type(page, 'echo hi >> /etc/hosts');
   await expect(screen(page)).toContainText('-bash: /etc/hosts: Permission denied');
-  await expect(page.getByRole('region', { name: 'Lab notes' })).toContainText('sudo tee -a');
+  await expect(page.locator('.step-note')).toContainText("cloud-user can't write to /etc/hosts.");
+  await page.getByRole('button', { name: 'View note' }).click();
+  await expect(page.getByRole('tabpanel', { name: /^Notes/ })).toContainText('sudo tee -a');
   await expect(page.getByRole('log')).toContainText('Lab note: cloud-user can');
   await expectNoViolations(page);
   expect(errors).toEqual([]);
@@ -216,7 +218,8 @@ test('starts a lab again, after asking', async ({ page }) => {
   await open(page, 'install');
   await page.locator('.term-box').click();
   await type(page, 'echo x >> /etc/hosts');
-  const notes = page.getByRole('region', { name: 'Lab notes' });
+  await page.getByRole('tab', { name: /^Notes/ }).click();
+  const notes = page.getByRole('tabpanel', { name: /^Notes/ });
   await expect(notes).toContainText('sudo tee -a');
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();

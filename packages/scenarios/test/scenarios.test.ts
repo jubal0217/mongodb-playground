@@ -60,7 +60,7 @@ describe('scenarios: the doc map', () => {
       for (const opts of [{}, { optional: true }]) {
         const { hints } = walk(sc, opts);
         for (const h of hints) {
-          for (const line of h.type) {
+          for (const line of [h.first?.type ?? '', ...h.type].filter(Boolean)) {
             const known =
               shown.has(line) ||
               shown.has(member(line)) ||
@@ -145,6 +145,7 @@ describe('defineScenario', () => {
       /to read/,
     );
     expect(() => defineScenario(base([{ ...step, servers: [3] }]))).toThrow(/server 3/);
+    expect(() => defineScenario(base([{ ...step, group: 'G' }]))).toThrow(/have a group/);
   });
 
   it('accepts a good one', () => {

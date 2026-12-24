@@ -129,6 +129,7 @@ export const install = defineScenario({
       title: 'Check that SELinux enforces',
       docs: ['selinux-enforcement', 'configure-selinux'],
       optional: true,
+      group: 'SELinux policy',
       check: ranInShell('getenforce'),
       hint: (c) => ({ text: 'See which mode SELinux is in:', type: c.cmd('selinux-enforcement') }),
     },
@@ -137,6 +138,7 @@ export const install = defineScenario({
       title: "Install the policy's build packages",
       docs: ['selinux-prerequisites', 'configure-selinux'],
       optional: true,
+      group: 'SELinux policy',
       check: packageInstalled(...POLICY_BUILD),
       hint: (c) => ({
         text: 'The SELinux policy is built on the server. Install what the build needs:',
@@ -148,6 +150,7 @@ export const install = defineScenario({
       title: 'Download the policy',
       docs: ['selinux-download'],
       optional: true,
+      group: 'SELinux policy',
       check: (pg, k) => (clone(pg, k) ? ok : no('not-cloned')),
       hint: (c) => ({
         text: 'Clone the policy into your home directory:',
@@ -159,6 +162,7 @@ export const install = defineScenario({
       title: 'Build the policy',
       docs: ['selinux-build'],
       optional: true,
+      group: 'SELinux policy',
       check: (pg, k) => (queries.policyBuilt(server(pg, k)) ? ok : no('not-built')),
       hint: (c) => {
         const dir = clone(c.pg, c.server);
@@ -173,6 +177,7 @@ export const install = defineScenario({
       title: 'Apply the policy',
       docs: ['selinux-apply'],
       optional: true,
+      group: 'SELinux policy',
       check: selinuxPolicyInstalled,
       hint: (c) => {
         const dir = clone(c.pg, c.server);
