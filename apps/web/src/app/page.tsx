@@ -60,13 +60,15 @@ export default function HomePage() {
           <li>
             <h3>Type in a simulated terminal</h3>
             <p className="muted">
-              It answers as a real server would, and nothing you type can break a real machine.
+              The labs&apos; commands answer as they do on a real server, and nothing you type can
+              break a real machine.
             </p>
           </li>
           <li>
             <h3>Follow one step at a time</h3>
             <p className="muted">
-              In the docs&apos; order. Each step has its commands, a reason and a hint.
+              The steps are in the docs&apos; order. Each one has a reason, and a hint when there is
+              something to type.
             </p>
           </li>
           <li>

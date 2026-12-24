@@ -1,0 +1,22 @@
+#playground: three-servers-replset-ready
+# /etc/hosts replaced by one line, as tee without -a does. localhost still resolves, to ::1 and
+# 127.0.0.1, because nss-myhostname answers for it: nss-myhostname(8), systemd 252. So mongod with
+# "localhost" in its bindIp starts, and the other members' names are gone.
+[cloud-user@mongodb0 ~]$ echo '10.0.0.10 mongodb0.example.net' | sudo tee /etc/hosts
+10.0.0.10 mongodb0.example.net
+[cloud-user@mongodb0 ~]$ cat /etc/hosts
+10.0.0.10 mongodb0.example.net
+[cloud-user@mongodb0 ~]$ getent hosts localhost
+::1             localhost
+[cloud-user@mongodb0 ~]$ getent ahostsv4 localhost
+127.0.0.1       STREAM localhost
+127.0.0.1       DGRAM
+127.0.0.1       RAW
+[cloud-user@mongodb0 ~]$ getent hosts mongodb1.example.net
+[cloud-user@mongodb0 ~]$ grep bindIp /etc/mongod.conf
+  bindIp: localhost,mongodb0.example.net  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+active
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> exit

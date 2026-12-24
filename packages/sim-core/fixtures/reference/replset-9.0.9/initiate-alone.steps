@@ -1,0 +1,6 @@
+# typed on mongodb0 as cloud-user
+# Times are seconds from the start of the session: when an input was sent.
+@2.6 > mongosh --quiet
+@4.5 > rs.initiate()
+@6.2 > 
+@7.8 > rs.add( { host: "mongodb1.example.net:27017" } )

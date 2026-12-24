@@ -270,6 +270,8 @@ Each pair must reach its minimum ratio in light and in dark (the dark value of e
 | `muted`               | `accent-soft`    | 4.5     | Its number of servers              |
 | `accent`              | `bg`             | 3       | Focus ring, progress               |
 | `accent`              | `surface`        | 3       | Focus ring on the header and cards |
+| `surface`             | `accent`         | 4.5     | Count of new notes                 |
+| `accent-ink`          | `warn-soft`      | 4.5     | View note link                     |
 | `official`            | `bg`             | 4.5     | MongoDB docs icon label            |
 | `official`            | `surface`        | 4.5     | Running light, PRIMARY label       |
 | `official`            | `panel`          | 4.5     | The same on a hovered server card  |
@@ -290,6 +292,8 @@ Each pair must reach its minimum ratio in light and in dark (the dark value of e
 | `next-fg`             | `next-bg`        | 4.5     | Next step button                   |
 | `next-fg`             | `next-bg-hover`  | 4.5     | Next step button on hover          |
 | `next-ring`           | `surface`        | 3       | Next step ring                     |
+| `next-ring`           | `bg`             | 3       | Next step ring on the open step    |
+| `term-fg`             | `term-line`      | 3       | Copy icon on hover                 |
 | `term-fg`             | `term-bg`        | 4.5     | Terminal text                      |
 | `term-dim`            | `term-bg`        | 4.5     | The lab's notes in the terminal    |
 | `term-cmd`            | `term-bg`        | 4.5     | Typed commands                     |
@@ -333,7 +337,7 @@ All three are open fonts served from the site itself.
 
 Content sits in one centred column up to 1240px wide with 16px gutters. Reading text stops at `--measure` (50ch). The site is designed for laptop and desktop windows; nothing is designed or tested at phone size. At 400% zoom a laptop window is 320 CSS pixels wide, so every page still reflows to one column without sideways scrolling, and the header stops being sticky in short or narrow windows. That reflow is the only narrow layout: there are no phone-only controls.
 
-The playground fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab notes beside it. The picker shows the lab's name, so the page title is there for screen readers only. In a 1280×800 window the terminal has at least 80 columns and 24 rows. Below `split` (960px) the lab notes go under the terminal. In a 1280×800 window, the open step card shows everything down to its Next step button without scrolling, and the lab panel is 440px to 480px wide.
+The playground fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab panel beside it, both the same height. The picker shows the lab's name, so the page title is there for screen readers only. The panel takes 36% of the window's width, from 320px up to 440px. In a 1280×800 window that leaves the terminal at least 80 columns and 24 rows, and the open step fits in the panel down to its Next step button. Below `split` (960px) the panel goes under the terminal and grows with its content.
 
 **The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
 
@@ -384,9 +388,9 @@ A short message about the lab itself: Ink text on Caution tint with a full 1px C
 
 xterm.js on `term-bg` with 6px corners, a 1px `term-line` border so its edge shows in dark mode, and the mono face at 0.875rem. Its title bar names the server you are on, and says so when a question or an unfinished command keeps you from changing servers. The scrollbar is `term-selection`, 10px wide. Focus draws the Signal Blue ring outside the window; inside dark blocks the focus colour is `term-focus`. The theme is read from the tokens and updated whenever the page theme changes. The lab's own notes are `term-dim` in upright text, because the mono face is loaded without italics.
 
-### Lab notes
+### Notes
 
-What the lab has to say about a command goes in a 20rem column beside the terminal, newest first, and never in the terminal. Each note starts with a chip, Mistake or Tip, and the server's name when there is more than one. A 1px Rule separates the notes, and the list scrolls when it gets longer than the terminal.
+The Notes tab has what the lab says about a command, newest first. These remarks never appear in the terminal. Each note starts with a chip, Mistake or Tip, and the server's name when there is more than one. A 1px Rule separates the notes. After a mistake, the open step shows the note's first sentence on Caution tint with a "View note" link, until the next command.
 
 ### Transcript
 
@@ -406,11 +410,25 @@ One button per server above the terminal, on Sheet with a 1px Rule Strong outlin
 
 The running light is MongoDB green, a failed one Fault Red, and the off light Off Light. The light blinks while a command that takes its time stops or restarts mongod: a replica set member needs 15 seconds in the lab to stop, and 3 on the page. No card says "starting", because `systemctl start mongod` returns at once and the recorded mongod listens within half a second. The card you are on has the Session Amber ring. While the terminal waits for an answer the other cards don't open, and their text stays at full contrast. One card sits in the middle, three fill the width, and a hostname never breaks in the middle. In windows under 1200px every card drops the address and gives mongod and the port a line each, so the terminal below never moves when the words change.
 
+### Lab panel
+
+A Sheet with a 1px Rule border and 2px corners. Its tabs are Steps, Notes and About, following the WAI-ARIA tabs pattern. The current tab has a Signal Blue underline that slides to it, and Notes shows a pill with the number of new mistakes. Each tab scrolls by itself. Nothing changes the tab for the learner.
+
+"Hide" gives the terminal the whole width. One line above it then names the current step, with "Show the steps" at its end. The panel stays hidden in the next lab too.
+
+### Step list
+
+The Steps tab starts with "Step 3 of 11 on mongodb0", the percentage done and a 6px Signal Blue bar. Below it is one row a step: its number in a circle, or a Leaf Green tick once it is done. A step for every server has a small numbered square for each one, green where it is done. Steps to read have a book and no number, and the optional ones fold into one row.
+
+One step is open at a time. The open card changes only when the learner asks: with a row, the Next step button, or `hint` in the terminal. When the terminal goes to another server, the card shows that server's commands.
+
 ### Step card
 
-The open step: a numbered title with the docs icon at its top right, the server it runs on, one sentence of instruction, command rows with a copy button, and a collapsed Why. When you are on the wrong server, a "First:" line inside the card says what to do, in the card's own layout rather than a box inside the card. Finished steps collapse to one-line rows with a Leaf Green tick.
+The open step reaches from edge to edge of the panel, on Paper between two 1px Rules: a numbered title with the docs icon at its top right, the server it runs on, one sentence of instruction, command rows, "Need a hint?" and a collapsed Why. Why gives the reason, then lists where the step and its commands come from, and quotes the docs' own lines when the lab writes them another way.
 
-A command row is mono text on `term-bg` with a 1px `term-line` border. Long commands wrap only at spaces and pipes, and the continuation is indented; a word or URL never breaks in the middle. The command a hint points at gets a dashed Signal Blue outline and a visible "Hint" label.
+"First:" says what has to happen before the step's commands, without being asked: go to another server, leave or start mongosh, or answer the question the terminal waits on. It is a line in the card, not a box inside it.
+
+A command row has its provenance icon and the command, as mono text on `term-bg` with a 1px `term-line` border and a copy button. A long command wraps at its spaces with the continuation indented, and a long path or URL after a slash. A flag never breaks. The command a hint points at gets a dashed Signal Blue outline and a visible "Hint" label. When a mistake needs other commands than the step's, they show under the hint.
 
 ### Docs note
 
@@ -418,11 +436,7 @@ A callout where the docs disagree with themselves or hide a trap: a Signal Wash 
 
 ### Lab complete summary
 
-A Sheet card with the Float shadow and Ink text. It says what you built, with a proof line read from the servers, and lists each step with the command that finished it. Ticks and the short burst of dots are Leaf Green; the only MongoDB green on it is the Next lab button, which is a Next step button.
-
-### Lab panel tabs
-
-Steps, Notes and About, following the WAI-ARIA tabs pattern. The current tab has a Signal Blue underline that slides to it; Notes shows a pill count of unseen mistake notes.
+A Sheet card with the Float shadow and Ink text, above the step list. It says what you built, with a proof line read from the servers, and lists each step with the command that finished it. It has all the lab's commands to copy and the docs pages the steps follow, and no score. Ticks and the short burst of dots are Leaf Green; the only MongoDB green on it is the Next lab button, which is a Next step button. When the lab ends with another tab open, the Steps tab gets a Leaf Green dot. A finished lab stays finished, whatever the learner tries in it afterwards.
 
 ### Next step button
 

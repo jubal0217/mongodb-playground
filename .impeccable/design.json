@@ -219,7 +219,7 @@
       "kind": "custom",
       "refersTo": "note",
       "description": "A short message about the lab itself.",
-      "html": "<p class=\"ds-note\">The playground is being built.</p>",
+      "html": "<p class=\"ds-note\">A lab ends when you reload the page.</p>",
       "css": ".ds-note{max-width:50ch;padding:8px 12px;border:1px solid var(--warn-line);background:var(--warn-soft);color:var(--fg);font:400 1rem/1.55 var(--f-body)}"
     }
   ],

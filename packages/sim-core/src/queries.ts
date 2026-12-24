@@ -238,6 +238,15 @@ export function bindAddresses(sv: Server, options: Map<string, string>): (string
     .map((n) => resolve(sv, n));
 }
 
-/** mongod's service failed at its last start (a bad config, a locked data directory). */
-export const mongodFailed = (sv: Server): boolean =>
-  unitState(sv, 'mongod.service').active === 'failed';
+/**
+ * mongod's service failed at its last start (a bad config, a locked data directory), and nobody
+ * has changed mongod.conf or installed the package again since.
+ */
+export function mongodFailed(pg: Playground, k: number): boolean {
+  const sv = pg.servers[k]!;
+  const { active, inactiveEnter } = unitState(sv, 'mongod.service');
+  if (active !== 'failed') return false;
+  const edited = sv.fs.files['/etc/mongod.conf']?.mtime ?? 0;
+  const installedAt = sv.rpm['mongodb-org-server']?.installedAt ?? 0;
+  return Math.max(edited, pg.start + installedAt) <= (inactiveEnter ?? Infinity) / 1000;
+}

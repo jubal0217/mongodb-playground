@@ -102,10 +102,12 @@ describe('the steps beside the terminal', () => {
     l.type('sudo yum install -y -q mongodb-org');
     expect(l.guide().hint!.step).toBe('verify-installation');
     l.session.openStep({ step: 'selinux-enforcement' });
-    expect(l.guide().hint!.step).toBe('selinux-enforcement');
-    expect(l.guide().next!.step).toBe('verify-installation');
-    l.follow();
     expect(l.guide().hint!.step).toBe('selinux-prerequisites');
+    expect(l.guide().next!.step).toBe('verify-installation');
+    // dnf asks before it installs, so this takes an answer.
+    l.follow();
+    l.follow();
+    expect(l.guide().hint!.step).toBe('selinux-enforcement');
   });
 
   it('end with a summary, and stay done whatever comes after', () => {
@@ -134,7 +136,7 @@ describe('the steps beside the terminal', () => {
     expect(l.guide().summary).toBe(false);
     // The optional steps are still there to do.
     l.session.openStep({ step: 'selinux-enforcement' });
-    expect(l.guide().hint!.step).toBe('selinux-enforcement');
+    expect(l.guide().hint!.step).toBe('selinux-prerequisites');
   });
 
   it('count a command over several lines once, and keep all of it', () => {

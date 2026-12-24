@@ -18,10 +18,10 @@ Set up one server completely before you go to the next. No step needs the other 
 ## Simplified in the lab
 
 - The servers come with MongoDB installed and firewalld running. Red Hat's cloud image leaves firewalld out.
-- A command that takes minutes on a real server shows its output in about three seconds. The lab's own clock moves on by the full time.
-- The terminal has no text editor. Files are changed with `tee` and `sed`.
+- Slow commands show their output in three seconds or less. The lab's own clock still moves on by the time the command would take.
+- Text editors such as vi don't work in the lab yet. Files are changed with `printf`, `tee` and `sed`.
 - Output follows the real tools. Some numbers in it, such as times, sizes and process IDs, are made up.
-- A lab lives in this page. Reloading or closing the page ends it.
+- A lab exists only while this page is open. Reloading or closing the page ends it.
 
 ## Built
 
@@ -29,7 +29,7 @@ Your replica set `rs0` runs on three servers.
 
 ## Try next
 
-Stop mongod on the primary with `sudo systemctl stop mongod`. Then run `rs.status()` on another member to see which one took over.
+On the primary, type `exit` to leave mongosh, and stop mongod with `sudo systemctl stop mongod`. Then go to another member, open `mongosh` and run `rs.status()` to see which one took over.
 
 ## Steps
 
@@ -39,7 +39,9 @@ Give this server the name it has in the tutorial.
 
 #### Why
 
-The members will know each other by these names. The docs say to use hostnames instead of IP addresses, so that a new address doesn't mean a new configuration.
+The members will know each other by these names. The docs say to use hostnames instead of IP addresses. Then the configuration stays the same when an address changes.
+
+The prompt keeps showing the old name until you open a new shell.
 
 ### name-resolution
 
@@ -53,13 +55,13 @@ Every member has to find the others by name. The docs leave the choice between D
 
 ### firewall
 
-Open port 27017 to the other members, and to nobody else.
+Open port 27017 to the lab's own network, where the other members are.
 
 #### Why
 
 The docs say to allow traffic only on MongoDB's port, and only from inside your deployment. Here firewalld's internal zone does that: the lab's subnet belongs to the zone, and the port is open in it.
 
-`--permanent` saves a rule without using it yet. `--reload` puts the saved rules to work.
+`--permanent` saves a rule without using it yet. `--reload` makes firewalld use the saved rules.
 
 ### replica-set-name
 
@@ -69,7 +71,7 @@ Name the replica set `rs0` in `/etc/mongod.conf`.
 
 Every member needs the same `replSetName`. mongod reads the file only when it starts, so the name does nothing until the restart.
 
-The docs show the lines to put in the file. The lab's terminal has no editor, so `sed` makes the change.
+The docs show the lines to put in the file. The lab has no working editor, so `sed` makes the change.
 
 ### bind-ip
 
@@ -135,4 +137,4 @@ Anyone who can reach port 27017 on these servers can read and change the data.
 
 #### Why
 
-The tutorial leaves access control off, and so does the lab. Never run a replica set like this in production. The docs' security checklist says to turn on access control, and to have the members of a replica set authenticate to each other.
+The tutorial's steps use servers without access control, and so does the lab. Never run a replica set like this in production. The docs have another tutorial that turns access control on with a keyfile, and their security checklist asks for it too.

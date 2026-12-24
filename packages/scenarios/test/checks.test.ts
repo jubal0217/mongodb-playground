@@ -337,7 +337,7 @@ describe('the next step', () => {
   it('leaves optional steps out, unless asked', () => {
     const pg = run(begin(install), 0, repo({}), 'sudo yum install -y -q mongodb-org');
     expect(nextGoal(install, pg)!.step).toBe('verify-installation');
-    expect(nextGoal(install, pg, { optional: true })!.step).toBe('selinux-enforcement');
+    expect(nextGoal(install, pg, { optional: true })!.step).toBe('selinux-prerequisites');
   });
 });
 
@@ -542,6 +542,48 @@ describe('hints for mistakes: commands from the doc map', () => {
     ],
     ['no bindIp line', 'bind-ip', /no bindIp line/, [`sudo sed -i '/bindIp:/d' ${CONF}`]],
     [
+      '/etc/hosts written without -a',
+      'name-resolution',
+      /add them to this server's/,
+      ["echo '10.0.0.10 mongodb0.example.net' | sudo tee /etc/hosts"],
+    ],
+    [
+      'mongod.conf written with only the lines the docs show',
+      'restart',
+      /brings back the original/,
+      [
+        `printf 'replication:\\n   replSetName: "rs0"\\nnet:\\n   bindIp: localhost,mongodb0.example.net\\n' | sudo tee ${CONF}`,
+      ],
+    ],
+    [
+      'replication uncommented, with nothing under it',
+      'replica-set-name',
+      /without a name/,
+      [`sudo sed -i 's/^#replication:/replication:/' ${CONF}`],
+    ],
+    [
+      'a second replication section',
+      'replica-set-name',
+      /has a mistake that stops mongod/,
+      [
+        `sudo sed -i 's/^#replication:/replication:\\n  replSetName: "rs0"/' ${CONF}`,
+        `printf 'replication:\\n  replSetName: rs0\\n' | sudo tee -a ${CONF}`,
+      ],
+    ],
+    ['no mongod.conf', 'replica-set-name', /^mongod\.conf is gone/, [`sudo rm ${CONF}`]],
+    [
+      'another port',
+      'restart',
+      /has port 27018/,
+      [`sudo sed -i 's/port: 27017/port: 27018/' ${CONF}`],
+    ],
+    [
+      'the package removed',
+      'replica-set-name',
+      /isn't installed here any more/,
+      ['sudo yum remove -y -q mongodb-org-server'],
+    ],
+    [
       'no net section',
       'bind-ip',
       /no bindIp line/,
@@ -552,10 +594,35 @@ describe('hints for mistakes: commands from the doc map', () => {
     it(`${name}: a hint about it, and the hints still finish the lab`, () => {
       const { pg, hints } = walk(replicaSet, { from: run(begin(replicaSet), 0, ...lines) });
       expect(finished(replicaSet, pg)).toBe(true);
-      expect(hints.find((h) => h.step === step && h.server === 0)!.text).toMatch(text);
+      const own = hints.filter((h) => h.step === step && h.server === 0).map((h) => h.text);
+      expect(
+        own.some((t) => text.test(t)),
+        own.join('\n'),
+      ).toBe(true);
       expect(hints.length).toBeLessThan(45);
     });
   }
+
+  it.each([
+    ['a port that is no number', "sudo sed -i 's/port: 27017/port: abc/' /etc/mongod.conf"],
+    ['another port', "sudo sed -i 's/port: 27017/port: 27018/' /etc/mongod.conf"],
+    ['a file that is no YAML', 'echo x | sudo tee /etc/mongod.conf'],
+    ['a data directory mongod may not write to', 'sudo chown -R root /var/lib/mongo'],
+  ])('install: %s, and the hints still finish the lab', (_, line) => {
+    const from = run(begin(install), 0, repo({}), 'sudo yum install -y -q mongodb-org', line);
+    const { pg, hints } = walk(install, { from });
+    expect(finished(install, pg)).toBe(true);
+    expect(hints.length).toBeLessThan(15);
+  });
+
+  it('a start that failed is only the reason until its cause is changed', () => {
+    let pg = run(begin(install), 0, repo({}), 'sudo yum install -y -q mongodb-org');
+    pg = run(pg, 0, "sudo sed -i 's/port: 27017/port: abc/' /etc/mongod.conf");
+    pg = run(pg, 0, 'sudo systemctl start mongod');
+    expect(mongodStartedWith(pg, 0)).toEqual({ ok: false, why: 'failed' });
+    pg = run(pg, 0, "sudo sed -i 's/port: abc/port: 27017/' /etc/mongod.conf");
+    expect(mongodStartedWith(pg, 0)).toEqual({ ok: false, why: 'not-running' });
+  });
 
   it('rs.initiate() without the members: adds them, or says to start again', () => {
     let pg = begin(replicaSet);

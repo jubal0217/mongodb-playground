@@ -15,7 +15,7 @@ export default function AboutPage() {
         <p className="lede">
           <span className="nowrap">{siteConfig.name}</span> is a practice lab for MongoDB Community
           9.0. You work on simulated servers that run Red Hat Enterprise Linux (RHEL) 9.8, in a
-          terminal that lives in your browser.
+          terminal in your browser.
         </p>
         <p>
           Nothing here touches a real machine. You can type a wrong command, see what happens and
@@ -26,9 +26,9 @@ export default function AboutPage() {
       <section>
         <h2>Where the steps come from</h2>
         <p>
-          Each step follows a page of the MongoDB documentation. The commands, file contents and
-          config values are copied or adapted from those pages. Every step links to its source page,
-          and an adapted block says what changed.
+          Most steps follow a page of the MongoDB documentation, and their commands, file contents
+          and config values are copied or adapted from it. Where the docs give no command, the lab
+          uses another source or its own. Every step links to its source and says what was changed.
         </p>
       </section>
 

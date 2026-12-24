@@ -9,7 +9,7 @@
     command: sudo hostnamectl set-hostname mongodb0.example.net
     kind: extra
     source: hostnamectl(1)
-  notes: [lab-convenience-prompt-matches-member-name]
+  notes: [prompt-keeps-the-old-name-until-a-new-shell]
   last_verified: 2026-12-22
 
 - id: rs-hostnames
@@ -98,7 +98,12 @@
     command: sudo firewall-cmd --permanent --zone=internal --change-source=10.0.0.0/24
     kind: extra
     source: firewall-cmd(1)
-  notes: [for-a-subnet-bound-to-another-zone, add-source-fails-with-zone-conflict]
+  notes:
+    [
+      for-a-subnet-bound-to-another-zone,
+      add-source-fails-with-zone-conflict,
+      permanent-form-not-in-man-page,
+    ]
   last_verified: 2026-12-24
 
 - id: rs-set-replsetname

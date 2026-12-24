@@ -2,11 +2,13 @@ import { createPlayground, queries } from '@playground/sim-core';
 import type { Playground, Server } from '@playground/sim-core';
 import {
   all,
+  LOOK,
   mongodStartedWith,
   packageInstalled,
   ranInMongosh,
   ranInShell,
   repoConfigured,
+  restore,
   selinuxPolicyInstalled,
 } from './checks';
 import type { Docmap, Hint, HintContext } from './define';
@@ -69,7 +71,7 @@ function repoHint(c: HintContext): Hint {
       };
     default:
       return {
-        text: "Add MongoDB's repository. The page has you paste its RHEL 9 tab into the file with an editor. The lab's terminal has no editor, so printf and sudo tee write the same text:",
+        text: "Add MongoDB's repository. The page has you paste its RHEL 9 tab into the file with an editor. No editor works in the lab yet, so printf and sudo tee write the same text:",
         type: write,
       };
   }
@@ -90,15 +92,15 @@ export const install = defineScenario({
     }),
   steps: [
     {
-      id: 'check-platform',
-      title: 'Check the platform',
-      docs: ['platform-support', 'supported-platforms-linux'],
-      read: true,
-    },
-    {
       id: 'about-this-task',
       title: 'Localhost binding and ulimit',
       docs: ['localhost-binding', 'review-ulimit'],
+      read: true,
+    },
+    {
+      id: 'check-platform',
+      title: 'Check the platform',
+      docs: ['platform-support', 'supported-platforms-linux'],
       read: true,
     },
     {
@@ -125,15 +127,6 @@ export const install = defineScenario({
       read: true,
     },
     {
-      id: 'selinux-enforcement',
-      title: 'Check that SELinux enforces',
-      docs: ['selinux-enforcement', 'configure-selinux'],
-      optional: true,
-      group: 'SELinux policy',
-      check: ranInShell('getenforce'),
-      hint: (c) => ({ text: 'See which mode SELinux is in:', type: c.cmd('selinux-enforcement') }),
-    },
-    {
       id: 'selinux-prerequisites',
       title: "Install the policy's build packages",
       docs: ['selinux-prerequisites', 'configure-selinux'],
@@ -144,6 +137,15 @@ export const install = defineScenario({
         text: 'The SELinux policy is built on the server. Install what the build needs:',
         type: c.cmd('selinux-prerequisites'),
       }),
+    },
+    {
+      id: 'selinux-enforcement',
+      title: 'Check that SELinux enforces',
+      docs: ['selinux-enforcement', 'configure-selinux'],
+      optional: true,
+      group: 'SELinux policy',
+      check: ranInShell('getenforce'),
+      hint: (c) => ({ text: 'See which mode SELinux is in:', type: c.cmd('selinux-enforcement') }),
     },
     {
       id: 'selinux-download',
@@ -182,7 +184,7 @@ export const install = defineScenario({
       hint: (c) => {
         const dir = clone(c.pg, c.server);
         return {
-          text: 'Install the built policy. semodule needs root, so it runs with sudo:',
+          text: 'Install the policy you built. This changes SELinux, so it needs root:',
           type: goTo(c, dir ?? '~/mongodb-selinux', c.cmd('selinux-apply')[0]!),
         };
       },
@@ -205,8 +207,8 @@ export const install = defineScenario({
       hint: (c) =>
         c.why === 'failed'
           ? {
-              text: "mongod's last start failed, and it says why in the journal. Fix what it names, then start it again:",
-              type: ['systemctl status mongod', ...c.cmd('start-mongod')],
+              text: "mongod's last start failed. Its status or the end of its log has the reason: fix that and start it again. If you can't, remove the package and install it again, which brings back the original mongod.conf:",
+              type: [...restore(c, ...LOOK), ...c.cmd('start-mongod')],
             }
           : { text: 'Start the mongod service:', type: c.cmd('start-mongod') },
     },
@@ -239,10 +241,17 @@ export const install = defineScenario({
         queries.mongoshAtHome(pg, k) || queries.ranInMongosh(server(pg, k), /./)
           ? ok
           : no('not-connected'),
-      hint: (c) => ({
-        text: 'Connect to mongod on this server:',
-        type: c.cmd('begin-using-mongodb'),
-      }),
+      hint: (c) => {
+        const listens = queries.mongodListens(server(c.pg, c.server));
+        const port = listens[0]?.split(':').at(-1) ?? '27017';
+        const type = c.cmd('begin-using-mongodb');
+        return port === '27017'
+          ? { text: 'Connect to mongod on this server:', type }
+          : {
+              text: `mongod listens on port ${port} here, and mongosh looks for it on 27017. Name the port:`,
+              type: type.map((l) => `${l} --port ${port}`),
+            };
+      },
     },
     {
       id: 'check-server-status',

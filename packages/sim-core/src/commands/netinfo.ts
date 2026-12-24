@@ -433,10 +433,12 @@ export const getent: Cmd = (c) => {
   return status;
 };
 
-/** What a name resolves to on a server: /etc/hosts, then its own name (nss-myhostname). */
+/** What a name resolves to on a server: /etc/hosts, then what nss-myhostname(8) knows. */
 function resolve(sv: Server, name: string): { ip: string; names: string[] }[] {
   const found = hostsLookup(sv, name);
   if (found.length) return found;
+  if (name === 'localhost' || name === 'localhost.localdomain')
+    return ['::1', '127.0.0.1'].map((ip) => ({ ip, names: ['localhost'] }));
   if (name === sv.hostname || name === sv.hostname.split('.')[0])
     return [{ ip: sv.ip, names: [sv.hostname] }];
   return [];

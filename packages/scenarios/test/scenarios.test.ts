@@ -78,6 +78,7 @@ describe('scenarios: the doc map', () => {
     for (const id of named) expect(DOCMAP.has(id), id).toBe(true);
     const unused = [...DOCMAP.keys()].filter((id) => !named.has(id));
     const hints = [
+      'restore-mongod-conf',
       'mongosh-disconnect',
       'rs-add-member',
       'rs-firewall-move',
@@ -94,8 +95,8 @@ describe('scenarios: goals', () => {
   it('install starts with the reading steps open and nothing done', () => {
     const g = goals(install, begin(install));
     expect(g.filter((x) => x.status === 'read').map((x) => x.step)).toEqual([
-      'check-platform',
       'about-this-task',
+      'check-platform',
       'default-directories',
     ]);
     // The package enables mongod, so that step is done as soon as it's installed, not before.

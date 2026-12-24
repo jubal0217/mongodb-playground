@@ -3,9 +3,11 @@ import type { Playground, Server } from '@playground/sim-core';
 import {
   all,
   firewallAllows,
+  LOOK,
   mongodStartedWith,
   ranInMongosh,
   replSetHealthy,
+  restore,
   typed,
 } from './checks';
 import type { Docmap, Hint, HintContext, Verdict } from './define';
@@ -160,6 +162,10 @@ function addUnder(text: string, section: string, line: string): string {
 const confText = (c: HintContext) =>
   server(c.pg, c.server).fs.files['/etc/mongod.conf']?.content ?? '';
 
+/** `replication:` was uncommented, and nothing was put under it. */
+const emptyReplication = (c: HintContext) =>
+  /^replication:[ \t]*\n(?![ \t]+\S|replSetName)/m.test(confText(c));
+
 /** The edit that gives mongod.conf the set's name, whatever it has under replication now. */
 function nameHint(c: HintContext): Hint {
   const text = confText(c);
@@ -210,9 +216,9 @@ function bindHint(c: HintContext): Hint {
   }
   const why =
     c.why === 'no-localhost'
-      ? 'bindIp has no localhost, so mongosh on this server could no longer connect.'
+      ? "bindIp has no localhost, so mongosh without options can't connect on this server."
       : c.why === 'unresolved'
-        ? "bindIp names a host this server can't resolve, so mongod won't start."
+        ? "bindIp names a host this server can't resolve, so mongod leaves it out."
         : "bindIp doesn't have this server's own name, so the other members can't connect.";
   return {
     text: `${why} Set it to localhost and the hostname:`,
@@ -271,13 +277,26 @@ function membersHint(c: HintContext): Hint {
   };
 }
 
-const configHint = (c: HintContext): Hint | null =>
-  c.why.startsWith('config-error:')
-    ? {
-        text: `mongod.conf has a mistake that stops mongod from starting (${c.why.slice(13)}). Look at the file with cat /etc/mongod.conf and fix that first. If you can't find it, Reset starts the lab again.`,
-        type: ['cat /etc/mongod.conf'],
-      }
-    : null;
+/** mongod.conf is missing or can't be read, so there is nothing to edit yet. */
+function configHint(c: HintContext): Hint | null {
+  if (!queries.installed(server(c.pg, c.server), 'mongodb-org-server')) {
+    return {
+      text: "MongoDB isn't installed here any more. Install it again:",
+      type: c.cmd('install-mongodb-org'),
+    };
+  }
+  if (c.why === 'no-file') {
+    return {
+      text: 'mongod.conf is gone. Remove the package and install it again, which brings the file back:',
+      type: restore(c, 'ls /etc/mongod.conf'),
+    };
+  }
+  if (!c.why.startsWith('config-error:')) return null;
+  return {
+    text: `mongod.conf has a mistake that stops mongod from starting (${c.why.slice(13)}). Look for it and fix it. If you can't, remove the package and install it again, which brings back the original file:`,
+    type: restore(c, 'cat /etc/mongod.conf'),
+  };
+}
 
 export const replicaSet = defineScenario({
   id: 'replica-set',
@@ -346,7 +365,8 @@ export const replicaSet = defineScenario({
       docs: ['rs-set-replsetname'],
       servers: 'all',
       check: replSetNameInFile,
-      hint: (c) => configHint(c) ?? nameHint(c),
+      // An empty section stops mongod from starting too, but a name is all it needs.
+      hint: (c) => (emptyReplication(c) ? null : configHint(c)) ?? nameHint(c),
     },
     {
       id: 'bind-ip',
@@ -369,10 +389,23 @@ export const replicaSet = defineScenario({
           listens: ['127.0.0.1:27017', `${IPS[k]}:27017`],
         }),
       hint: (c) => {
+        const broken = configHint(c);
+        if (broken) return broken;
         if (c.why === 'failed') {
           return {
-            text: "mongod didn't start with the new settings. Its status shows the last log lines; fix what they name, then restart:",
-            type: ['systemctl status mongod', ...c.cmd('rs-restart-mongod')],
+            text: "mongod didn't start with the new settings. Its status or the end of its log has the reason: fix that and restart. If you can't, remove the package and install it again. That brings back the original mongod.conf, for you to edit once more:",
+            type: restore(c, ...LOOK),
+          };
+        }
+        const conf = queries.mongodConfig(server(c.pg, c.server));
+        const port = conf?.ok ? (conf.options.get('net.port') ?? '27017') : '27017';
+        if (port !== '27017') {
+          return {
+            text: `mongod.conf has port ${port}, and the tutorial uses the default, 27017. Change it back, then restart:`,
+            type: [
+              "sudo sed -i 's/port: .*/port: 27017/' /etc/mongod.conf",
+              ...c.cmd('rs-restart-mongod'),
+            ],
           };
         }
         return {
