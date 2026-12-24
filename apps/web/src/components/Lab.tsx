@@ -1,67 +1,88 @@
 'use client';
 
 import '@xterm/xterm/css/xterm.css';
-import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DocmapEntry } from '@playground/docmap/schema';
+import type { Card } from '../terminal/cards';
 import type { LabNote, LabView } from '../terminal/session';
-import type { Lab as Started } from '../terminal/start';
+import type { Lab as Running, LabPage } from '../terminal/start';
+import { ResetLab } from './ResetLab';
+import type { ServerName } from './ServerCards';
+import { ServerCards } from './ServerCards';
 import { Transcript } from './Transcript';
 
 interface Props {
   scenario: string;
   title: string;
-  servers: { name: string; ip: string }[];
+  servers: ServerName[];
   docmap: DocmapEntry[];
+  /** The cards as the lab starts. */
+  cards: Card[];
 }
 
 const BELL_MS = 150;
 /** Messages kept in the page for screen readers. */
 const KEPT = 20;
 
-export function Lab({ scenario, title, servers, docmap }: Props) {
+/** xterm.js and the simulator, once a page has loaded them. */
+let loaded: typeof import('../terminal/start') | null = null;
+
+export function Lab({ scenario, title, servers, docmap, cards }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const lab = useRef<Started>(null);
-  const [view, setView] = useState<LabView>({ at: 0, waiting: false, notes: [] });
+  const lab = useRef<Running>(null);
+  const [view, setView] = useState<LabView>({ at: 0, waiting: false, notes: [], cards });
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   // One paragraph a message: a screen reader says each as it is added, two at once included.
   const [said, setSaid] = useState<{ n: number; text: string }[]>([]);
   const [ringing, setRinging] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
+  /** Counts the times the lab was started again. */
+  const [round, setRound] = useState(0);
 
-  useEffect(() => {
+  const count = useRef(0);
+  const announce = (text: string) => {
+    const n = ++count.current;
+    setSaid((all) => [...all.slice(1 - KEPT), { n, text }]);
+  };
+
+  useLayoutEffect(() => {
     let gone = false;
-    const load = async () => {
-      const { startLab } = await import('../terminal/start');
-      if (gone || !box.current) return;
-      const started = await startLab({
-        scenario,
-        docmap,
-        box: box.current,
-        label: (at) => `Terminal on ${at === null ? 'your laptop' : servers[at]!.name}`,
-        changed: setView,
-        announce: (text) =>
-          setSaid((all) => [...all.slice(1 - KEPT), { n: (all.at(-1)?.n ?? 0) + 1, text }]),
-        bell: () => setRinging(true),
-      });
-      if (gone) return started.dispose();
-      lab.current = started;
-      setState('ready');
+    const page: LabPage = {
+      box: box.current!,
+      label: (at) => `Terminal on ${at === null ? 'your laptop' : servers[at]!.name}`,
+      changed: setView,
+      announce,
+      bell: () => setRinging(true),
     };
-    // The page paints first. Then the terminal and the simulator load.
-    const frame = requestAnimationFrame(() => {
-      load().catch((e: unknown) => {
-        console.error(e);
-        if (!gone) setState('failed');
+    const open = ({ openLab }: NonNullable<typeof loaded>) => {
+      lab.current = openLab(scenario, docmap, page);
+      setState('ready');
+      if (round) lab.current.focus();
+    };
+    const load = async () => {
+      const start = await import('../terminal/start');
+      await start.loadFont();
+      loaded = start;
+      if (!gone) open(start);
+    };
+    let frame = 0;
+    if (loaded) open(loaded);
+    else {
+      // The page paints first. Then the terminal and the simulator load.
+      frame = requestAnimationFrame(() => {
+        load().catch((e: unknown) => {
+          console.error(e);
+          if (!gone) setState('failed');
+        });
       });
-    });
+    }
     return () => {
       gone = true;
       cancelAnimationFrame(frame);
-      lab.current?.dispose();
+      lab.current?.detach();
       lab.current = null;
     };
-  }, [scenario, docmap, servers]);
+  }, [scenario, docmap, servers, round]);
 
   useEffect(() => {
     if (!ringing) return;
@@ -69,32 +90,21 @@ export function Lab({ scenario, title, servers, docmap }: Props) {
     return () => clearTimeout(timer);
   }, [ringing]);
 
-  const open = (server: number) => (e: MouseEvent) => {
-    lab.current?.switchTo(server);
-    // After a click the next thing is to type. With the keyboard, Tab leads to the terminal.
-    if (e.detail > 0) lab.current?.focus();
-  };
-
   const here = view.at === null ? null : servers[view.at]!;
   return (
-    <div className="play">
-      <div className="lab-bar">
-        <h1>{title}</h1>
-        {servers.length > 1 && (
-          <div className="switch" role="group" aria-label="Server">
-            {servers.map((s, k) => (
-              <button
-                key={s.name}
-                type="button"
-                aria-pressed={view.at === k}
-                disabled={state !== 'ready' || (view.waiting && view.at !== k)}
-                onClick={open(k)}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
-        )}
+    <>
+      <h1 className="sr-only">{title}</h1>
+      <div className="lab-do">
+        <ResetLab
+          disabled={state !== 'ready'}
+          onReset={() => {
+            lab.current = null;
+            loaded?.endLab(scenario);
+            setSaid([]);
+            announce('The lab started again.');
+            setRound(round + 1);
+          }}
+        />
         <button
           type="button"
           className="btn secondary small-btn"
@@ -105,7 +115,28 @@ export function Lab({ scenario, title, servers, docmap }: Props) {
         </button>
       </div>
 
-      <section className="term" aria-label="Terminal" data-bell={ringing || undefined}>
+      <ServerCards
+        servers={servers}
+        cards={view.cards}
+        at={view.at}
+        waiting={view.waiting}
+        ready={state === 'ready'}
+        onOpen={(server, e) => {
+          lab.current?.switchTo(server);
+          // After a click the next thing is to type. With the keyboard, Tab leads to the terminal.
+          if (e.detail > 0) lab.current?.focus();
+        }}
+      />
+
+      <section
+        className="term"
+        id="terminal"
+        aria-label="Terminal"
+        data-bell={ringing || undefined}
+        // The skip link and a click on the title land here.
+        tabIndex={-1}
+        onFocus={(e) => e.target === e.currentTarget && lab.current?.focus()}
+      >
         <p className="term-title">
           <b>{here ? here.name : 'Your laptop'}</b>
           {here && <span>{here.ip}</span>}
@@ -134,7 +165,7 @@ export function Lab({ scenario, title, servers, docmap }: Props) {
 
       <LabNotes notes={view.notes} servers={servers} />
       <Transcript text={transcript} onClose={() => setTranscript(null)} />
-    </div>
+    </>
   );
 }
 

@@ -392,14 +392,12 @@ a.prov {
   gap: var(--space-3xl);
 }
 .play {
+  /* Less room above it than on other pages, for a taller terminal. */
+  margin-top: calc(-1 * var(--space-lg));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
   gap: var(--space-md) var(--space-xl);
   align-items: start;
-}
-.play h1 {
-  font-size: var(--text-headline);
-  margin-right: auto;
 }
 .small {
   font-size: var(--text-body-small);
@@ -409,53 +407,178 @@ a.prov {
   padding-block: var(--space-xs);
   min-height: 36px;
 }
-.lab-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm) var(--space-lg);
-  grid-column: 1 / -1;
-}
-.btn:disabled,
-.switch button:disabled {
+.btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.switch {
+.picker,
+.lab-do {
+  grid-row: 1;
+  grid-column: 1 / -1;
   display: flex;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
+  align-items: center;
+  gap: var(--space-sm);
 }
-.switch button {
-  border: 0;
-  border-left: 1px solid var(--line-strong);
-  background: transparent;
-  color: var(--fg);
+.lab-do {
+  justify-self: end;
+  /* The question before a reset wraps beside the picker, not under it. */
+  max-width: calc(100% - 29rem);
+}
+.picker {
+  justify-self: start;
+}
+.picker-field {
+  position: relative;
+  min-width: 25rem;
+}
+.picker-label {
   font-family: var(--f-display);
   font-weight: 600;
-  font-size: var(--text-body);
   letter-spacing: 0.02em;
-  min-height: 34px;
+}
+.picker-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: 36px;
   padding: var(--space-2xs) var(--space-md);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--f-display);
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
 }
-.switch button:first-child {
-  border-left: 0;
+.picker-list {
+  position: absolute;
+  inset: calc(100% + var(--space-2xs)) 0 auto;
+  z-index: var(--z-popover);
+  margin: 0;
+  padding: var(--space-2xs);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-tip);
 }
-.switch button:hover:not(:disabled) {
+.picker-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.picker-list span {
+  white-space: nowrap;
+}
+.picker-list [aria-selected='true'] {
+  background: var(--accent-soft);
+}
+.picker-list [data-active] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.cards {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-md);
+}
+.card {
+  flex: 1 1 0;
+  max-width: 26rem;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3xs);
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-body-small);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-std);
+}
+.card:hover:not([aria-disabled]) {
   background: var(--panel);
 }
-.switch button[aria-pressed='true'] {
-  background: var(--panel);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+.card[aria-disabled] {
+  cursor: not-allowed;
+}
+.card[aria-pressed='true'] {
+  border-color: var(--session);
+  box-shadow: 0 0 0 1px var(--session);
+}
+.card-top,
+.card-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-sm);
+}
+.card-top b {
+  font-family: var(--f-display);
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.card-top .chip {
+  margin-left: auto;
+  align-self: center;
+  padding-block: 0;
+}
+.role[data-role='PRIMARY'] {
+  color: var(--official);
+  border-color: var(--official);
+}
+.card-state {
+  justify-content: space-between;
+}
+.led {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: var(--space-xs);
+  border-radius: 50%;
+  background: var(--led-off);
+}
+.led[data-light='on'] {
+  background: var(--official);
+}
+.led[data-light='failed'] {
+  background: var(--err);
+}
+.led[data-light='busy'] {
+  background: var(--official);
+  animation: led 1s steps(2, jump-none) infinite;
+}
+@keyframes led {
+  to {
+    background: var(--led-off);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .led[data-light='busy'] {
+    animation: none;
+  }
 }
 .term {
   display: flex;
   flex-direction: column;
-  height: clamp(20rem, calc(100vh - 14.5rem), 52rem);
+  height: clamp(20rem, calc(100vh - 16rem), 52rem);
   background: var(--term-bg);
   color: var(--term-fg);
   border: 1px solid var(--term-line);
@@ -507,11 +630,11 @@ a.prov {
 }
 .lab-notes {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3;
   display: grid;
   gap: var(--space-md);
   align-content: start;
-  max-height: clamp(20rem, calc(100vh - 14.5rem), 52rem);
+  max-height: clamp(20rem, calc(100vh - 16rem), 52rem);
   overflow-y: auto;
 }
 .lab-notes h2 {
@@ -572,9 +695,24 @@ a.prov {
   justify-content: flex-end;
   gap: var(--space-sm);
 }
+/* Three cards get too narrow for one line of state. They all turn to two, so that a card's words
+   can change without moving the terminal. */
+@media (max-width: 1199px) {
+  .card-ip {
+    display: none;
+  }
+  .card-state {
+    flex-direction: column;
+  }
+}
 @media (max-width: 959px) {
   .play {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-do {
+    grid-row: auto;
+    justify-self: start;
+    max-width: none;
   }
   .lab-notes {
     grid-column: 1;
@@ -593,6 +731,19 @@ a.prov {
   }
   .how {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .cards {
+    flex-direction: column;
+  }
+  .card {
+    max-width: none;
+  }
+  .picker {
+    width: 100%;
+  }
+  .picker-field {
+    flex: 1;
+    min-width: 0;
   }
   .how > li {
     border-bottom: 1px solid var(--line);

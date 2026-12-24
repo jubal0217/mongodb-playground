@@ -1,7 +1,12 @@
 /* eslint-disable no-control-regex -- the fake screen reads what a terminal is sent. */
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createPlayground } from '@playground/sim-core';
-import type { ExecResult } from '@playground/sim-core';
+import type { ExecResult, Playground } from '@playground/sim-core';
+import { loadDocmap } from '@playground/docmap';
+import { nextHint, replicaSet } from '@playground/scenarios';
+import { changes, mongodWords, portWords } from './cards';
+import type { Card } from './cards';
 import { LineEditor } from './editor';
 import type { KeyName } from './keys';
 import { decode } from './keys';
@@ -260,7 +265,7 @@ describe('pacing', () => {
 });
 
 /** A page with fake terminals and a clock the test moves. */
-function lab(opts: { still?: boolean; servers?: number; width?: number } = {}) {
+function lab(opts: { still?: boolean; servers?: number; width?: number; pg?: Playground } = {}) {
   const screens: FakeScreen[] = [];
   let shown!: FakeScreen;
   let view!: LabView;
@@ -284,15 +289,17 @@ function lab(opts: { still?: boolean; servers?: number; width?: number } = {}) {
     now: () => 1796720400 + clock / 1000,
     still: () => opts.still ?? false,
   };
-  const pg = createPlayground({
-    servers: Array.from({ length: opts.servers ?? 1 }, (_, k) => ({
-      name: `mongodb${k}`,
-      ip: `10.0.0.1${k}`,
-      hostname: `mongodb${k}.example.net`,
-    })),
-    at: 0,
-    start: 1796720400,
-  });
+  const pg =
+    opts.pg ??
+    createPlayground({
+      servers: Array.from({ length: opts.servers ?? 1 }, (_, k) => ({
+        name: `mongodb${k}`,
+        ip: `10.0.0.1${k}`,
+        hostname: `mongodb${k}.example.net`,
+      })),
+      at: 0,
+      start: 1796720400,
+    });
   const session = new LabSession(pg, page);
   return {
     session,
@@ -558,6 +565,182 @@ describe('the lab at the terminal', () => {
       'x'.repeat(40),
       'x'.repeat(20),
       P,
+    ]);
+  });
+});
+
+describe('the server cards', () => {
+  const NAMES = ['mongodb0', 'mongodb1', 'mongodb2'];
+  const REPO = [
+    "printf '[mongodb-org-9.0]\\nname=MongoDB Repository\\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://pgp.mongodb.com/server-9.asc\\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo",
+    'sudo yum install -y -q mongodb-org',
+  ];
+  const docmap = new Map(
+    loadDocmap('9.0', join(import.meta.dirname, '../../../../content/docmap')).map((e) => [
+      e.id,
+      e,
+    ]),
+  );
+  const words = (l: ReturnType<typeof lab>) =>
+    l.view().cards.map((c) => [c.role, mongodWords(c), portWords(c, NAMES)].filter(Boolean));
+
+  it('change when the output is done', () => {
+    const l = lab();
+    l.type(...REPO);
+    expect(words(l)).toEqual([['mongod not installed']]);
+    l.pass(4000);
+    expect(words(l)).toEqual([['mongod stopped']]);
+    l.said.length = 0;
+    l.type('sudo systemctl start mongod');
+    expect(words(l)).toEqual([['mongod running']]);
+    expect(l.said).toEqual(['mongodb0: mongod running.']);
+    l.type('sleep 60; su -');
+    expect(l.view().waiting).toBe(false);
+    l.pass(4000);
+    expect(l.view().waiting).toBe(true);
+  });
+
+  /** The replica set lab, with every step typed as its hints say. */
+  function deployed() {
+    const l = lab({ servers: 3, pg: replicaSet.start(docmap, { start: 1796720400 }) });
+    l.session.resume();
+    const seen = [words(l)];
+    for (let k = 0; k < 60; k++) {
+      const hint = nextHint(replicaSet, l.session.playground, docmap);
+      if (!hint) return { l, seen };
+      l.session.switchTo(hint.server!);
+      for (const line of hint.type) {
+        l.type(line);
+        l.pass(3000);
+      }
+      seen.push(words(l));
+    }
+    throw new Error('the lab did not end');
+  }
+
+  it('follow the replica set lab from a blocked port to a primary', () => {
+    const { l, seen } = deployed();
+    const ports = seen.map((cards) => cards[0]!.at(-1));
+    expect([...new Set(ports)]).toEqual([
+      '27017 blocked by the firewall',
+      '27017 on localhost only',
+      '27017 open to members',
+    ]);
+    l.pass(15_000);
+    expect(words(l)).toEqual([
+      ['PRIMARY', 'mongod running', '27017 open to members'],
+      ['SECONDARY', 'mongod running', '27017 open to members'],
+      ['SECONDARY', 'mongod running', '27017 open to members'],
+    ]);
+  });
+
+  it('say that a member is stopping while it hands over', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    l.type('exit', 'sudo systemctl restart mongod');
+    expect(words(l)[0]).toEqual(['PRIMARY', 'mongod restarting', '27017 open to members']);
+    l.pass(3000);
+    expect(l.view().cards.map((c) => c.role)).toEqual(['SECONDARY', 'PRIMARY', 'SECONDARY']);
+    l.type('sudo systemctl stop mongod');
+    expect(words(l)[0]).toEqual(['SECONDARY', 'mongod stopping', '27017 open to members']);
+    // A key hurries the output, and the card with it.
+    l.keys('\r');
+    expect(words(l)[0]).toEqual(['mongod stopped', '27017 closed']);
+  });
+
+  it('show an election while nobody types, and say it once', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    const stop = 'sudo systemctl stop mongod';
+    l.type('exit', stop);
+    l.pass(3000);
+    l.session.switchTo(1);
+    l.type(stop);
+    l.pass(20_000);
+    // One member of three can't elect a primary.
+    expect(l.view().cards.map((c) => c.role)).toEqual([null, null, 'SECONDARY']);
+    l.type('sudo systemctl start mongod');
+    expect(l.view().cards.map((c) => c.role)).toEqual([null, 'SECONDARY', 'SECONDARY']);
+    l.said.length = 0;
+    l.pass(20_000);
+    expect(l.view().cards.filter((c) => c.role === 'PRIMARY')).toHaveLength(1);
+    expect(l.said).toEqual([expect.stringMatching(/^mongodb[12]: PRIMARY\.$/)]);
+  });
+
+  it('call a restart that fails a restart, then failed', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    l.type('exit', "sudo sed -i 's/port: 27017/port: abc/' /etc/mongod.conf");
+    l.type('sudo systemctl restart mongod');
+    expect(words(l)[0]).toContain('mongod restarting');
+    l.pass(3000);
+    expect(words(l)[0]).toEqual(['mongod failed', '27017 closed']);
+  });
+
+  it('move on every second, but not while a command shows its output', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    const clock = () => l.session.playground.clock;
+    const before = clock();
+    l.pass(1000);
+    expect(clock()).toBe(before + 1);
+    l.type('exit', 'sleep 60');
+    const { playground } = l.session;
+    l.pass(2000);
+    expect(l.session.playground).toBe(playground);
+  });
+
+  it('show the rest of the output before going to another server', () => {
+    const l = lab({ servers: 2 });
+    l.type('sleep 60; echo rest');
+    l.session.switchTo(1);
+    l.pass(5000);
+    expect(l.screen()).toEqual(['[cloud-user@mongodb1 ~]$']);
+    l.session.switchTo(0);
+    expect(l.screen().slice(-2)).toEqual(['rest', P]);
+  });
+
+  it('keep the pace of real time after a command that took longer in the lab', () => {
+    const l = lab();
+    l.type('sleep 3600; date +%s');
+    l.pass(3000);
+    const [before] = l.screen().slice(-2);
+    l.pass(5000);
+    l.type('date +%s');
+    expect(Number(l.screen().at(-2)) - Number(before)).toBe(5);
+  });
+
+  it('stand still while the learner is on another page, then catch up', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    l.type('exit', 'sleep 60; echo rest');
+    l.session.pause();
+    expect(l.screen()).toContain('rest');
+    const { playground } = l.session;
+    l.pass(60_000);
+    expect(l.session.playground).toBe(playground);
+    l.session.resume();
+    expect(l.session.playground.clock - playground.clock).toBeGreaterThanOrEqual(60);
+  });
+
+  it('put into words what changed', () => {
+    const card = (c: Partial<Card>): Card => ({ mongod: 'running', port: null, role: null, ...c });
+    expect(portWords(card({ port: { only: [1, 2] } }), NAMES)).toBe(
+      '27017 open to mongodb1 and mongodb2 only',
+    );
+    expect(portWords(card({ port: { except: [2] } }), NAMES)).toBe(
+      '27017 open to all but mongodb2',
+    );
+    expect(portWords(card({}), NAMES)).toBeNull();
+    const before = [card({ role: 'PRIMARY', port: 'members' }), card({ role: 'SECONDARY' })];
+    const after = [card({ mongod: 'stopped', port: 'closed' }), card({ role: 'PRIMARY' })];
+    expect(changes(before, after, NAMES)).toEqual([
+      'mongodb0: mongod stopped, 27017 closed.',
+      'mongodb1: PRIMARY.',
+    ]);
+    expect(changes(after, after, NAMES)).toEqual([]);
+    expect(changes(after.slice(1), [card({})], ['mongodb1'])).toEqual([
+      'mongodb1: not in a replica set.',
     ]);
   });
 });

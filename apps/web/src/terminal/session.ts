@@ -1,5 +1,6 @@
 import type { ExecResult, Line, Playground } from '@playground/sim-core';
 import {
+  catchUp,
   complete,
   currentHost,
   endOfInput,
@@ -8,10 +9,13 @@ import {
   interrupt,
   prompt,
 } from '@playground/sim-core';
+import type { Card } from './cards';
+import { changes } from './cards';
 import { LineEditor } from './editor';
 import type { Key, KeyName } from './keys';
 import { decode } from './keys';
 import { pace } from './pacer';
+import { busyCards, cardsOf } from './status';
 import type { Screen } from './view';
 import { ASK_ABOVE, columnsOf, LineView } from './view';
 
@@ -31,6 +35,8 @@ export interface LabView {
   waiting: boolean;
   /** Newest first. */
   notes: readonly LabNote[];
+  /** One for each server. */
+  cards: readonly Card[];
 }
 
 export interface Page {
@@ -62,6 +68,8 @@ interface Pane {
   lines: string[];
 }
 
+/** How often the lab catches up with the clock while nobody types. */
+const TICK_MS = 1000;
 /** Lines of output a screen reader hears. The Transcript has the rest. */
 const SPOKEN = 20;
 const DIM = '\x1b[90m';
@@ -82,15 +90,76 @@ export class LabSession {
   private tabbed = false;
   /** "Display all 807 possibilities?" waits for a y or n. */
   private listing: string[] | null = null;
+  private cards: readonly Card[];
+  private shown!: LabView;
+  /**
+   * How far the lab's clock is ahead of real time, in seconds. A command that takes a minute in
+   * the lab shows its output in a few seconds, and from there the lab's clock keeps its lead.
+   */
+  private ahead = 0;
+  /** Calls off the next tick, while the lab is on the page. */
+  private untick: (() => void) | null = null;
 
   constructor(
     private pg: Playground,
     private readonly page: Page,
   ) {
+    this.cards = cardsOf(pg);
     this.pane = this.newPane();
     if (pg.at !== null) this.panes.set(pg.at, this.pane);
     page.show(this.pane.screen);
     this.changed();
+  }
+
+  /** The lab is on the page: its clock runs, and the page gets what it shows. */
+  resume(): void {
+    this.untick?.();
+    this.page.show(this.pane.screen);
+    this.catchUp();
+    this.changed();
+    const wait = () => {
+      this.untick = this.page.later(TICK_MS, () => {
+        this.catchUp();
+        wait();
+      });
+    };
+    wait();
+  }
+
+  /** The learner went to another page. Output still being shown is all there when they return. */
+  pause(): void {
+    this.finish?.();
+    this.untick?.();
+    this.untick = null;
+  }
+
+  private now(): number {
+    return this.page.now() + this.ahead;
+  }
+
+  /**
+   * What happened in the lab since the last key: a member became primary, for example. While a
+   * command's output shows, the lab's clock is already at its end, so nothing happens.
+   */
+  private catchUp(): void {
+    const next = catchUp(this.pg, this.now());
+    if (next === this.pg) return;
+    this.pg = next;
+    const said = this.updateCards();
+    if (!said.length) return;
+    this.changed();
+    this.page.announce(said.join(' '));
+  }
+
+  /** Brings the cards up to date, and returns what changed on them, in words. */
+  private updateCards(): string[] {
+    const before = this.cards;
+    this.cards = cardsOf(this.pg);
+    return changes(
+      before,
+      this.cards,
+      this.pg.servers.map((sv) => sv.name),
+    );
   }
 
   get playground(): Playground {
@@ -127,8 +196,9 @@ export class LabSession {
     if (!this.finish && !this.listing) this.pane.view.resize(this.pane.editor.cursor);
   }
 
-  /** The page is going away: nothing more is shown. */
+  /** The lab is over: nothing more is shown. */
   dispose(): void {
+    this.untick?.();
     this.cancel();
     this.finish = null;
   }
@@ -159,9 +229,9 @@ export class LabSession {
       case 'tab':
         return this.tab(tabbed);
       case 'interrupt':
-        return this.signal((typed) => interrupt(this.pg, typed, this.page.now()));
+        return this.signal((typed) => interrupt(this.pg, typed, this.now()));
       case 'endOfInput':
-        if (!editor.text) return this.signal(() => endOfInput(this.pg, this.page.now()));
+        if (!editor.text) return this.signal(() => endOfInput(this.pg, this.now()));
         return this.edit('delete');
       case 'clear':
         this.pane.screen.write('\x1b[H\x1b[2J');
@@ -216,7 +286,7 @@ export class LabSession {
     const typed = pane.editor.take();
     pane.screen.write('\r\n');
     pane.lines.push(...(pane.lead + (secret ? '' : typed)).split('\n'));
-    this.show(exec(this.pg, typed, this.page.now()), '');
+    this.show(exec(this.pg, typed, this.now()), '');
   }
 
   /** Ctrl+C and Ctrl+D: what they print goes on right after the line. */
@@ -299,6 +369,7 @@ export class LabSession {
     this.finish = () => {
       this.cancel();
       this.finish = null;
+      this.ahead = Math.max(this.ahead, this.pg.start + this.pg.clock - this.page.now());
       print(ends);
       if (lines.length) pane.lines.push(...(row + lines.map((l) => l.text).join('\n')).split('\n'));
       if (lines.length) row = '';
@@ -309,6 +380,7 @@ export class LabSession {
       this.speak(result, from.at);
       this.changed();
     };
+    if (last > 0) this.page.changed({ ...this.shown, cards: busyCards(from, this.pg) });
     const run = (elapsed: number) => {
       if (elapsed >= last) return this.finish!();
       print(times.filter((t, k) => k < ends && t <= elapsed).length);
@@ -341,7 +413,7 @@ export class LabSession {
       ...notes.map((n, k) => ({ ...n, id: this.notes.length + k, server })).reverse(),
       ...this.notes,
     ];
-    const said = [...text, ...notes.map((n) => `Lab note: ${n.text}`)];
+    const said = [...text, ...notes.map((n) => `Lab note: ${n.text}`), ...this.updateCards()];
     this.page.announce(said.join('\n') || prompt(this.pg));
   }
 
@@ -359,7 +431,8 @@ export class LabSession {
 
   private changed(): void {
     const { at, ask, pending } = this.pg;
-    this.page.changed({ at, waiting: !!ask || !!pending, notes: this.notes });
+    this.shown = { at, waiting: !!ask || !!pending, notes: this.notes, cards: this.cards };
+    this.page.changed(this.shown);
   }
 }
 

@@ -1,0 +1,53 @@
+#playground: three-servers-replset-ready
+# db.hello() on a member after rs.remove() took it out: it answers like a mongod that has no
+# config yet, as recorded in initiate-failures.txt. That a removed member gives this answer is
+# illustrative: no recording has it.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.net:27017" }, { _id: 1, host: "mongodb1.example.net:27017" }, { _id: 2, host: "mongodb2.example.net:27017" } ] })
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1796720642, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1796720642, i: 1 })
+}
+rs0 [direct: secondary] test>
+
+rs0 [direct: secondary] test>
+
+rs0 [direct: primary] test> rs.remove("mongodb2.example.net:27017").ok
+1
+rs0 [direct: primary] test> exit
+[cloud-user@mongodb0 ~]$ exit
+logout
+Connection to 10.0.0.10 closed.
+you@laptop:~$ ssh cloud-user@10.0.0.12
+The authenticity of host '10.0.0.12 (10.0.0.12)' can't be established.
+ED25519 key fingerprint is SHA256:DDWhpQdTbd+mW1qZA+yKkaQfEdAktUakS4vsEhwsrgs.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '10.0.0.12' (ED25519) to the list of known hosts.
+[cloud-user@mongodb2 ~]$ mongosh --quiet
+rs0 [direct: other] test> db.hello()
+{
+  topologyVersion: { processId: ObjectId('6b17c7ed56cd61d9e93880aa'), counter: Long('0') },
+  isWritablePrimary: false,
+  secondary: false,
+  info: 'Does not have a valid replica set config',
+  isreplicaset: true,
+  maxBsonObjectSize: 16777216,
+  maxMessageSizeBytes: 48000000,
+  maxWriteBatchSize: 100000,
+  localTime: ISODate('2026-12-08T09:05:00.000Z'),
+  logicalSessionTimeoutMinutes: 30,
+  connectionId: 2,
+  minWireVersion: 0,
+  maxWireVersion: 29,
+  readOnly: false,
+  ok: 1
+}
+rs0 [direct: other] test> exit

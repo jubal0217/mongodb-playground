@@ -1,4 +1,4 @@
-export { endOfInput, exec, interrupt, prompt, SECONDS_PER_COMMAND } from './exec';
+export { catchUp, endOfInput, exec, interrupt, prompt, SECONDS_PER_COMMAND } from './exec';
 export type { ExecResult } from './exec';
 export { nextRandom } from './rng';
 export { complete } from './shell/complete';
@@ -16,4 +16,6 @@ export {
 export * as queries from './queries';
 export type { RepoCheck, SetView } from './queries';
 export type { Outcome } from './net';
+export { serverStatus } from './status';
+export type { PortStatus, ServerStatus } from './status';
 export type { Host, Server, ServerSpec, Playground, PlaygroundSpec } from './playground';

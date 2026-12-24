@@ -2,10 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-/** The two terminal pages in a laptop window: that they load, type, and can be used by keyboard. */
+/** The two labs in a laptop window: that they load, type, and can be used by keyboard. */
 
 const screen = (page: Page) => page.locator('.term-window:not([hidden]) .xterm-rows');
 const input = (page: Page) => page.getByRole('textbox', { name: /^Terminal on/ });
+const card = (page: Page, name: string) =>
+  page
+    .getByRole('group', { name: 'Servers' })
+    .getByRole('button', { name: new RegExp(`^${name}`) });
+const picker = (page: Page) => page.getByRole('combobox', { name: /^Lab/ });
 
 async function open(page: Page, scenario: string) {
   const errors: string[] = [];
@@ -84,6 +89,8 @@ test('works with the keyboard alone', async ({ page }) => {
   await open(page, 'install');
   await page.getByRole('button', { name: 'Transcript' }).focus();
   await page.keyboard.press('Tab');
+  await expect(card(page, 'mongodb0')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(input(page)).toBeFocused();
   await expect(input(page)).toHaveAccessibleName('Terminal on mongodb0');
   await type(page, 'echo $((');
@@ -93,6 +100,8 @@ test('works with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(screen(page)).toContainText('cloud-user');
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  await expect(card(page, 'mongodb0')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('button', { name: 'Transcript' })).toBeFocused();
 
@@ -105,6 +114,143 @@ test('works with the keyboard alone', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Transcript' })).toBeFocused();
 });
 
+test('shows on the cards what the commands did', async ({ page }) => {
+  await open(page, 'replica-set');
+  const first = card(page, 'mongodb0');
+  await expect(first).toContainText('Your session');
+  await expect(first).toContainText('mongod running');
+  await expect(first).toContainText('27017 blocked by the firewall');
+  await page.locator('.term-box').click();
+  await type(page, 'sudo firewall-cmd --zone=internal --add-source=10.0.0.0/24');
+  await type(page, 'sudo firewall-cmd --zone=internal --add-port=27017/tcp');
+  await expect(first).toContainText('27017 on localhost only');
+  await expect(card(page, 'mongodb1')).toContainText('27017 blocked by the firewall');
+  await expect(page.getByRole('log')).toContainText('mongodb0: 27017 on localhost only.');
+  await type(page, 'exit');
+  await expect(page.locator('.term-title')).toHaveText('Your laptop');
+  await expect(first).not.toContainText('Your session');
+  await first.click();
+  await expect(screen(page)).toContainText('$');
+  await expect(input(page)).toHaveAccessibleName('Terminal on mongodb0');
+});
+
+test('goes to another lab with the keyboard, and keeps the one it left', async ({ page }) => {
+  const errors = await open(page, 'install');
+  await page.locator('.term-box').click();
+  await type(page, 'echo still here');
+  await page.keyboard.type('half a line');
+  await picker(page).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(picker(page)).toHaveAttribute('aria-expanded', 'true');
+  await expectNoViolations(page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toBeHidden();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/play\/replica-set$/);
+  await expect(picker(page)).toBeFocused();
+  await expect(picker(page)).toContainText('Deploy a replica set');
+  await expect(card(page, 'mongodb2')).toBeVisible();
+  await expect(screen(page)).toContainText('@localhost');
+
+  await page.getByRole('link', { name: 'About' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/About/);
+  await page.goBack();
+  await expect(card(page, 'mongodb2')).toBeVisible();
+  await picker(page).click();
+  await page.getByRole('option', { name: /^Install MongoDB/ }).click();
+  await expect(screen(page)).toContainText('still here');
+  await expect(screen(page)).toContainText('half a line');
+  await page.locator('.term-box').click();
+  await page.keyboard.press('Control+u');
+  await type(page, 'echo and it types');
+  await expect(page.getByRole('log')).toContainText('and it types');
+  expect(errors).toEqual([]);
+});
+
+test('shows the lab chosen while its page is on the way', async ({ page }) => {
+  await open(page, 'install');
+  let arrive = () => {};
+  const held = new Promise<void>((done) => (arrive = done));
+  await page.route(/replica-set.*\.txt/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await picker(page).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  // Tab closes the list and stays in this lab.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await expect(picker(page)).toContainText('Install MongoDB');
+
+  await picker(page).click();
+  await page.getByRole('option', { name: /^Deploy/ }).click();
+  await expect(picker(page)).toContainText('Deploy a replica set');
+  await expect(page).toHaveURL(/install$/);
+  arrive();
+  await expect(card(page, 'mongodb2')).toBeVisible();
+});
+
+test('leaves room for the question before a reset, and never moves the terminal', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, 'replica-set');
+  const top = async () => (await page.locator('.term').boundingBox())!.y;
+  const before = await top();
+  await page.locator('.term-box').click();
+  await type(page, 'sudo systemctl stop firewalld');
+  await expect(card(page, 'mongodb0')).toContainText('on localhost only');
+  expect(await top()).toBe(before);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  const question = (await page.getByText('Start this lab again?').boundingBox())!;
+  const box = (await picker(page).boundingBox())!;
+  expect(question.x).toBeGreaterThan(box.x + box.width);
+});
+
+test('starts a lab again, after asking', async ({ page }) => {
+  await open(page, 'install');
+  await page.locator('.term-box').click();
+  await type(page, 'echo x >> /etc/hosts');
+  const notes = page.getByRole('region', { name: 'Lab notes' });
+  await expect(notes).toContainText('sudo tee -a');
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expectNoViolations(page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
+  await expect(screen(page)).toContainText('/etc/hosts');
+
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(screen(page)).not.toContainText('/etc/hosts');
+  await expect(notes).not.toContainText('sudo tee -a');
+  await expect(input(page)).toBeFocused();
+  await type(page, 'whoami');
+  const log = page.getByRole('log');
+  await expect(log.locator('p')).toHaveText(['The lab started again.', 'cloud-user']);
+
+  // A screen reader says a paragraph when it is new on the page, so the second time needs one too.
+  const old = await log.locator('p').first().elementHandle();
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(log.locator('p')).toHaveText(['The lab started again.']);
+  expect(await old!.evaluate((p) => p.isConnected)).toBe(false);
+});
+
+test('has a link that skips to the terminal', async ({ page }) => {
+  await open(page, 'install');
+  await page.getByRole('navigation').getByRole('link').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to the terminal' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(input(page)).toBeFocused();
+});
+
 test.describe('in dark mode', () => {
   test.use({ colorScheme: 'dark' });
 
@@ -112,17 +258,17 @@ test.describe('in dark mode', () => {
     const errors = await open(page, 'replica-set');
     await page.locator('.term-box').click();
     await type(page, 'echo first');
-    const second = page.getByRole('button', { name: 'mongodb1' });
+    const second = card(page, 'mongodb1');
     await second.click();
     await expect(second).toHaveAttribute('aria-pressed', 'true');
     await expect(input(page)).toHaveAccessibleName('Terminal on mongodb1');
     await expect(screen(page)).not.toContainText('first');
     // A click on a server leaves the focus in its terminal.
     await type(page, 'su -');
-    await expect(page.getByRole('button', { name: 'mongodb0' })).toBeDisabled();
+    await expect(card(page, 'mongodb0')).toBeDisabled();
     await expectNoViolations(page);
     await page.keyboard.press('Control+c');
-    await page.getByRole('button', { name: 'mongodb0' }).click();
+    await card(page, 'mongodb0').click();
     await expect(screen(page)).toContainText('first');
     expect(errors).toEqual([]);
   });

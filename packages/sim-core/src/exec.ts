@@ -125,6 +125,19 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   return finish(turn, ctl);
 }
 
+/**
+ * The playground as it is at `now` when nobody types: a primary has been elected, a member has
+ * finished its first sync, a firewalld --timeout rule has run out. Returns the playground passed
+ * in when nothing in it can change by itself.
+ */
+export function catchUp(prev: Playground, now: number): Playground {
+  const moves =
+    Object.keys(prev.replsets ?? {}).length > 0 ||
+    prev.servers.some((sv) => sv.firewalld?.timeouts.length);
+  if (!moves || Math.floor(now) - prev.start <= prev.clock) return prev;
+  return begin(prev, now).s.playground;
+}
+
 /** Answers the question the terminal waits on. */
 function reply(turn: Turn, ctl: Ctl, input: string): ExecResult {
   const { s, io } = turn;

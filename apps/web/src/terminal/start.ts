@@ -12,9 +12,8 @@ import type { Screen } from './view';
  * scenarios, wired to a box on the page.
  */
 
-export interface LabOptions {
-  scenario: string;
-  docmap: DocmapEntry[];
+/** The page a lab is on. */
+export interface LabPage {
   /** The box the terminals go in. */
   box: HTMLElement;
   /** What a screen reader calls the terminal on this server, or on the laptop (null). */
@@ -25,10 +24,13 @@ export interface LabOptions {
 }
 
 export interface Lab {
+  /** Puts the lab on a page, as it was when it left the last one. */
+  attach(page: LabPage): void;
+  /** Takes it off again. The lab stands still until the next page, then catches up. */
+  detach(): void;
   switchTo(server: number): void;
   transcript(): string;
   focus(): void;
-  dispose(): void;
 }
 
 const SCROLLBACK = 5000;
@@ -41,7 +43,7 @@ class Window implements Screen {
   readonly term: Terminal;
   private readonly fitting = new FitAddon();
 
-  constructor(box: HTMLElement, onData: (data: string) => void, onResize: () => void) {
+  constructor(box: HTMLElement | undefined, onData: (data: string) => void, onResize: () => void) {
     this.term = new Terminal({
       ...look(),
       lineHeight: LINE_HEIGHT,
@@ -51,7 +53,7 @@ class Window implements Screen {
       overviewRuler: { width: SCROLLBAR_PX },
     });
     this.element.className = 'term-window';
-    box.append(this.element);
+    box?.append(this.element);
     this.term.loadAddon(this.fitting);
     this.term.open(this.element);
     this.fitting.fit();
@@ -143,25 +145,49 @@ function look(): { theme: ITheme; fontFamily: string; fontSize: number } {
   };
 }
 
-export async function startLab(options: LabOptions): Promise<Lab> {
-  const { box } = options;
-  const scenario = scenarios.find((s) => s.id === options.scenario);
-  if (!scenario) throw new Error(`no scenario "${options.scenario}"`);
+/** xterm.js measures the font once, when a terminal opens. */
+export async function loadFont(): Promise<void> {
   const { fontFamily, fontSize } = look();
-  // xterm.js measures the font once, when a terminal opens.
   await document.fonts.load(`${fontSize}px ${fontFamily}`);
+}
 
+interface Running extends Lab {
+  dispose(): void;
+}
+
+/** The labs opened since the site was loaded, by scenario. They live as long as the site is open. */
+const running = new Map<string, Running>();
+
+/** Opens a lab on a page: the one that is running already, or a new one. */
+export function openLab(id: string, docmap: DocmapEntry[], page: LabPage): Lab {
+  let lab = running.get(id);
+  if (lab) lab.attach(page);
+  else running.set(id, (lab = start(id, docmap, page)));
+  return lab;
+}
+
+/** Ends a lab, so that opening it again starts it from the beginning. */
+export function endLab(id: string): void {
+  running.get(id)?.dispose();
+  running.delete(id);
+}
+
+function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
+  const scenario = scenarios.find((s) => s.id === id);
+  if (!scenario) throw new Error(`no scenario "${id}"`);
+
+  let page: LabPage | null = first;
   const now = () => Date.now() / 1000;
   const windows = new Set<Window>();
   let current: Window | null = null;
-  const playground = scenario.start(new Map(options.docmap.map((e) => [e.id, e])), {
+  const playground = scenario.start(new Map(docmap.map((e) => [e.id, e])), {
     start: Math.floor(now()),
     seed: Math.floor(Math.random() * 2 ** 32),
   });
   const session: LabSession = new LabSession(playground, {
     open() {
       const w = new Window(
-        box,
+        page?.box,
         (data) => session.input(data),
         () => w === current && session.resized(),
       );
@@ -180,11 +206,11 @@ export async function startLab(options: LabOptions): Promise<Lab> {
       w.element.remove();
     },
     changed(view) {
-      current?.term.textarea?.setAttribute('aria-label', options.label(view.at));
-      options.changed(view);
+      if (page) current?.term.textarea?.setAttribute('aria-label', page.label(view.at));
+      page?.changed(view);
     },
-    announce: options.announce,
-    bell: options.bell,
+    announce: (text) => page?.announce(text),
+    bell: () => page?.bell(),
     later(ms, fn) {
       const timer = setTimeout(fn, ms);
       return () => clearTimeout(timer);
@@ -197,28 +223,38 @@ export async function startLab(options: LabOptions): Promise<Lab> {
     for (const w of windows) Object.assign(w.term.options, look(), { cursorBlink: !still() });
   };
   const resized = new ResizeObserver(() => current?.fit());
-  resized.observe(box);
   const themed = new MutationObserver(restyle);
-  themed.observe(document.documentElement, { attributeFilter: ['data-theme'] });
   const queries = ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)'].map((q) =>
     matchMedia(q),
   );
-  for (const q of queries) q.addEventListener('change', restyle);
-
-  return {
+  const lab: Running = {
+    attach(next) {
+      page = next;
+      for (const w of windows) page.box.append(w.element);
+      resized.observe(page.box);
+      themed.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+      for (const q of queries) q.addEventListener('change', restyle);
+      restyle();
+      session.resume();
+    },
+    detach() {
+      page = null;
+      session.pause();
+      resized.disconnect();
+      themed.disconnect();
+      for (const q of queries) q.removeEventListener('change', restyle);
+      for (const w of windows) w.element.remove();
+    },
     switchTo: (server) => void session.switchTo(server),
     transcript: () => session.transcript(),
     focus: () => current?.term.focus(),
     dispose() {
+      lab.detach();
       session.dispose();
-      resized.disconnect();
-      themed.disconnect();
-      for (const q of queries) q.removeEventListener('change', restyle);
-      for (const w of windows) {
-        w.term.dispose();
-        w.element.remove();
-      }
+      for (const w of windows) w.term.dispose();
       windows.clear();
     },
   };
+  lab.attach(first);
+  return lab;
 }
