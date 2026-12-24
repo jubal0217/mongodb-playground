@@ -1,15 +1,14 @@
-import { exec } from './exec';
 import { readFile } from './fs';
 import type { ConfigResult } from './mongod/config';
 import { readConfig } from './mongod/config';
 import { resolve } from './mongod/process';
-import { denyingRule, openInZone, verdict } from './firewalld/filter';
+import { afterReload } from './firewalld/daemon';
+import { denyingRule, openInZone, verdict, zoneFor } from './firewalld/filter';
 import type { Outcome } from './net';
 import { addressOf, connect } from './net';
 import { readRepos } from './packages/repos';
 import { ON_IMAGE_RPMS } from './packages/rhel';
 import type { Playground, Server } from './playground';
-import { clonePlayground, focusServer, makeShell } from './playground';
 import type { MemberState } from './replset/set';
 import { running, serverFor } from './replset/set';
 import { HISTORY_FILE } from './shell/history';
@@ -83,15 +82,11 @@ export function firewall(pg: Playground, from: number, to: number, port: number)
   return openInZone(target, pg.clock, src, port) ? 'denied' : 'closed';
 }
 
-/** The playground once `to`'s firewall has reloaded, as root would do it there. */
-function reloaded(pg: Playground, to: number): Playground {
-  const copy = focusServer(clonePlayground({ ...pg, ask: null, pending: null }), to);
-  const sv = copy.servers[to]!;
-  if (!sv.firewalld) return copy;
-  Object.assign(sv, { shell: makeShell('root', '/root', '/usr/sbin:/usr/bin'), outer: [] });
-  sv.mongosh = undefined;
-  return exec(copy, 'firewall-cmd -q --reload').playground;
-}
+/** The playground once `to`'s firewall has reloaded. */
+const reloaded = (pg: Playground, to: number): Playground => ({
+  ...pg,
+  servers: pg.servers.map((sv, k) => (k === to ? { ...sv, firewalld: afterReload(sv) } : sv)),
+});
 
 /**
  * The same once `to`'s firewall reloads its permanent configuration. A rule added without
@@ -103,6 +98,26 @@ export const firewallAfterReload = (
   to: number,
   port: number,
 ): FirewallView => firewall(reloaded(pg, to), from, to, port);
+
+/** What a zone of `k`'s firewall holds once it reloads: its sources, and the ports it opens itself. */
+export function zonesAfterReload(
+  pg: Playground,
+  k: number,
+): Record<string, { sources: string[]; ports: string[] }> {
+  const zones = reloaded(pg, k).servers[k]!.firewalld?.zones ?? {};
+  return Object.fromEntries(
+    Object.entries(zones).map(([name, z]) => [
+      name,
+      { sources: [...z.sources], ports: z.ports.map(([port, protocol]) => `${port}/${protocol}`) },
+    ]),
+  );
+}
+
+/** The zone that `to`'s firewall puts connections from `from` in once it reloads. */
+export function zoneAfterReload(pg: Playground, from: number, to: number): string | null {
+  const rt = reloaded(pg, to).servers[to]!.firewalld;
+  return rt ? zoneFor(rt, addressOf(pg, pg.servers[from]!)) : null;
+}
 
 /**
  * What still denies the connection after a reload: a rich rule in its zone, panic mode, or
@@ -181,6 +196,15 @@ export function ranInMongosh(sv: Server, re: RegExp): boolean {
   const open = sv.mongosh?.history ?? [];
   const saved = inFiles(sv, '.mongodb/mongosh/mongosh_repl_history');
   return [...open, ...saved].some((line) => re.test(line));
+}
+
+/**
+ * mongosh is open on server `k` and connected to that server's own mongod, or to its replica set
+ * as a whole.
+ */
+export function mongoshAtHome(pg: Playground, k: number): boolean {
+  const sess = pg.servers[k]!.mongosh;
+  return !!sess && (!!sess.rs || !!sess.target?.loopback || sess.target?.server === k);
 }
 
 /** The addresses this server's /etc/hosts gives a name. */

@@ -89,6 +89,18 @@
   notes: [permanent-rules-apply-after-reload]
   last_verified: 2026-12-22
 
+- id: rs-firewall-move
+  page: firewall-cmd(1) manual page
+  url: https://firewalld.org/documentation/man-pages/firewall-cmd.html
+  section: Deploy a Self-Managed Replica Set › Connectivity › Firewall
+  kind: extra
+  method:
+    command: sudo firewall-cmd --permanent --zone=internal --change-source=10.0.0.0/24
+    kind: extra
+    source: firewall-cmd(1)
+  notes: [for-a-subnet-bound-to-another-zone, add-source-fails-with-zone-conflict]
+  last_verified: 2026-12-24
+
 - id: rs-set-replsetname
   page: Deploy a Self-Managed Replica Set
   url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
@@ -105,6 +117,18 @@
     kind: extra
     source: lab-authored
   last_verified: 2026-12-22
+
+- id: rs-reset-replsetname
+  page: sed(1) manual page
+  url: https://man7.org/linux/man-pages/man1/sed.1.html
+  section: 'Deploy a Self-Managed Replica Set › Step 1: Start each member of the replica set with the appropriate options'
+  kind: extra
+  method:
+    command: 'sudo sed -i ''s/replSetName: .*/replSetName: "rs0"/'' /etc/mongod.conf'
+    kind: extra
+    source: lab-authored
+  notes: [sets-the-name-whatever-it-was]
+  last_verified: 2026-12-24
 
 - id: rs-set-bindip
   page: Deploy a Self-Managed Replica Set
@@ -179,6 +203,17 @@
   notes: [use-hostnames-not-ips-since-5-0]
   last_verified: 2026-12-22
 
+- id: rs-add-member
+  page: Add Members to a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/expand-replica-set/
+  anchor: add-a-member-to-an-existing-replica-set
+  section: Add Members to a Self-Managed Replica Set › Add a Member to an Existing Replica Set
+  kind: official
+  exact: |
+    rs.add( { host: "mongodb3.example.net:27017" } )
+  notes: [for-a-set-initiated-without-all-three-members, runs-on-the-primary]
+  last_verified: 2026-12-24
+
 - id: rs-view-config
   page: Deploy a Self-Managed Replica Set
   url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
@@ -205,3 +240,11 @@
   kind: lab
   notes: [tutorial-runs-without-access-control, module-5-turns-it-on]
   last_verified: 2026-12-06
+
+- id: rs-security-checklist
+  page: Security Checklist for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/security-checklist/
+  anchor: -enable-access-control-and-enforce-authentication
+  section: Security Checklist for Self-Managed Deployments › Enable Access Control and Enforce Authentication
+  kind: official
+  last_verified: 2026-12-24

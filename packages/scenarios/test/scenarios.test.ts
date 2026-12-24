@@ -23,12 +23,12 @@ describe('scenarios: hint walks', () => {
     expect(hints.map((h) => h.step)).toEqual(
       expect.arrayContaining([
         'selinux-prerequisites',
-        'answer-dnf',
         'selinux-download',
         'selinux-build',
         'selinux-apply',
       ]),
     );
+    expect(hints.some((h) => h.first?.type === 'y')).toBe(true);
   });
 });
 
@@ -73,20 +73,20 @@ describe('scenarios: the doc map', () => {
     });
   }
 
-  it('every 9.0 entry a scenario step names exists, and every entry is used by a scenario', () => {
+  it('every entry a step names exists, and the others are for hints or for docs-check alone', () => {
     const named = new Set(scenarios.flatMap((sc) => sc.steps.flatMap((st) => st.docs)));
     for (const id of named) expect(DOCMAP.has(id), id).toBe(true);
-    // Entries no step names. tools/docs-check still checks their anchors.
     const unused = [...DOCMAP.keys()].filter((id) => !named.has(id));
-    expect(unused.sort()).toEqual(
-      [
-        'init-system',
-        'mongosh-disconnect',
-        'mongosh-verify-connection',
-        'restart-mongod',
-        'stop-mongod',
-      ].sort(),
-    );
+    const hints = [
+      'mongosh-disconnect',
+      'rs-add-member',
+      'rs-firewall-move',
+      'rs-fix-hosts-line',
+      'rs-reset-bindip',
+      'rs-reset-replsetname',
+    ];
+    const checked = ['init-system', 'mongosh-verify-connection', 'restart-mongod', 'stop-mongod'];
+    expect(unused.sort()).toEqual([...hints, ...checked].sort());
   });
 });
 
@@ -131,6 +131,7 @@ describe('defineScenario', () => {
     docmap: 'install.yaml',
     nodes: [{ name: 'mongodb0', ip: '10.0.0.10' }],
     start: () => begin(install),
+    proof: () => '',
     steps,
   });
   const step: Step = { id: 'a', title: 'A', docs: ['platform-support'], read: true };

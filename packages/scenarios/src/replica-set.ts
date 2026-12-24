@@ -15,9 +15,11 @@ import { commandsOf, defineScenario, no, ok } from './define';
 const NAMES = [0, 1, 2].map((k) => `mongodb${k}.example.net`);
 const IPS = [0, 1, 2].map((k) => `10.0.0.1${k}`);
 const SET = 'rs0';
+const SUBNET = '10.0.0.0/24';
 const NODES = [0, 1, 2].map((k) => ({ name: `mongodb${k}`, ip: IPS[k]!, firewalld: true }));
 
 const server = (pg: Playground, k: number): Server => pg.servers[k]!;
+const others = (k: number) => [0, 1, 2].filter((j) => j !== k);
 
 /** Doc map commands, written for mongodb0, rewritten for member k. */
 const forMember = (lines: string[], k: number) =>
@@ -82,9 +84,7 @@ function bindIpInFile(pg: Playground, k: number): Verdict {
 
 /** The port is open on this server, but something else in its firewall turns a member away. */
 function deniedHint(c: HintContext): Hint {
-  const from = [0, 1, 2].find(
-    (j) => j !== c.server && !firewallAllows(c.pg, j, c.server, 27017).ok,
-  )!;
+  const from = others(c.server).find((j) => !firewallAllows(c.pg, j, c.server, 27017).ok)!;
   const by = queries.firewallDenies(c.pg, from, c.server, 27017);
   if (by === 'panic') {
     return {
@@ -107,27 +107,176 @@ function deniedHint(c: HintContext): Hint {
   };
 }
 
-/** Every other member answers on 27017 from here, and a mongosh --host command was typed here. */
-function connectionsTested(pg: Playground, k: number): Verdict {
-  for (const j of [0, 1, 2]) {
-    if (j !== k && queries.reach(pg, k, j, 27017) !== 'ok') return no(`unreachable:${NAMES[j]}`);
+/** The port isn't open to the other members here. Only what is left to do is typed. */
+function closedHint(c: HintContext): Hint {
+  const [source, port, reload] = ['rs-firewall', 'rs-firewall-port', 'rs-firewall-reload'].map(
+    (id) => c.cmd(id)[0]!,
+  );
+  const zones = queries.zonesAfterReload(c.pg, c.server);
+  const opened = zones.internal?.ports.includes('27017/tcp');
+  const rest = opened ? [reload!] : [port!, reload!];
+  const members = others(c.server).map((j) => queries.zoneAfterReload(c.pg, j, c.server)!);
+  if (members.every((z) => z === 'internal')) {
+    return {
+      text: opened
+        ? "The rules are saved, and the running firewall doesn't have them yet. Reload it:"
+        : "The internal zone has the lab's subnet. Open 27017 there, then reload:",
+      type: rest,
+    };
   }
-  return queries.ranInShell(server(pg, k), typed('mongosh [^;&|]*--host[= ]\\S+'))
-    ? ok
-    : no('not-tested');
+  const holder = Object.keys(zones).find((z) => zones[z]!.sources.includes(SUBNET));
+  if (holder && holder !== 'internal') {
+    return {
+      text: `The lab's subnet is in the ${holder} zone here, and a source can only be in one zone. Move it to the internal zone, open 27017 there, and reload:`,
+      type: [...c.cmd('rs-firewall-move'), ...rest],
+    };
+  }
+  if (holder) {
+    // Zones go by name, so one that has a member's own address can come before internal.
+    const zone = members.find((z) => z !== 'internal')!;
+    const taken = zones[zone]!.sources.map(
+      (s) => `sudo firewall-cmd --permanent --zone=${zone} --remove-source=${s}`,
+    );
+    return {
+      text: `The ${zone} zone here has another member's address, and it comes before the internal zone. Take the address out, then reload:`,
+      type: [...taken, ...rest],
+    };
+  }
+  return {
+    text:
+      c.why === 'runtime-only'
+        ? 'The rule is in the running firewall only, so a reload or a reboot drops it. Add it with --permanent, then reload:'
+        : "The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:",
+    type: [source!, ...rest],
+  };
 }
 
-/** rs.initiate() ran with the docs' three members. */
+/** The sed command that adds a line to a section of mongod.conf, indented as the section is. */
+function addUnder(text: string, section: string, line: string): string {
+  const indent = new RegExp(`^${section}:.*\\n([ \\t]+)`, 'm').exec(text)?.[1] ?? '  ';
+  return `sudo sed -i 's/^${section}:/${section}:\\n${indent}${line}/' /etc/mongod.conf`;
+}
+
+const confText = (c: HintContext) =>
+  server(c.pg, c.server).fs.files['/etc/mongod.conf']?.content ?? '';
+
+/** The edit that gives mongod.conf the set's name, whatever it has under replication now. */
+function nameHint(c: HintContext): Hint {
+  const text = confText(c);
+  const [uncomment] = c.cmd('rs-set-replsetname');
+  if (/^\s+replSetName:/m.test(text)) {
+    return {
+      text: 'mongod.conf has another name for the set. The tutorial calls it rs0:',
+      type: c.cmd('rs-reset-replsetname'),
+    };
+  }
+  if (/^replication:/m.test(text)) {
+    return {
+      text: 'mongod.conf has a replication section without a name. Give the set its name, rs0:',
+      type: [addUnder(text, 'replication', 'replSetName: "rs0"')],
+    };
+  }
+  if (!/^#replication:/m.test(text)) {
+    return {
+      text: 'mongod.conf has no replication section. Add one that names the set rs0:',
+      type: ['printf \'replication:\\n   replSetName: "rs0"\\n\' | sudo tee -a /etc/mongod.conf'],
+    };
+  }
+  return {
+    text: 'Uncomment replication in mongod.conf and give the set its name, rs0:',
+    type: [uncomment!],
+  };
+}
+
+/** The edit that has mongod listen on localhost and this member's name. */
+function bindHint(c: HintContext): Hint {
+  const text = confText(c);
+  const value = `bindIp: localhost,${NAMES[c.server]}`;
+  if (!/^\s+bindIp:/m.test(text)) {
+    return {
+      text: 'mongod.conf has no bindIp line, so mongod listens on localhost only. Add one with localhost and the hostname:',
+      type: [
+        /^net:/m.test(text)
+          ? addUnder(text, 'net', value)
+          : `printf 'net:\\n  ${value}\\n' | sudo tee -a /etc/mongod.conf`,
+      ],
+    };
+  }
+  if (/^\s+bindIp: 127\.0\.0\.1\s*(#.*)?$/m.test(text)) {
+    return {
+      text: 'mongod listens on localhost only. Add the hostname the other members will use:',
+      type: forMember(c.cmd('rs-set-bindip'), c.server),
+    };
+  }
+  const why =
+    c.why === 'no-localhost'
+      ? 'bindIp has no localhost, so mongosh on this server could no longer connect.'
+      : c.why === 'unresolved'
+        ? "bindIp names a host this server can't resolve, so mongod won't start."
+        : "bindIp doesn't have this server's own name, so the other members can't connect.";
+  return {
+    text: `${why} Set it to localhost and the hostname:`,
+    type: forMember(c.cmd('rs-reset-bindip'), c.server),
+  };
+}
+
+/**
+ * The other members that mongosh hasn't been pointed at from this one, by name or address.
+ */
+const untested = (pg: Playground, k: number) =>
+  others(k).filter((j) => {
+    const host = `${NAMES[j]!.replaceAll('.', '\\.')}|${IPS[j]!.replaceAll('.', '\\.')}`;
+    return !queries.ranInShell(server(pg, k), typed(`mongosh [^;&|]*(?:${host})`));
+  });
+
+/** The docs' test command from member k to each of the others. */
+const testsFrom = (k: number, cmd: HintContext['cmd']) =>
+  others(k).map((j) => cmd('rs-test-connections')[0]!.replace('mongodb1.example.net', NAMES[j]!));
+
+/** Every other member answers on 27017 from here, and mongosh was typed for each of them. */
+function connectionsTested(pg: Playground, k: number): Verdict {
+  const deaf = others(k).find((j) => queries.reach(pg, k, j, 27017) !== 'ok');
+  if (deaf !== undefined) return no(`unreachable:${NAMES[deaf]}`);
+  return untested(pg, k).length ? no('not-tested') : ok;
+}
+
+const HOSTS = NAMES.map((n) => `${n}:27017`);
+const memberHosts = (pg: Playground) =>
+  queries.replicaSet(pg, SET)?.members.map((m) => m.host) ?? null;
+
+/** The set has the docs' three members. */
 function initiated(pg: Playground): Verdict {
-  const set = queries.replicaSet(pg, SET);
-  if (!set) return no('not-initiated');
-  const hosts = set.members.map((m) => m.host).sort();
-  return hosts.join() === NAMES.map((n) => `${n}:27017`).join() ? ok : no('other-members');
+  const hosts = memberHosts(pg);
+  if (!hosts) return no('not-initiated');
+  return hosts.sort().join() === HOSTS.join() ? ok : no('other-members');
 }
 
-const configError = (c: HintContext) =>
+/** rs.initiate() ran without the docs' three members: with no arguments it makes a set of one. */
+function membersHint(c: HintContext): Hint {
+  const hosts = memberHosts(c.pg)!;
+  if (hosts.some((h) => !HOSTS.includes(h))) {
+    return {
+      text: "The set has other members than the tutorial's, and rs.initiate() runs only once. Press Reset to start the lab again.",
+      type: [],
+      where: 'mongosh',
+    };
+  }
+  const [add] = c.cmd('rs-add-member');
+  return {
+    text: 'rs.initiate() ran without all three members, and it runs only once. Add the others on the primary:',
+    type: HOSTS.filter((h) => !hosts.includes(h)).map((h) =>
+      add!.replace('mongodb3.example.net:27017', h),
+    ),
+    where: 'mongosh',
+  };
+}
+
+const configHint = (c: HintContext): Hint | null =>
   c.why.startsWith('config-error:')
-    ? `mongod.conf has a mistake that stops mongod from starting (${c.why.slice(13)}). Look at the file with cat /etc/mongod.conf and fix that first.`
+    ? {
+        text: `mongod.conf has a mistake that stops mongod from starting (${c.why.slice(13)}). Look at the file with cat /etc/mongod.conf and fix that first. If you can't find it, Reset starts the lab again.`,
+        type: ['cat /etc/mongod.conf'],
+      }
     : null;
 
 export const replicaSet = defineScenario({
@@ -143,6 +292,8 @@ export const replicaSet = defineScenario({
       title: "Set the server's hostname",
       docs: ['rs-set-hostname', 'rs-hostnames'],
       servers: 'all',
+      commands: (k, cmd) =>
+        forMember(cmd('rs-set-hostname'), k).map((text) => ({ text, docs: 'rs-set-hostname' })),
       check: (pg, k) => (server(pg, k).hostname === NAMES[k] ? ok : no('unset')),
       hint: (c) => ({
         text: `Name this server ${NAMES[c.server]}, the member name the tutorial uses:`,
@@ -152,7 +303,7 @@ export const replicaSet = defineScenario({
     {
       id: 'name-resolution',
       title: "Resolve the members' names",
-      docs: ['rs-connectivity', 'rs-name-resolution', 'rs-fix-hosts-line'],
+      docs: ['rs-connectivity', 'rs-name-resolution'],
       servers: 'all',
       check: resolves,
       hint: (c) => {
@@ -181,27 +332,13 @@ export const replicaSet = defineScenario({
       docs: ['rs-connectivity', 'rs-firewall', 'rs-firewall-port', 'rs-firewall-reload'],
       servers: 'all',
       check: (pg, k) => {
-        for (const j of [0, 1, 2]) {
-          if (j === k) continue;
+        for (const j of others(k)) {
           const v = firewallAllows(pg, j, k, 27017);
           if (!v.ok) return v;
         }
         return ok;
       },
-      hint: (c) => {
-        if (c.why === 'denied') return deniedHint(c);
-        return {
-          text:
-            c.why === 'runtime-only'
-              ? 'The rule is in the running firewall only, so a reload or a reboot drops it. Add it with --permanent, then reload:'
-              : "The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:",
-          type: [
-            ...c.cmd('rs-firewall'),
-            ...c.cmd('rs-firewall-port'),
-            ...c.cmd('rs-firewall-reload'),
-          ],
-        };
-      },
+      hint: (c) => (c.why === 'denied' ? deniedHint(c) : closedHint(c)),
     },
     {
       id: 'replica-set-name',
@@ -209,37 +346,17 @@ export const replicaSet = defineScenario({
       docs: ['rs-set-replsetname'],
       servers: 'all',
       check: replSetNameInFile,
-      hint: (c) =>
-        configError(c)
-          ? { text: configError(c)!, type: ['cat /etc/mongod.conf'] }
-          : {
-              text: 'Uncomment replication in mongod.conf and give the set its name, rs0:',
-              type: c.cmd('rs-set-replsetname'),
-            },
+      hint: (c) => configHint(c) ?? nameHint(c),
     },
     {
       id: 'bind-ip',
       title: 'Listen on the hostname too',
-      docs: ['rs-set-bindip', 'rs-hostnames', 'rs-reset-bindip'],
+      docs: ['rs-set-bindip', 'rs-hostnames'],
       servers: 'all',
+      commands: (k, cmd) =>
+        forMember(cmd('rs-set-bindip'), k).map((text) => ({ text, docs: 'rs-set-bindip' })),
       check: bindIpInFile,
-      hint: (c) => {
-        const err = configError(c);
-        if (err) return { text: err, type: ['cat /etc/mongod.conf'] };
-        if (c.why === 'no-localhost' || c.why === 'unresolved') {
-          return {
-            text:
-              c.why === 'no-localhost'
-                ? 'bindIp has no localhost, so mongosh on this server could no longer connect. Set it to localhost and the hostname:'
-                : "bindIp names a host this server can't resolve, so mongod won't start. Set it to localhost and the hostname:",
-            type: forMember(c.cmd('rs-reset-bindip'), c.server),
-          };
-        }
-        return {
-          text: 'mongod listens on localhost only. Add the hostname the other members will use:',
-          type: forMember(c.cmd('rs-set-bindip'), c.server),
-        };
-      },
+      hint: (c) => configHint(c) ?? bindHint(c),
     },
     {
       id: 'restart',
@@ -272,6 +389,9 @@ export const replicaSet = defineScenario({
       title: 'Test the connections',
       docs: ['rs-test-connections', 'rs-connectivity'],
       servers: 'all',
+      together: true,
+      commands: (k, cmd) =>
+        testsFrom(k, cmd).map((text) => ({ text, docs: 'rs-test-connections' })),
       check: connectionsTested,
       hint: (c) => {
         if (c.why.startsWith('unreachable:')) {
@@ -281,11 +401,12 @@ export const replicaSet = defineScenario({
             type: [`mongosh --host ${host} --port 27017`],
           };
         }
-        const others = [0, 1, 2].filter((j) => j !== c.server);
-        const test = c.cmd('rs-test-connections')[0]!;
+        const left = testsFrom(c.server, c.cmd).filter((_, i) =>
+          untested(c.pg, c.server).includes(others(c.server)[i]!),
+        );
         return {
           text: 'From this member, connect to each of the others. Leave each mongosh with exit:',
-          type: others.flatMap((j) => [test.replace('mongodb1.example.net', NAMES[j]!), 'exit']),
+          type: left.flatMap((line) => [line, ...c.cmd('mongosh-disconnect')]),
         };
       },
     },
@@ -293,7 +414,7 @@ export const replicaSet = defineScenario({
       id: 'connect',
       title: 'Connect mongosh to mongodb0',
       docs: ['rs-connect-mongosh'],
-      check: (pg) => (server(pg, 0).mongosh || initiated(pg).ok ? ok : no('not-connected')),
+      check: (pg) => (queries.mongoshAtHome(pg, 0) || initiated(pg).ok ? ok : no('not-connected')),
       hint: (c) => ({
         text: 'Start mongosh on mongodb0, which connects to its own mongod:',
         type: c.cmd('rs-connect-mongosh'),
@@ -304,14 +425,14 @@ export const replicaSet = defineScenario({
       title: 'Initiate the replica set',
       docs: ['rs-initiate', 'rs-hostnames'],
       check: initiated,
-      hint: (c) => ({
-        text:
-          c.why === 'other-members'
-            ? "The set was initiated with other members than the tutorial's. rs.initiate() runs once; start again from a fresh lab to follow the docs."
-            : 'Initiate the set with its three members, by hostname, from mongodb0 only:',
-        type: c.cmd('rs-initiate'),
-        where: 'mongosh',
-      }),
+      hint: (c) =>
+        c.why === 'other-members'
+          ? membersHint(c)
+          : {
+              text: 'Initiate the set with its three members, by hostname, from mongodb0 only:',
+              type: c.cmd('rs-initiate'),
+              where: 'mongosh',
+            },
     },
     {
       id: 'view-config',
@@ -346,8 +467,15 @@ export const replicaSet = defineScenario({
     {
       id: 'no-access-control',
       title: 'No access control yet',
-      docs: ['rs-no-access-control'],
+      docs: ['rs-no-access-control', 'rs-security-checklist'],
       read: true,
     },
   ],
+  proof: (pg) => {
+    const { members, primary } = queries.replicaSet(pg, SET)!;
+    const names = members.map((m) => m.host.split('.')[0]!);
+    const second = names.filter((_, i) => members[i]!.host !== primary);
+    const first = names.find((_, i) => members[i]!.host === primary);
+    return `${SET}: ${first} is PRIMARY, ${second.join(' and ')} are SECONDARY`;
+  },
 });

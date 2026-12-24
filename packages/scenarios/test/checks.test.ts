@@ -1,19 +1,24 @@
-import { exec } from '@playground/sim-core';
+import { exec, focusServer } from '@playground/sim-core';
 import type { Playground } from '@playground/sim-core';
 import { describe, expect, it } from 'vitest';
+import type { Scenario } from '../src';
 import {
+  finished,
   firewallAllows,
   goals,
   install,
   mongodStartedWith,
+  nextGoal,
   nextHint,
   packageInstalled,
   repoConfigured,
   replicaSet,
   replSetHealthy,
+  scenarios,
   selinuxPolicyInstalled,
+  stepCommands,
 } from '../src';
-import { begin, DOCMAP, typeOn } from './helpers';
+import { begin, DOCMAP, follow, typeOn, walk } from './helpers';
 
 const run = (pg: Playground, k: number, ...lines: string[]) =>
   lines.reduce((p, l) => typeOn(p, k, l), pg);
@@ -87,8 +92,8 @@ describe('checks: the firewall and mongod', () => {
     expect(firewallAllows(pg, 0, 1, 27017)).toEqual({ ok: false, why: 'blocked' });
     pg = run(pg, 1, 'sudo firewall-cmd --zone=public --add-port=27017/tcp');
     expect(firewallAllows(pg, 0, 1, 27017)).toEqual({ ok: false, why: 'runtime-only' });
-    const h = nextHint(replicaSet, pg, DOCMAP)!;
-    expect(h.server).toBe(0);
+    // mongodb0's firewall is still closed too, but the terminal is on mongodb1.
+    expect(nextHint(replicaSet, pg, DOCMAP)).toMatchObject({ step: 'firewall', server: 1 });
     pg = run(pg, 1, 'sudo firewall-cmd --permanent --zone=public --add-port=27017/tcp');
     expect(firewallAllows(pg, 0, 1, 27017)).toEqual({ ok: true });
   });
@@ -190,9 +195,15 @@ describe('checks: the firewall and mongod', () => {
 });
 
 describe('hints: questions come first', () => {
-  it('dnf waiting for y', () => {
+  const first = (pg: Playground) => nextHint(install, pg, DOCMAP)!.first;
+  const asks = (type: string) => ({ kind: 'question', type });
+
+  it('dnf waiting for y, for the step it belongs to', () => {
     const pg = run(begin(install), 0, repo({}), 'sudo yum install mongodb-org');
-    expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-dnf', type: ['y'] });
+    expect(nextHint(install, pg, DOCMAP)).toMatchObject({
+      step: 'install-mongodb',
+      first: asks('y'),
+    });
   });
 
   it('dnf waiting to remove packages: n, not y', () => {
@@ -203,29 +214,36 @@ describe('hints: questions come first', () => {
       'sudo yum install -y -q mongodb-org',
       'sudo yum remove mongodb-org',
     );
-    const h = nextHint(install, pg, DOCMAP)!;
-    expect(h).toMatchObject({ step: 'answer-dnf', type: ['n'] });
-    expect(h.text).toMatch(/^dnf lists what it will remove/);
+    expect(first(pg)).toMatchObject(asks('n'));
+    expect(first(pg)!.text).toMatch(/^dnf lists what it will remove/);
   });
 
   it('cp asking before it replaces a file', () => {
     const pg = run(begin(install), 0, 'echo 1 > a', 'echo 2 > b', 'cp -i a b');
-    expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-overwrite', type: ['n'] });
+    expect(first(pg)).toMatchObject(asks('n'));
   });
 
   it('ssh asking on the laptop, where no server has the terminal', () => {
     const left = run(begin(install), 0, 'exit');
     expect(left.at).toBeNull();
-    const step = nextHint(install, left, DOCMAP)!;
-    expect(step.server).toBe(0);
-    expect(step.text).toMatch(/^On mongodb0: /);
-    const pg = exec(left, 'ssh cloud-user@10.0.0.10').playground;
-    expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-hostkey', server: null });
+    expect(nextHint(install, left, DOCMAP)).toMatchObject({
+      server: 0,
+      first: { kind: 'server', type: null },
+    });
+    expect(first(left)!.text).toMatch(/^This step is on mongodb0\./);
+    expect(first(exec(left, 'ssh cloud-user@10.0.0.10').playground)).toMatchObject(asks('yes'));
   });
 
   it('rm asking about a write-protected file', () => {
-    const pg = run(begin(install), 0, 'rm /etc/hosts');
-    expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer-rm', type: ['n'] });
+    expect(first(run(begin(install), 0, 'rm /etc/hosts'))).toMatchObject(asks('n'));
+  });
+
+  it('a command that isn’t finished, in bash and in mongosh', () => {
+    const open = run(begin(install), 0, "echo 'one");
+    expect(first(open)).toMatchObject({ kind: 'question', type: null });
+    expect(first(run(open, 0, "two'"))).toBeNull();
+    const pg = run(begin(replicaSet), 0, 'mongosh --quiet', 'rs.initiate({');
+    expect(nextHint(replicaSet, pg, DOCMAP)!.first!.text).toMatch(/isn't finished/);
   });
 
   it('a polkit password prompt', () => {
@@ -236,7 +254,7 @@ describe('hints: questions come first', () => {
       'sudo yum install -y -q mongodb-org',
       'systemctl start mongod',
     );
-    expect(nextHint(install, pg, DOCMAP)).toMatchObject({ step: 'answer', type: [''] });
+    expect(first(pg)).toMatchObject(asks(''));
   });
 
   it('a step in mongosh while bash is open starts mongosh first, and the other way round', () => {
@@ -255,6 +273,7 @@ describe('hints: questions come first', () => {
     const h = nextHint(install, pg, DOCMAP)!;
     expect(h).toMatchObject({
       step: 'check-server-status',
+      first: { kind: 'mongosh', type: 'mongosh' },
       type: ['mongosh', ...DOCMAP.get('check-server-status')!.exact!.trim().split('\n')],
     });
     // mongod --version not typed yet, with mongosh open: the hint leaves mongosh first.
@@ -268,9 +287,82 @@ describe('hints: questions come first', () => {
     );
     const back = nextHint(install, early, DOCMAP)!;
     expect(back).toMatchObject({ step: 'verify-installation', type: ['exit', 'mongod --version'] });
-    expect(back.text).toMatch(/^Leave mongosh with exit first\./);
+    expect(back.first).toMatchObject({ kind: 'exit', type: 'exit' });
     early = run(early, 0, ...back.type);
     expect(nextHint(install, early, DOCMAP)!.step).not.toBe('verify-installation');
+  });
+});
+
+describe('the next step', () => {
+  const at = (pg: Playground, opts = {}) => {
+    const g = nextGoal(replicaSet, pg, opts)!;
+    return `${g.step}@${g.server}`;
+  };
+
+  it('stays on the server the terminal is on until its setup is done', () => {
+    let pg = begin(replicaSet);
+    expect(at(pg)).toBe('set-hostname@0');
+    pg = run(pg, 0, 'sudo hostnamectl set-hostname mongodb0.example.net');
+    expect(at(pg)).toBe('name-resolution@0');
+    expect(at(focusServer(pg, 2))).toBe('set-hostname@2');
+    const { hints } = walk(replicaSet);
+    const servers = hints.map((h) => h.server);
+    expect(servers.filter((k, i) => i > 0 && k !== servers[i - 1])).toHaveLength(5);
+  });
+
+  it('goes back to a server whose setup came undone before it tests the connections', () => {
+    let pg = begin(replicaSet);
+    while (!at(pg).startsWith('test-connections')) {
+      pg = follow(pg, nextHint(replicaSet, pg, DOCMAP)!);
+    }
+    pg = run(pg, 1, 'sudo systemctl stop mongod', 'cd');
+    expect(at(focusServer(pg, 0))).toBe('restart@1');
+  });
+
+  it('leaves optional steps out, unless asked', () => {
+    const pg = run(begin(install), 0, repo({}), 'sudo yum install -y -q mongodb-org');
+    expect(nextGoal(install, pg)!.step).toBe('verify-installation');
+    expect(nextGoal(install, pg, { optional: true })!.step).toBe('selinux-enforcement');
+  });
+});
+
+describe('what a step’s card shows', () => {
+  const shown = (sc: Scenario, id: string, k = 0) =>
+    stepCommands(
+      sc.steps.find((s) => s.id === id)!,
+      DOCMAP,
+      k,
+    );
+
+  it('has the member’s own name, and both other members to test', () => {
+    expect(shown(replicaSet, 'set-hostname', 2)).toEqual([
+      { text: 'sudo hostnamectl set-hostname mongodb2.example.net', docs: 'rs-set-hostname' },
+    ]);
+    expect(shown(replicaSet, 'test-connections', 1).map((c) => c.text)).toEqual([
+      'mongosh --host mongodb0.example.net --port 27017',
+      'mongosh --host mongodb2.example.net --port 27017',
+    ]);
+  });
+
+  it('keeps a command that goes over two lines in one piece', () => {
+    const [install1, ...rest] = shown(install, 'selinux-prerequisites');
+    expect(rest).toEqual([]);
+    expect(install1!.text.split('\n')).toHaveLength(2);
+    expect(shown(install, 'selinux-build').map((c) => c.text)).toEqual([
+      'cd mongodb-selinux',
+      'make',
+    ]);
+  });
+
+  it('is where the hints point, on a lab without mistakes', () => {
+    for (const sc of scenarios) {
+      for (const { step, server, first, type } of walk(sc, { optional: true }).hints) {
+        if (first?.kind === 'question') continue;
+        const own = type.filter((l) => l !== 'exit' && l !== first?.type);
+        const cards = shown(sc, step, server).map((c) => c.text);
+        expect(cards, `${sc.id}: ${step}`).toEqual(expect.arrayContaining(own));
+      }
+    }
   });
 });
 
@@ -320,18 +412,17 @@ describe('progress', () => {
 describe('hints for mistakes: commands from the doc map', () => {
   it('a wrong /etc/hosts line, and bindIp without localhost', () => {
     let pg = begin(replicaSet);
-    for (const k of [0, 1, 2])
-      pg = run(pg, k, `sudo hostnamectl set-hostname mongodb${k}.example.net`);
     pg = run(
       pg,
       0,
+      'sudo hostnamectl set-hostname mongodb0.example.net',
       "printf '10.0.0.99 mongodb1.example.net\\n' | sudo tee -a /etc/hosts > /dev/null",
     );
     const h = nextHint(replicaSet, pg, DOCMAP)!;
     expect(h).toMatchObject({ step: 'name-resolution', server: 0 });
     expect(h.type[0]).toBe("sudo sed -i '/ mongodb1\\.example\\.net/d' /etc/hosts");
-    for (const line of h.type) pg = run(pg, 0, line);
-    expect(nextHint(replicaSet, pg, DOCMAP)).toMatchObject({ step: 'name-resolution', server: 1 });
+    pg = follow(pg, h);
+    expect(nextHint(replicaSet, pg, DOCMAP)).toMatchObject({ step: 'firewall', server: 0 });
   });
 
   it('bindIp without localhost gets the doc map’s reset, for this member', () => {
@@ -364,5 +455,134 @@ describe('hints for mistakes: commands from the doc map', () => {
         "sudo sed -i 's/bindIp: [^ ]*/bindIp: localhost,mongodb0.example.net/' /etc/mongod.conf",
       ],
     });
+  });
+
+  it('names what is left of the firewall step, one command at a time', () => {
+    let pg = begin(replicaSet);
+    const left = () => {
+      const h = nextHint(replicaSet, pg, DOCMAP)!;
+      return h.step === 'firewall' ? h.type : [];
+    };
+    while (!left().length) pg = follow(pg, nextHint(replicaSet, pg, DOCMAP)!);
+    const [source, port, reload] = left();
+    pg = run(pg, 0, source!);
+    expect(left()).toEqual([port, reload]);
+    pg = run(pg, 0, port!);
+    expect(left()).toEqual([reload]);
+    pg = run(pg, 0, reload!);
+    expect(left()).toEqual([]);
+  });
+
+  /** A mistake on mongodb0, the step whose hint has to undo it, and how the hint starts. */
+  const FW = 'sudo firewall-cmd --permanent';
+  const CONF = '/etc/mongod.conf';
+  const MISTAKES: [name: string, step: string, text: RegExp, lines: string[]][] = [
+    [
+      'the subnet in another zone',
+      'firewall',
+      /in the home zone here/,
+      [`${FW} --zone=home --add-source=10.0.0.0/24`],
+    ],
+    [
+      'a member in a zone that comes first',
+      'firewall',
+      /^The drop zone here/,
+      [
+        `${FW} --zone=drop --add-source=10.0.0.11`,
+        `${FW} --zone=internal --add-source=10.0.0.0/24`,
+      ],
+    ],
+    [
+      'rules in the running firewall only',
+      'firewall',
+      /running firewall only/,
+      [
+        'sudo firewall-cmd --zone=internal --add-source=10.0.0.0/24',
+        'sudo firewall-cmd --zone=internal --add-port=27017/tcp',
+      ],
+    ],
+    [
+      'another name for the set',
+      'replica-set-name',
+      /another name/,
+      [`sudo sed -i 's/^#replication:/replication:\\n  replSetName: "rs1"/' ${CONF}`],
+    ],
+    [
+      'replication without a name',
+      'replica-set-name',
+      /without a name/,
+      [`sudo sed -i 's/^#replication:/replication:\\n  oplogSizeMB: 990/' ${CONF}`],
+    ],
+    [
+      'no replication section',
+      'replica-set-name',
+      /no replication section/,
+      [`sudo sed -i '/^#replication:/d' ${CONF}`],
+    ],
+    [
+      'another member’s name in bindIp',
+      'bind-ip',
+      /own name/,
+      [`sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb1.example.net/' ${CONF}`],
+    ],
+    ['no bindIp line', 'bind-ip', /no bindIp line/, [`sudo sed -i '/bindIp:/d' ${CONF}`]],
+    [
+      'no net section',
+      'bind-ip',
+      /no bindIp line/,
+      [`sudo sed -i -e '/^net:/d' -e '/port:/d' -e '/bindIp:/d' ${CONF}`],
+    ],
+  ];
+  for (const [name, step, text, lines] of MISTAKES) {
+    it(`${name}: a hint about it, and the hints still finish the lab`, () => {
+      const { pg, hints } = walk(replicaSet, { from: run(begin(replicaSet), 0, ...lines) });
+      expect(finished(replicaSet, pg)).toBe(true);
+      expect(hints.find((h) => h.step === step && h.server === 0)!.text).toMatch(text);
+      expect(hints.length).toBeLessThan(45);
+    });
+  }
+
+  it('rs.initiate() without the members: adds them, or says to start again', () => {
+    let pg = begin(replicaSet);
+    let h = nextHint(replicaSet, pg, DOCMAP)!;
+    while (h.step !== 'initiate') {
+      pg = follow(pg, h);
+      h = nextHint(replicaSet, pg, DOCMAP)!;
+    }
+    const alone = run(pg, 0, 'rs.initiate()');
+    expect(nextHint(replicaSet, alone, DOCMAP)!.type).toEqual([
+      'rs.add( { host: "mongodb1.example.net:27017" } )',
+      'rs.add( { host: "mongodb2.example.net:27017" } )',
+    ]);
+    expect(finished(replicaSet, walk(replicaSet, { from: alone }).pg)).toBe(true);
+    const byAddress = run(
+      pg,
+      0,
+      'rs.initiate({_id: "rs0", members: [{_id: 0, host: "10.0.0.10:27017"}]})',
+    );
+    expect(nextHint(replicaSet, byAddress, DOCMAP)).toMatchObject({ type: [], first: null });
+    expect(nextHint(replicaSet, byAddress, DOCMAP)!.text).toMatch(/Press Reset/);
+  });
+
+  it('mongosh on mongodb0 that is connected to another member is left first', () => {
+    let pg = begin(replicaSet);
+    let h = nextHint(replicaSet, pg, DOCMAP)!;
+    while (h.step !== 'connect') {
+      pg = follow(pg, h);
+      h = nextHint(replicaSet, pg, DOCMAP)!;
+    }
+    pg = run(pg, 0, 'exit', 'mongosh --quiet --host mongodb1.example.net');
+    expect(nextHint(replicaSet, pg, DOCMAP)).toMatchObject({
+      step: 'connect',
+      first: { kind: 'exit' },
+      type: ['exit', 'mongosh'],
+    });
+  });
+
+  it('says what the finished lab built', () => {
+    expect(install.proof(walk(install).pg)).toBe('mongod 9.0.9, listening on 127.0.0.1:27017');
+    expect(replicaSet.proof(walk(replicaSet).pg)).toMatch(
+      /^rs0: mongodb0 is PRIMARY, mongodb1 and mongodb2 are SECONDARY$/,
+    );
   });
 });

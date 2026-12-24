@@ -8,7 +8,6 @@ import {
   ranInShell,
   repoConfigured,
   selinuxPolicyInstalled,
-  typed,
 } from './checks';
 import type { Docmap, Hint, HintContext } from './define';
 import { defineScenario, no, ok } from './define';
@@ -25,12 +24,18 @@ function clone(pg: Playground, k: number): string | null {
   );
   return make ? make.slice(0, -'/Makefile'.length) : null;
 }
-const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
-/** A path as the learner would type it: ~ for the home directory. */
-const short = (pg: Playground, k: number, path: string) => {
-  const home = server(pg, k).shell.home;
-  return path === home ? '~' : path.startsWith(home + '/') ? `~${path.slice(home.length)}` : path;
+const atHome = ({ pg, server: k }: HintContext) => {
+  const { cwd, home } = server(pg, k).shell;
+  return cwd === home;
 };
+
+/** A command to run in the policy's clone, after the cd that leads there, if one is needed. */
+function goTo({ pg, server: k }: HintContext, dir: string, command: string): string[] {
+  const { cwd, home } = server(pg, k).shell;
+  if (cwd === dir) return [command];
+  const to = dir === `${cwd}/mongodb-selinux` ? 'mongodb-selinux' : dir.replace(`${home}/`, '~/');
+  return [`cd ${to}`, command];
+}
 
 function repoHint(c: HintContext): Hint {
   const write = c.cmd('configure-repository');
@@ -146,7 +151,7 @@ export const install = defineScenario({
       check: (pg, k) => (clone(pg, k) ? ok : no('not-cloned')),
       hint: (c) => ({
         text: 'Clone the policy into your home directory:',
-        type: ['cd', ...c.cmd('selinux-download')],
+        type: atHome(c) ? c.cmd('selinux-download') : ['cd', ...c.cmd('selinux-download')],
       }),
     },
     {
@@ -159,10 +164,7 @@ export const install = defineScenario({
         const dir = clone(c.pg, c.server);
         return {
           text: 'Build the policy in the clone:',
-          type: [
-            `cd ${dir ? short(c.pg, c.server, parentOf(dir)) : '~'}`,
-            ...c.cmd('selinux-build'),
-          ],
+          type: dir ? goTo(c, dir, c.cmd('selinux-build')[1]!) : c.cmd('selinux-build'),
         };
       },
     },
@@ -176,10 +178,7 @@ export const install = defineScenario({
         const dir = clone(c.pg, c.server);
         return {
           text: 'Install the built policy. semodule needs root, so it runs with sudo:',
-          type: [
-            `cd ${dir ? short(c.pg, c.server, dir) : '~/mongodb-selinux'}`,
-            ...c.cmd('selinux-apply'),
-          ],
+          type: goTo(c, dir ?? '~/mongodb-selinux', c.cmd('selinux-apply')[0]!),
         };
       },
     },
@@ -230,8 +229,9 @@ export const install = defineScenario({
       id: 'connect',
       title: 'Connect with mongosh',
       docs: ['begin-using-mongodb'],
+      // A line in mongosh's history: it was connected before.
       check: (pg, k) =>
-        server(pg, k).mongosh || queries.ranInShell(server(pg, k), typed('mongosh'))
+        queries.mongoshAtHome(pg, k) || queries.ranInMongosh(server(pg, k), /./)
           ? ok
           : no('not-connected'),
       hint: (c) => ({
@@ -251,4 +251,8 @@ export const install = defineScenario({
       }),
     },
   ],
+  proof: (pg) => {
+    const [version] = server(pg, 0).rpm['mongodb-org-server']!.evr.split('-');
+    return `mongod ${version}, listening on ${queries.mongodListens(server(pg, 0)).join(', ')}`;
+  },
 });

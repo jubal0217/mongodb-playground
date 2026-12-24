@@ -258,5 +258,7 @@
   anchor: disconnect-from-a-deployment
   section: mongosh › Connect to a Deployment › Disconnect from a Deployment
   kind: official
+  exact: |
+    exit
   notes: [outside-manual-no-v9-prefix]
-  last_verified: 2026-10-07
+  last_verified: 2026-12-24

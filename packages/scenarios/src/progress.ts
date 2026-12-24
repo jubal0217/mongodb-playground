@@ -1,5 +1,5 @@
 import type { Playground } from '@playground/sim-core';
-import type { Docmap, Scenario, Step, Verdict, Where } from './define';
+import type { Docmap, Scenario, Step, Verdict } from './define';
 import { commandsOf, serversOf } from './define';
 
 /** One step on one server. */
@@ -27,125 +27,156 @@ export function goals(sc: Scenario, pg: Playground): Goal[] {
   );
 }
 
+const required = (g: Goal) => g.status === 'todo' && !g.optional;
+
 /** Whether every step is done, leaving out optional steps and steps to read. */
-export const finished = (sc: Scenario, pg: Playground): boolean =>
-  goals(sc, pg).every((g) => g.status !== 'todo' || g.optional);
+export const finished = (sc: Scenario, pg: Playground, all = goals(sc, pg)): boolean =>
+  !all.some(required);
+
+/**
+ * The next step, and the server to do it on. Steps go in order, but one server's before the
+ * next server's, up to a step that needs them all ready (`together`) or that is for other
+ * servers. The server the terminal is on goes first, if it has something left to do.
+ */
+export function nextGoal(
+  sc: Scenario,
+  pg: Playground,
+  opts: { optional?: boolean } = {},
+  all = goals(sc, pg),
+): Goal | null {
+  const todo = all.filter((g) => (opts.optional ? g.status === 'todo' : required(g)));
+  if (!todo.length) return null;
+  const stage = stages(sc);
+  const first = Math.min(...todo.map((g) => stage.get(g.step)!));
+  const now = todo.filter((g) => stage.get(g.step) === first);
+  const server = now.some((g) => g.server === pg.at)
+    ? pg.at
+    : Math.min(...now.map((g) => g.server));
+  return now.find((g) => g.server === server)!;
+}
+
+/** Each step's stage: the steps of one stage are for the same servers, and done one server at a time. */
+function stages(sc: Scenario): Map<string, number> {
+  const of = new Map<string, number>();
+  let stage = 0;
+  let before: string | null = null;
+  for (const st of sc.steps) {
+    const servers = serversOf(sc, st).join();
+    if (st.together || (before !== null && servers !== before)) stage++;
+    of.set(st.id, stage);
+    before = servers;
+  }
+  return of;
+}
+
+/** What comes before the step's own commands: an answer the terminal waits for, or a move. */
+export interface First {
+  kind: 'question' | 'server' | 'exit' | 'mongosh';
+  text: string;
+  /** What to type for it, or null when typing isn't what it takes. */
+  type: string | null;
+}
 
 export interface NextHint {
-  /** The step it's for, or a question the terminal waits on. */
   step: string;
-  /**
-   * The server to type on, or null for the laptop, where only a question can wait. When it isn't
-   * the one the terminal is on, switch to it first.
-   */
-  server: number | null;
+  /** The server to do it on. When the terminal isn't there, `first` says so. */
+  server: number;
+  first: First | null;
+  /** The step's own hint, in the lab's words. */
   text: string;
-  /** Lines to type, in order, on that server. */
+  /** The commands still to type on that server, in order, leaving or starting mongosh included. */
   type: string[];
 }
 
 /**
- * The next thing to do: a question the terminal waits on, else the first step not done, on the
- * first server it isn't done on, in the lab's words, with doc map commands and the lab's own
- * lines around them. With `optional`, optional steps count too. Null when no question waits and
- * every step it counts is done.
+ * The next thing to do: the next goal's hint, with doc map commands and the lab's own lines
+ * around them. With `optional`, optional steps count too. Null when every step it counts is done.
  */
 export function nextHint(
   sc: Scenario,
   pg: Playground,
   docmap: Docmap,
   opts: { optional?: boolean } = {},
+  all = goals(sc, pg),
 ): NextHint | null {
-  const waiting = questionHint(pg);
-  if (waiting) return waiting;
-  for (const st of sc.steps) {
-    if (st.read || (st.optional && !opts.optional)) continue;
-    for (const k of serversOf(sc, st)) {
-      const v = verdict(st, pg, k);
-      if (v.ok) continue;
-      const h = st.hint!({ pg, server: k, why: v.why, cmd: (id) => commandsOf(docmap, id) });
-      return place(pg, k, st.id, h.text, h.type, h.where ?? 'bash');
-    }
+  const goal = nextGoal(sc, pg, opts, all);
+  if (!goal) return null;
+  const { step, server, why = '' } = goal;
+  const st = sc.steps.find((s) => s.id === step)!;
+  const h = st.hint!({ pg, server, why, cmd: (id) => commandsOf(docmap, id) });
+  const move = mongosh(pg, server, h.where === 'mongosh', h.type);
+  const type = move ? [move.type!, ...h.type] : h.type;
+  return { step, server, first: question(pg) ?? elsewhere(pg, server) ?? move, text: h.text, type };
+}
+
+/** The step is on a server the terminal isn't on. */
+const elsewhere = (pg: Playground, server: number): First | null =>
+  pg.at === server
+    ? null
+    : {
+        kind: 'server',
+        text: `This step is on ${pg.servers[server]!.name}. Click its card above the terminal.`,
+        type: null,
+      };
+
+/** A bash command needs mongosh closed on that server, and a mongosh command needs it open. */
+function mongosh(pg: Playground, server: number, wanted: boolean, type: string[]): First | null {
+  const open = !!pg.servers[server]!.mongosh;
+  if (open && !wanted) {
+    return { kind: 'exit', text: 'Leave mongosh, since this is a shell command.', type: 'exit' };
+  }
+  if (!open && wanted && type[0] !== 'mongosh') {
+    return {
+      kind: 'mongosh',
+      text: 'Start mongosh, since this command runs in it.',
+      type: 'mongosh',
+    };
   }
   return null;
 }
 
-/** The hint's lines, after leaving mongosh or starting it, as the step needs. */
-function place(
-  pg: Playground,
-  k: number,
-  step: string,
-  text: string,
-  type: string[],
-  where: Where,
-): NextHint {
-  if (pg.at !== k) text = `On ${pg.servers[k]!.name}: ${text}`;
-  const inMongosh = !!pg.servers[k]?.mongosh;
-  const opensMongosh = /^mongosh\b/.test(type[0] ?? '');
-  if (where === 'bash' && inMongosh) {
+/** What the terminal waits for: an answer, or the rest of a command that isn't finished. */
+export function question(pg: Playground): First | null {
+  const { ask, pending, at } = pg;
+  const asks = (text: string, type: string): First => ({ kind: 'question', text, type });
+  if (ask?.kind === 'dnf') {
+    if (ask.step === 'remove') {
+      return asks(
+        'dnf lists what it will remove and waits. Type n to keep the packages: none of the steps removes any.',
+        'n',
+      );
+    }
+    return asks(
+      ask.step === 'gpg'
+        ? "dnf asks whether to import MongoDB's signing key. It's the key from the repository file, so type y."
+        : 'dnf lists what it will install and waits. Type y to go ahead.',
+      'y',
+    );
+  }
+  if (ask?.kind === 'rm') {
+    return asks('rm is asking before it removes something. Type n to keep it.', 'n');
+  }
+  if (ask?.kind === 'overwrite') {
+    return asks(
+      `${ask.prog} is asking before it replaces a file. Type n to keep the file as it is.`,
+      'n',
+    );
+  }
+  if (ask?.kind === 'hostkey') {
+    return asks("ssh asks whether to trust the server's key the first time. Type yes.", 'yes');
+  }
+  if (ask) {
+    return asks(
+      'A password prompt is waiting, and no password works on these servers. Press Enter, then use sudo.',
+      '',
+    );
+  }
+  if (pending || (at !== null && pg.servers[at]!.mongosh?.pending)) {
     return {
-      step,
-      server: k,
-      text: `Leave mongosh with exit first. ${text}`,
-      type: ['exit', ...type],
+      kind: 'question',
+      text: "The last command isn't finished, so the terminal waits for the rest of it. Type it, or press Ctrl+C to drop the command.",
+      type: null,
     };
   }
-  if (where === 'mongosh' && !inMongosh && !opensMongosh) {
-    return { step, server: k, text: `Start mongosh first. ${text}`, type: ['mongosh', ...type] };
-  }
-  return { step, server: k, text, type };
-}
-
-function questionHint(pg: Playground): NextHint | null {
-  const { ask, at } = pg;
-  if (!ask) return null;
-  if (ask.kind === 'dnf' && ask.step === 'remove') {
-    return {
-      step: 'answer-dnf',
-      server: at,
-      text: 'dnf lists what it will remove and waits. Type n to keep the packages: none of the steps removes any.',
-      type: ['n'],
-    };
-  }
-  if (ask.kind === 'dnf') {
-    return {
-      step: 'answer-dnf',
-      server: at,
-      text:
-        ask.step === 'gpg'
-          ? "dnf asks whether to import MongoDB's signing key. It's the key from the repository file, so type y."
-          : 'dnf lists what it will install and waits. Type y to go ahead.',
-      type: ['y'],
-    };
-  }
-  if (ask.kind === 'rm') {
-    return {
-      step: 'answer-rm',
-      server: at,
-      text: 'rm is asking before it removes something. Type n to keep it.',
-      type: ['n'],
-    };
-  }
-  if (ask.kind === 'overwrite') {
-    return {
-      step: 'answer-overwrite',
-      server: at,
-      text: `${ask.prog} is asking before it replaces a file. Type n to keep the file as it is.`,
-      type: ['n'],
-    };
-  }
-  if (ask.kind === 'hostkey') {
-    return {
-      step: 'answer-hostkey',
-      server: at,
-      text: "ssh asks whether to trust the server's key the first time. Type yes.",
-      type: ['yes'],
-    };
-  }
-  return {
-    step: 'answer',
-    server: at,
-    text: 'A password prompt is waiting, and no password works on these servers. Press Enter, then use sudo.',
-    type: [''],
-  };
+  return null;
 }
