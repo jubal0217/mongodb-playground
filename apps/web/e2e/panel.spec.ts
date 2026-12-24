@@ -56,10 +56,13 @@ async function follow(page: Page): Promise<boolean> {
   }
   const ask = card(page).getByRole('button', { name: 'Need a hint?' });
   if (await ask.isVisible()) await ask.click();
+  // The lab's clock can finish the last step by itself, and then no command is marked any more.
   const marked = card(page).locator('.cmd[data-marked] code');
-  // Only the last step can wait for the lab's clock: its command is typed, and no one is elected.
-  if (/rs\.status/.test((await marked.textContent())!)) await page.waitForTimeout(500);
-  await run(page, (await marked.textContent())!);
+  const command = await marked.textContent({ timeout: 2000 }).catch(() => null);
+  if (!command) return true;
+  await run(page, command);
+  // Until the members have elected a primary, there is nothing to do but ask again.
+  if (command.includes('rs.status')) await page.waitForTimeout(500);
   return true;
 }
 
