@@ -1,15 +1,28 @@
 import type { LabText } from '../lab/text';
 import type { ServerName } from './ServerCards';
 import { IconKey } from './IconKey';
+import type { LessonLink } from './LessonLinks';
+import { LessonLinks } from './LessonLinks';
 import { ProvIcon } from './ProvIcon';
 import { Blocks } from './Words';
 
 /** The About tab of a lab: its goal, its servers, and where it differs from the docs. */
-export function AboutLab({ text, servers }: { text: LabText; servers: readonly ServerName[] }) {
+export function AboutLab({
+  text,
+  servers,
+  lessons,
+}: {
+  text: LabText;
+  servers: readonly ServerName[];
+  lessons: readonly LessonLink[];
+}) {
   return (
     <div className="about-lab">
       <h2>Goal</h2>
       <Blocks blocks={text.goal} />
+      <h2>Lessons</h2>
+      <p>They explain what the steps set up. The lab stays as you left it while you read.</p>
+      <LessonLinks lessons={lessons} />
       <h2>Servers</h2>
       <table>
         <thead>

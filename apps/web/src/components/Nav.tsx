@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const links = [
   { href: '/', label: 'Home' },
+  { href: '/modules', label: 'Modules' },
   { href: '/play/install', label: 'Playground' },
   { href: '/about/', label: 'About' },
   { href: '/licensing/', label: 'Licensing' },
@@ -14,9 +15,11 @@ const links = [
 export function Nav() {
   const path = usePathname() ?? '/';
   const norm = (p: string) => (p.length > 1 ? p.replace(/\/$/, '') : p);
-  // The playground is one place, whichever lab is open in it.
+  // The modules and the playground are one place each, whichever lesson or lab is open.
   const here = (href: string) =>
-    href.startsWith('/play/') ? path.startsWith('/play/') : norm(path) === norm(href);
+    /^\/(play|modules)\b/.test(href)
+      ? path.split('/')[1] === href.split('/')[1]
+      : norm(path) === norm(href);
   return (
     <nav aria-label="Main">
       <ul className="nav">

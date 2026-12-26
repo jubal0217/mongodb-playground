@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { scenarios } from '@playground/scenarios';
+import { plain } from '../content/markdown';
 import { DOCMAP } from '../terminal/fakes';
 import { rowOf } from './rows';
 import { script, stepInfos } from './steps';
-import { loadLabText, parseLabText, plain } from './text';
+import { loadLabText, parseLabText } from './text';
 
 const textOf = (sc: (typeof scenarios)[number]) =>
   loadLabText(

@@ -3,10 +3,10 @@ import type { DocmapEntry } from '@playground/docmap/schema';
 import type { Docmap, Scenario } from '@playground/scenarios';
 import { inOrder, serversOf, stepCommands } from '@playground/scenarios';
 import { Blocks, Words } from '../components/Words';
+import { plain } from '../content/markdown';
 import type { Row } from './rows';
 import { linkOf, rowFrom, sectionOf, sourceOf } from './rows';
 import type { LabText } from './text';
-import { plain } from './text';
 
 /** Where a step comes from: a section of the docs, or another source. */
 export interface Source {

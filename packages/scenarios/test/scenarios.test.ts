@@ -76,7 +76,10 @@ describe('scenarios: the doc map', () => {
   it('every entry a step names exists, and the others are for hints or for docs-check alone', () => {
     const named = new Set(scenarios.flatMap((sc) => sc.steps.flatMap((st) => st.docs)));
     for (const id of named) expect(DOCMAP.has(id), id).toBe(true);
-    const unused = [...DOCMAP.keys()].filter((id) => !named.has(id));
+    // lessons.yaml is for the lessons, whose own test looks for entries nothing uses.
+    const unused = loadDocmap('9.0')
+      .filter((e) => e.file !== 'lessons.yaml' && !named.has(e.id))
+      .map((e) => e.id);
     const hints = [
       'restore-mongod-conf',
       'mongosh-disconnect',

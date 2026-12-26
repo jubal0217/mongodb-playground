@@ -751,7 +751,7 @@ a.prov {
   grid-template-columns: 1fr auto;
   align-items: baseline;
   gap: var(--space-2xs) var(--space-md);
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-sm);
 }
 .progress b,
 .strip b {
@@ -900,6 +900,9 @@ a.prov {
   gap: var(--space-2xs) var(--space-md);
   margin-top: calc(-1 * var(--space-sm));
   font-size: var(--text-body-small);
+}
+.step-head + .step-say {
+  margin-top: calc(-1 * var(--space-2xs));
 }
 .done-tag {
   display: inline-flex;
@@ -1168,6 +1171,291 @@ a.prov {
 .summary-docs {
   gap: var(--space-2xs);
 }
+/* A lesson: each section has its text on the left, and what it is about beside it. */
+/* Small enough not to push the lines of a paragraph apart. The whole link takes the click. */
+.doc-link .prov {
+  min-width: 18px;
+  min-height: 18px;
+  border-width: 1px;
+  vertical-align: -3px;
+}
+.doc-link .prov svg {
+  width: 13px;
+  height: 13px;
+}
+.crumbs,
+.toc,
+.lesson-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-body-small);
+}
+.crumbs li + li::before {
+  content: '/';
+  margin-inline: var(--space-sm);
+  color: var(--muted);
+}
+.crumbs [aria-current] {
+  color: var(--muted);
+}
+.toc,
+.lesson-list,
+.lesson-text ul {
+  display: grid;
+  gap: var(--space-xs);
+}
+.lesson-list {
+  gap: var(--space-md);
+}
+.lesson-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-lg);
+}
+.lesson-list a {
+  font-weight: 600;
+}
+.lesson-list p {
+  grid-column: 1 / -1;
+}
+.labs .lesson-list {
+  width: 100%;
+}
+.lesson,
+.lesson-text,
+.lesson-side,
+.lesson-end {
+  display: grid;
+  gap: var(--space-lg);
+  align-content: start;
+}
+.lesson {
+  gap: var(--space-3xl);
+}
+/* The right column has room for 80 characters of terminal output. */
+.lesson-top,
+.lesson-part {
+  display: grid;
+  grid-template-columns: minmax(20rem, 1fr) minmax(0, 47rem);
+  gap: var(--space-xl) var(--space-3xl);
+}
+.lesson-part {
+  padding-top: var(--space-2xl);
+  border-top: 1px solid var(--line);
+}
+.lesson p,
+.lesson-text ul {
+  max-width: var(--measure);
+}
+.lesson-text ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.lesson-side {
+  gap: var(--space-xl);
+}
+.lesson-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl) var(--space-3xl);
+  align-content: start;
+}
+.lesson-facts > * {
+  display: grid;
+  gap: var(--space-sm);
+  align-content: start;
+}
+.lesson-facts h2 {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+.exhibit {
+  margin: 0;
+  min-width: 0;
+}
+.exhibit figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+.exhibit-from {
+  display: flex;
+  gap: var(--space-2xs);
+  margin-left: auto;
+}
+.exhibit pre {
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  font-family: var(--f-mono);
+  font-size: var(--text-terminal);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.docs-block {
+  background: var(--panel);
+}
+.docs-block + p {
+  margin-top: var(--space-xs);
+}
+.shot {
+  border: 1px solid var(--term-line);
+  background: var(--term-bg);
+  color: var(--term-fg);
+  line-height: 1.35;
+}
+.shot b {
+  color: var(--term-cmd);
+  font-weight: 400;
+}
+.shot-line {
+  display: block;
+}
+/* Lines left out: a gap with a dotted rule, not a line of its own. */
+.shot-cut {
+  display: block;
+  width: 6ch;
+  margin-block: var(--space-xs);
+  border-top: 2px dotted var(--term-dim);
+}
+table.exhibit {
+  width: 100%;
+  border-collapse: collapse;
+}
+.exhibit th,
+.exhibit td {
+  padding: var(--space-sm) var(--space-lg) var(--space-sm) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.exhibit td:first-child code {
+  overflow-wrap: normal;
+}
+.exhibit th {
+  font-family: var(--f-display);
+  letter-spacing: 0.02em;
+}
+.callout {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+.callout-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--accent-ink);
+  font-family: var(--f-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.callout-lab {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+}
+.callout-lab .callout-label {
+  color: var(--warn-ink);
+}
+.lesson .callout p {
+  max-width: 68ch;
+}
+.docs-list {
+  margin: 0;
+  padding-left: 1.6em;
+  columns: 2;
+  column-gap: var(--space-3xl);
+}
+.page .docs-list {
+  max-width: none;
+}
+.docs-list[role='list'] {
+  padding-left: 0;
+  list-style: none;
+}
+.docs-list li {
+  padding-bottom: var(--space-xs);
+  break-inside: avoid;
+}
+.lesson-end {
+  gap: var(--space-2xl);
+  padding-top: var(--space-2xl);
+  border-top: 1px solid var(--line);
+}
+.lesson-end section {
+  display: grid;
+  gap: var(--space-md);
+}
+.lesson-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+.drawing figcaption {
+  max-width: 68ch;
+  margin: var(--space-md) 0 0;
+}
+.rs-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rs-figure text {
+  fill: var(--fg);
+  font-family: var(--f-body);
+  font-size: var(--text-body);
+  text-anchor: middle;
+}
+.rs-figure .names text {
+  font-family: var(--f-display);
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+.rs-figure .roles text {
+  font-size: var(--text-body-small);
+}
+.rs-figure .key text {
+  font-size: var(--text-body-small);
+  text-anchor: start;
+}
+.rs-figure rect {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+}
+.rs-figure .primary {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+.rs-figure path {
+  fill: none;
+}
+.rs-figure .flow path,
+.rs-figure .flow-key {
+  stroke: var(--accent);
+  stroke-width: 2;
+  marker-end: url(#arrow);
+}
+.rs-figure .tip {
+  fill: var(--accent);
+}
+.rs-figure .beat path,
+.rs-figure .beat-key {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
 /* What each change on the panel moves, once. Under reduced motion only the end state shows. */
 @media (prefers-reduced-motion: no-preference) {
   .step-card,
@@ -1274,7 +1562,9 @@ a.prov {
   }
 }
 @media (max-width: 959px) {
-  .play {
+  .play,
+  .lesson-top,
+  .lesson-part {
     grid-template-columns: minmax(0, 1fr);
   }
   .lab-do {
@@ -1293,6 +1583,10 @@ a.prov {
   }
 }
 @media (max-width: 719px) {
+  .docs-list {
+    columns: 1;
+  }
+  .lesson-facts,
   .page-2,
   .site-footer .wrap {
     grid-template-columns: minmax(0, 1fr);

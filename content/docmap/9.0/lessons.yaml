@@ -1,0 +1,285 @@
+# Doc map for MongoDB 9.0. Commands, file contents and values quoted here come from the MongoDB documentation, (c) MongoDB, Inc., licensed CC BY-NC-SA 3.0 US. See LICENSE-content.
+# What only the lessons in content/en/modules/ link to, quote or type.
+
+- id: community-packages
+  page: MongoDB Community Edition Packages
+  url: https://www.mongodb.com/docs/v9.0/administration/community-packages/
+  anchor: packages
+  section: MongoDB Community Edition Packages › Packages
+  kind: official
+  notes: [calls-the-extra-package-mongodb-database-tools-extra]
+  last_verified: 2026-12-26
+
+- id: distribution-packages
+  page: MongoDB Community Edition Packages
+  url: https://www.mongodb.com/docs/v9.0/administration/community-packages/
+  anchor: distribution-packages
+  section: MongoDB Community Edition Packages › Considerations › Distribution Packages
+  kind: official
+  last_verified: 2026-12-26
+
+- id: configuration-options
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: file-format
+  section: Self-Managed Configuration File Options › File Format
+  kind: official
+  last_verified: 2026-12-26
+
+- id: selinux-supported-configuration
+  page: Configure the MongoDB SELinux Policy
+  url: https://www.mongodb.com/docs/v9.0/tutorial/selinux/mongodb-policy/
+  anchor: supported-configuration
+  section: Configure the MongoDB SELinux Policy › About This Task › Supported Configuration
+  kind: official
+  last_verified: 2026-12-26
+
+- id: selinux-policy-coverage
+  page: Configure the MongoDB SELinux Policy
+  url: https://www.mongodb.com/docs/v9.0/tutorial/selinux/mongodb-policy/
+  anchor: policy-coverage
+  section: Configure the MongoDB SELinux Policy › About This Task › Policy Coverage
+  kind: official
+  last_verified: 2026-12-26
+
+- id: checklist-selinux
+  page: Security Checklist for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/security-checklist/
+  anchor: -enforce-mandatory-access-controls
+  section: Security Checklist for Self-Managed Deployments › Enforce Mandatory Access Controls
+  kind: official
+  last_verified: 2026-12-26
+
+- id: enable-access-control
+  page: Enable Access Control on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/enable-authentication/
+  anchor: access-control-resources
+  section: Enable Access Control on Self-Managed Deployments › Access Control Resources
+  kind: official
+  last_verified: 2026-12-26
+
+- id: transparent-hugepages
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: enable-transparent-hugepages-thp
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP)
+  kind: official
+  last_verified: 2026-12-26
+
+- id: list-directories
+  page: ls(1) manual page
+  url: https://man7.org/linux/man-pages/man1/ls.1.html
+  section: Where the data and logs go
+  kind: extra
+  method:
+    command: ls -ld /var/lib/mongo /var/log/mongodb
+    kind: extra
+    source: ls(1)
+  last_verified: 2026-12-26
+
+- id: show-mongod-conf
+  page: cat(1) manual page
+  url: https://man7.org/linux/man-pages/man1/cat.1.html
+  section: Where the data and logs go
+  kind: extra
+  method:
+    command: cat /etc/mongod.conf
+    kind: extra
+    source: cat(1)
+  last_verified: 2026-12-26
+
+- id: replication-overview
+  page: Replication and Replica Set Fundamentals
+  url: https://www.mongodb.com/docs/v9.0/replication/
+  anchor: replication-in-mongodb
+  section: Replication and Replica Set Fundamentals › Replication in MongoDB
+  kind: official
+  last_verified: 2026-12-26
+
+- id: replication-failover
+  page: Replication and Replica Set Fundamentals
+  url: https://www.mongodb.com/docs/v9.0/replication/
+  anchor: automatic-failover
+  section: Replication and Replica Set Fundamentals › Automatic Failover
+  kind: official
+  last_verified: 2026-12-26
+
+- id: replication-read-preference
+  page: Replication and Replica Set Fundamentals
+  url: https://www.mongodb.com/docs/v9.0/replication/
+  anchor: read-preference
+  section: Replication and Replica Set Fundamentals › Read Operations › Read Preference
+  kind: official
+  last_verified: 2026-12-26
+
+- id: replica-set-oplog
+  page: Replica Set Oplog
+  url: https://www.mongodb.com/docs/v9.0/core/replica-set-oplog/
+  anchor: replica-set-oplog
+  section: Replica Set Oplog
+  kind: official
+  last_verified: 2026-12-26
+
+- id: election-heartbeats
+  page: Replica Set Elections
+  url: https://www.mongodb.com/docs/v9.0/core/replica-set-elections/
+  anchor: heartbeats
+  section: Replica Set Elections › Factors and Conditions that Affect Elections › Heartbeats
+  kind: official
+  last_verified: 2026-12-26
+
+- id: election-network-partition
+  page: Replica Set Elections
+  url: https://www.mongodb.com/docs/v9.0/core/replica-set-elections/
+  anchor: network-partition
+  section: Replica Set Elections › Factors and Conditions that Affect Elections › Network Partition
+  kind: official
+  last_verified: 2026-12-26
+
+- id: election-voting-members
+  page: Replica Set Elections
+  url: https://www.mongodb.com/docs/v9.0/core/replica-set-elections/
+  anchor: voting-members
+  section: Replica Set Elections › Voting Members
+  kind: official
+  last_verified: 2026-12-26
+
+- id: fault-tolerance
+  page: Replica Set Deployment Architectures
+  url: https://www.mongodb.com/docs/v9.0/core/replica-set-architectures/
+  anchor: consider-fault-tolerance
+  section: Replica Set Deployment Architectures › Strategies › Determine the Number of Members › Consider Fault Tolerance
+  kind: official
+  last_verified: 2026-12-26
+
+- id: three-members
+  page: Three Member Replica Set Architectures
+  url: https://www.mongodb.com/docs/v9.0/core/replica-set-architecture-three-members/
+  anchor: primary-with-two-secondary-members-p-s-s
+  section: Three Member Replica Set Architectures › Primary with Two Secondary Members (P-S-S)
+  kind: official
+  last_verified: 2026-12-26
+
+- id: rs-requirements
+  page: Deploy a Self-Managed Replica Set
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set/
+  anchor: requirements
+  section: Deploy a Self-Managed Replica Set › Requirements
+  kind: official
+  last_verified: 2026-12-26
+
+- id: rs-bindip-reference
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: mongodb-setting-net.bindIp
+  section: Self-Managed Configuration File Options › net.bindIp
+  kind: official
+  last_verified: 2026-12-26
+
+- id: rs-configuration-fields
+  page: Self-Managed Replica Set Configuration
+  url: https://www.mongodb.com/docs/v9.0/reference/replica-configuration/
+  anchor: replica-set-configuration-fields
+  section: Self-Managed Replica Set Configuration › Replica Set Configuration Fields
+  kind: official
+  last_verified: 2026-12-26
+
+- id: rs-status-output
+  page: replSetGetStatus (database command)
+  url: https://www.mongodb.com/docs/v9.0/reference/command/replSetGetStatus/
+  anchor: output
+  section: replSetGetStatus (database command) › Output
+  kind: official
+  last_verified: 2026-12-26
+
+- id: rs-member-states
+  page: Replica Set Member States
+  url: https://www.mongodb.com/docs/v9.0/reference/replica-states/
+  anchor: states
+  section: Replica Set Member States › States
+  kind: official
+  last_verified: 2026-12-26
+
+- id: rs-hello-primary
+  page: hello (database command)
+  url: https://www.mongodb.com/docs/v9.0/reference/command/hello/
+  anchor: mongodb-data-hello.primary
+  section: hello (database command) › Output › hello.primary
+  kind: official
+  method:
+    command: db.hello().primary
+    kind: official
+    source: one field of what db.hello() returns
+  last_verified: 2026-12-26
+
+- id: connection-replica-set
+  page: Connection String Options
+  url: https://www.mongodb.com/docs/v9.0/reference/connection-string-options/
+  anchor: replica-set-option
+  section: Connection String Options › Replica Set Option
+  kind: official
+  last_verified: 2026-12-26
+
+- id: connection-server-selection
+  page: Connection String Options
+  url: https://www.mongodb.com/docs/v9.0/reference/connection-string-options/
+  anchor: server-selection-and-discovery-options
+  section: Connection String Options › Server Selection and Discovery Options
+  kind: official
+  last_verified: 2026-12-26
+
+- id: rs-keyfile
+  page: Deploy Self-Managed Replica Set With Keyfile Authentication
+  url: https://www.mongodb.com/docs/v9.0/tutorial/deploy-replica-set-with-keyfile-access-control/
+  anchor: overview
+  section: Deploy Self-Managed Replica Set With Keyfile Authentication › Overview
+  kind: official
+  last_verified: 2026-12-26
+
+- id: checklist-network
+  page: Security Checklist for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/security-checklist/
+  anchor: -limit-network-exposure
+  section: Security Checklist for Self-Managed Deployments › Limit Network Exposure
+  kind: official
+  last_verified: 2026-12-26
+
+- id: firewalld-zones
+  page: firewalld documentation, Connections, Interfaces and Sources
+  url: https://firewalld.org/documentation/zone/connections-interfaces-and-sources.html
+  section: Deploy a Self-Managed Replica Set › Connectivity › Firewall
+  kind: extra
+  last_verified: 2026-12-26
+
+- id: show-hosts
+  page: hosts(5) manual page
+  url: https://man7.org/linux/man-pages/man5/hosts.5.html
+  section: Deploy a Self-Managed Replica Set › Connectivity › Name resolution
+  kind: extra
+  method:
+    command: cat /etc/hosts
+    kind: extra
+    source: hosts(5)
+  last_verified: 2026-12-26
+
+- id: show-internal-zone
+  page: firewall-cmd(1) manual page
+  url: https://firewalld.org/documentation/man-pages/firewall-cmd.html
+  section: Deploy a Self-Managed Replica Set › Connectivity › Firewall
+  kind: extra
+  method:
+    command: sudo firewall-cmd --zone=internal --list-all
+    kind: extra
+    source: firewall-cmd(1)
+  last_verified: 2026-12-26
+
+- id: show-listening-ports
+  page: ss(8) manual page
+  url: https://man7.org/linux/man-pages/man8/ss.8.html
+  section: 'Deploy a Self-Managed Replica Set › Step 1: Start each member of the replica set with the appropriate options'
+  kind: extra
+  method:
+    command: ss -tln
+    kind: extra
+    source: ss(8)
+  last_verified: 2026-12-26

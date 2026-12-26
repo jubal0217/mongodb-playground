@@ -1,8 +1,10 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { scenarios } from '@playground/scenarios';
 import { ProvIcon } from '../components/ProvIcon';
 import { Blocks } from '../components/Words';
 import { loadLabText } from '../lab/text';
+import { lessonsFor } from '../lessons/lessons';
 import { siteConfig } from '../site.config';
 
 export default function HomePage() {
@@ -10,6 +12,7 @@ export default function HomePage() {
     id,
     title,
     servers: nodes.length === 1 ? '1 server' : `${nodes.length} servers`,
+    lessons: lessonsFor(id),
     needed: steps.filter((s) => !s.read && !s.optional).length,
     ...loadLabText(
       id,
@@ -26,9 +29,12 @@ export default function HomePage() {
           Practice installing MongoDB 9.0 and deploying a replica set. You follow the official docs
           step by step in a simulated terminal.
         </p>
-        <div>
+        <div className="lesson-do">
           <Link className="btn" href={`/play/${labs[0]!.id}`}>
             Start the first lab
+          </Link>
+          <Link className="btn secondary" href="/modules">
+            Read the lessons
           </Link>
         </div>
       </section>
@@ -46,6 +52,15 @@ export default function HomePage() {
               <Blocks blocks={l.goal} />
               <p className="muted small">
                 {l.servers}, {l.needed} steps
+              </p>
+              <p>
+                Read about it:{' '}
+                {l.lessons.map((lesson, k) => (
+                  <Fragment key={lesson.id}>
+                    {k > 0 && ', '}
+                    <Link href={lesson.href}>{lesson.title}</Link>
+                  </Fragment>
+                ))}
               </p>
             </li>
           ))}
