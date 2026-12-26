@@ -22,7 +22,7 @@
 [cloud-user@localhost ~]$ sudo sed -i 's/bindIp: 127.0.0.1/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
 [cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 0
-#hint: On mongodb1: The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:
+#hint: Go to mongodb1: click its card above the terminal. The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:
 [cloud-user@localhost ~]$ mongosh --host mongodb1.example.net --port 27017
 Current Mongosh Log ID:	6b17c79077e7d9a39f1931b7
 Connecting to:		mongodb://mongodb1.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
@@ -33,10 +33,10 @@ test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
 MongoServerError[NodeNotFound]: replSetInitiate quorum check failed because not all proposed set members responded affirmatively: mongodb1.example.net:27017 failed with Error connecting to mongodb1.example.net:27017 (10.0.0.11:27017) :: caused by :: onInvoke :: caused by :: No route to host
 #note: mongodb1.example.net's firewall turned mongod away. The tutorial's Connectivity step opens port 27017 to the other members on every server, then reloads firewalld.
 test> exit
-#hint: On mongodb1: The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:
+#hint: Go to mongodb1: click its card above the terminal. The firewall here turns the other members away. Put the lab's subnet in the internal zone, open 27017 there, and reload:
 #server: 1
 [cloud-user@localhost ~]$ sudo firewall-cmd -q --permanent --zone=internal --add-source=10.0.0.0/24 && sudo firewall-cmd -q --permanent --zone=internal --add-port=27017/tcp && sudo firewall-cmd -q --reload
 #server: 0
 [cloud-user@localhost ~]$ mongosh --host mongodb1.example.net --port 27017 --quiet
 test> exit
-#hint: On mongodb1: From this member, connect to each of the others. Leave each mongosh with exit:
+#hint: From this member, connect to each of the others. Leave each mongosh with exit:

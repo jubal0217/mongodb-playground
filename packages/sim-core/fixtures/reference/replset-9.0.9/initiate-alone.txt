@@ -1,0 +1,29 @@
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> rs.initiate()
+{
+  info2: 'no configuration specified. Using a default configuration for the set',
+  me: 'mongodb0.example.net:27017',
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1798106505, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1798106505, i: 1 })
+}
+rs0 [direct: secondary] test>
+
+rs0 [direct: primary] test> rs.add( { host: "mongodb1.example.net:27017" } )
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1798106508, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1798106508, i: 1 })
+}

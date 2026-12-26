@@ -162,6 +162,20 @@ describe('replica sets: recorded sessions replayed', () => {
   }
 });
 
+describe('replica sets: a set of one', () => {
+  it('has a primary as soon as rs.initiate() returns, as recorded', () => {
+    const { got, want } = replay(recordingLab(), 'initiate-alone');
+    expect(got.join('\n')).toBe(want.join('\n'));
+  });
+
+  it('elects itself again after a restart', () => {
+    let pg = PLAYGROUNDS['three-servers-replset-ready']!();
+    const lines = ['mongosh --quiet', 'rs.initiate()', 'exit', 'sudo systemctl restart mongod'];
+    for (const line of [...lines, 'mongosh --quiet', '']) pg = exec(pg, line).playground;
+    expect(prompt(pg)).toBe('rs0 [direct: primary] test> ');
+  });
+});
+
 describe('replica sets: lines in mongod.log', () => {
   /** A line up to its message: severity, component, ID and context, padded as mongod does. */
   const head = (line: string) => /"s":".*?"msg"/.exec(line)?.[0].replace(/"ctx":"[^"]*"/, '');

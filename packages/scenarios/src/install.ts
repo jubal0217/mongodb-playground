@@ -2,11 +2,13 @@ import { createPlayground, queries } from '@playground/sim-core';
 import type { Playground, Server } from '@playground/sim-core';
 import {
   all,
+  LOOK,
   mongodStartedWith,
   packageInstalled,
   ranInMongosh,
   ranInShell,
   repoConfigured,
+  restore,
   selinuxPolicyInstalled,
   typed,
 } from './checks';
@@ -16,21 +18,35 @@ import { defineScenario, no, ok } from './define';
 /** The build packages the SELinux policy page lists under Before You Begin. */
 const POLICY_BUILD = ['git', 'make', 'checkpolicy', 'policycoreutils', 'selinux-policy-devel'];
 
+/** systemctl status for mongod, with or without options such as -l or -n 20. */
+const STATUS =
+  'systemctl\\s+(?:-\\S+\\s+(?:\\d+\\s+)?)*status\\s+(?:-\\S+\\s+(?:\\d+\\s+)?)*mongod(?:\\.service)?';
+
 const server = (pg: Playground, k: number): Server => pg.servers[k]!;
 
-/** Where the policy's clone is, if anywhere: the mongodb-selinux directory with its Makefile. */
+const MAKEFILE = '/mongodb-selinux/Makefile';
+
+/** Where the learner's own clone of the policy is, if anywhere. One made with sudo is root's. */
 function clone(pg: Playground, k: number): string | null {
-  const make = Object.keys(server(pg, k).fs.files).find((p) =>
-    p.endsWith('/mongodb-selinux/Makefile'),
+  const { fs, shell } = server(pg, k);
+  const make = Object.keys(fs.files).find(
+    (p) => p.endsWith(MAKEFILE) && fs.files[p]!.owner === shell.user,
   );
   return make ? make.slice(0, -'/Makefile'.length) : null;
 }
-const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
-/** A path as the learner would type it: ~ for the home directory. */
-const short = (pg: Playground, k: number, path: string) => {
-  const home = server(pg, k).shell.home;
-  return path === home ? '~' : path.startsWith(home + '/') ? `~${path.slice(home.length)}` : path;
+
+const atHome = ({ pg, server: k }: HintContext) => {
+  const { cwd, home } = server(pg, k).shell;
+  return cwd === home;
 };
+
+/** A command to run in the policy's clone, after the cd that leads there, if one is needed. */
+function goTo({ pg, server: k }: HintContext, dir: string, command: string): string[] {
+  const { cwd, home } = server(pg, k).shell;
+  if (cwd === dir) return [command];
+  const to = dir === `${cwd}/mongodb-selinux` ? 'mongodb-selinux' : dir.replace(`${home}/`, '~/');
+  return [`cd ${to}`, command];
+}
 
 function repoHint(c: HintContext): Hint {
   const write = c.cmd('configure-repository');
@@ -64,7 +80,7 @@ function repoHint(c: HintContext): Hint {
       };
     default:
       return {
-        text: "Add MongoDB's repository. The page has you paste its RHEL 9 tab into the file with an editor. The lab's terminal has no editor, so printf and sudo tee write the same text:",
+        text: "Add MongoDB's repository. The page has you paste its RHEL 9 tab into the file with an editor. No editor works in the lab yet, so printf and sudo tee write the same text:",
         type: write,
       };
   }
@@ -85,15 +101,15 @@ export const install = defineScenario({
     }),
   steps: [
     {
-      id: 'check-platform',
-      title: 'Check the platform',
-      docs: ['platform-support', 'supported-platforms-linux'],
-      read: true,
-    },
-    {
       id: 'about-this-task',
       title: 'Localhost binding and ulimit',
       docs: ['localhost-binding', 'review-ulimit'],
+      read: true,
+    },
+    {
+      id: 'check-platform',
+      title: 'Check the platform',
+      docs: ['platform-support', 'supported-platforms-linux'],
       read: true,
     },
     {
@@ -120,18 +136,11 @@ export const install = defineScenario({
       read: true,
     },
     {
-      id: 'selinux-enforcement',
-      title: 'Check that SELinux enforces',
-      docs: ['selinux-enforcement', 'configure-selinux'],
-      optional: true,
-      check: ranInShell('getenforce'),
-      hint: (c) => ({ text: 'See which mode SELinux is in:', type: c.cmd('selinux-enforcement') }),
-    },
-    {
       id: 'selinux-prerequisites',
       title: "Install the policy's build packages",
       docs: ['selinux-prerequisites', 'configure-selinux'],
       optional: true,
+      group: 'SELinux policy',
       check: packageInstalled(...POLICY_BUILD),
       hint: (c) => ({
         text: 'The SELinux policy is built on the server. Install what the build needs:',
@@ -139,30 +148,49 @@ export const install = defineScenario({
       }),
     },
     {
+      id: 'selinux-enforcement',
+      title: 'Check that SELinux enforces',
+      docs: ['selinux-enforcement', 'configure-selinux'],
+      optional: true,
+      group: 'SELinux policy',
+      check: ranInShell('getenforce'),
+      hint: (c) => ({ text: 'See which mode SELinux is in:', type: c.cmd('selinux-enforcement') }),
+    },
+    {
       id: 'selinux-download',
       title: 'Download the policy',
       docs: ['selinux-download'],
       optional: true,
-      check: (pg, k) => (clone(pg, k) ? ok : no('not-cloned')),
-      hint: (c) => ({
-        text: 'Clone the policy into your home directory:',
-        type: ['cd', ...c.cmd('selinux-download')],
-      }),
+      group: 'SELinux policy',
+      check: (pg, k) =>
+        clone(pg, k) || queries.selinuxPolicyInstalled(server(pg, k)) ? ok : no('not-cloned'),
+      hint: (c) => {
+        const { fs, shell } = server(c.pg, c.server);
+        const get = atHome(c) ? c.cmd('selinux-download') : ['cd', ...c.cmd('selinux-download')];
+        return fs.files[shell.home + MAKEFILE]
+          ? {
+              text: "The clone in your home directory belongs to root, so you can't build in it. Remove it, and clone again without sudo:",
+              type: ['sudo rm -rf ~/mongodb-selinux', ...get],
+            }
+          : { text: 'Clone the policy into your home directory:', type: get };
+      },
     },
     {
       id: 'selinux-build',
       title: 'Build the policy',
       docs: ['selinux-build'],
       optional: true,
-      check: (pg, k) => (queries.policyBuilt(server(pg, k)) ? ok : no('not-built')),
+      group: 'SELinux policy',
+      check: (pg, k) =>
+        `${clone(pg, k)}/build/targeted/mongodb.pp` in server(pg, k).fs.files ||
+        queries.selinuxPolicyInstalled(server(pg, k))
+          ? ok
+          : no('not-built'),
       hint: (c) => {
         const dir = clone(c.pg, c.server);
         return {
           text: 'Build the policy in the clone:',
-          type: [
-            `cd ${dir ? short(c.pg, c.server, parentOf(dir)) : '~'}`,
-            ...c.cmd('selinux-build'),
-          ],
+          type: dir ? goTo(c, dir, c.cmd('selinux-build')[1]!) : c.cmd('selinux-build'),
         };
       },
     },
@@ -171,15 +199,13 @@ export const install = defineScenario({
       title: 'Apply the policy',
       docs: ['selinux-apply'],
       optional: true,
+      group: 'SELinux policy',
       check: selinuxPolicyInstalled,
       hint: (c) => {
         const dir = clone(c.pg, c.server);
         return {
-          text: 'Install the built policy. semodule needs root, so it runs with sudo:',
-          type: [
-            `cd ${dir ? short(c.pg, c.server, dir) : '~/mongodb-selinux'}`,
-            ...c.cmd('selinux-apply'),
-          ],
+          text: 'Install the policy you built. This changes SELinux, so it needs root:',
+          type: goTo(c, dir ?? '~/mongodb-selinux', c.cmd('selinux-apply')[0]!),
         };
       },
     },
@@ -201,8 +227,8 @@ export const install = defineScenario({
       hint: (c) =>
         c.why === 'failed'
           ? {
-              text: "mongod's last start failed, and it says why in the journal. Fix what it names, then start it again:",
-              type: ['systemctl status mongod', ...c.cmd('start-mongod')],
+              text: "mongod's last start failed. Its status or the end of its log has the reason: fix that and start it again. If you can't, remove the package and install it again, which brings back the original mongod.conf:",
+              type: [...restore(c, ...LOOK), ...c.cmd('start-mongod')],
             }
           : { text: 'Start the mongod service:', type: c.cmd('start-mongod') },
     },
@@ -210,9 +236,7 @@ export const install = defineScenario({
       id: 'verify-mongod-running',
       title: 'Check that it runs',
       docs: ['verify-mongod-running'],
-      check: all(ranInShell('systemctl status mongod(?:\\.service)?'), (pg, k) =>
-        mongodStartedWith(pg, k),
-      ),
+      check: all(ranInShell(STATUS), (pg, k) => mongodStartedWith(pg, k)),
       hint: (c) => ({ text: "Check the service's status:", type: c.cmd('verify-mongod-running') }),
     },
     {
@@ -231,19 +255,26 @@ export const install = defineScenario({
       title: 'Connect with mongosh',
       docs: ['begin-using-mongodb'],
       check: (pg, k) =>
-        server(pg, k).mongosh || queries.ranInShell(server(pg, k), typed('mongosh'))
+        queries.ranInShell(server(pg, k), typed('mongosh(?![^;&|]*--(?:nodb|version|help))'))
           ? ok
           : no('not-connected'),
-      hint: (c) => ({
-        text: 'Connect to mongod on this server:',
-        type: c.cmd('begin-using-mongodb'),
-      }),
+      hint: (c) => {
+        const listens = queries.mongodListens(server(c.pg, c.server));
+        const port = listens[0]?.split(':').at(-1) ?? '27017';
+        const type = c.cmd('begin-using-mongodb');
+        return port === '27017'
+          ? { text: 'Connect to mongod on this server:', type }
+          : {
+              text: `mongod listens on port ${port} here, and mongosh looks for it on 27017. Name the port:`,
+              type: type.map((l) => `${l} --port ${port}`),
+            };
+      },
     },
     {
       id: 'check-server-status',
       title: 'Check the server status',
       docs: ['check-server-status'],
-      check: ranInMongosh(/serverStatus/),
+      check: ranInMongosh(/\bserverStatus\b/),
       hint: (c) => ({
         text: 'Ask mongod for its status. none: 1 leaves out the long sections:',
         type: c.cmd('check-server-status'),
@@ -251,4 +282,8 @@ export const install = defineScenario({
       }),
     },
   ],
+  proof: (pg) => {
+    const [version] = server(pg, 0).rpm['mongodb-org-server']!.evr.split('-');
+    return `mongod ${version}, listening on ${queries.mongodListens(server(pg, 0)).join(', ')}`;
+  },
 });

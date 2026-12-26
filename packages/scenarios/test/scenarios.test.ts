@@ -23,12 +23,12 @@ describe('scenarios: hint walks', () => {
     expect(hints.map((h) => h.step)).toEqual(
       expect.arrayContaining([
         'selinux-prerequisites',
-        'answer-dnf',
         'selinux-download',
         'selinux-build',
         'selinux-apply',
       ]),
     );
+    expect(hints.some((h) => h.first?.type === 'y')).toBe(true);
   });
 });
 
@@ -60,7 +60,7 @@ describe('scenarios: the doc map', () => {
       for (const opts of [{}, { optional: true }]) {
         const { hints } = walk(sc, opts);
         for (const h of hints) {
-          for (const line of h.type) {
+          for (const line of [h.first?.type ?? '', ...h.type].filter(Boolean)) {
             const known =
               shown.has(line) ||
               shown.has(member(line)) ||
@@ -73,20 +73,21 @@ describe('scenarios: the doc map', () => {
     });
   }
 
-  it('every 9.0 entry a scenario step names exists, and every entry is used by a scenario', () => {
+  it('every entry a step names exists, and the others are for hints or for docs-check alone', () => {
     const named = new Set(scenarios.flatMap((sc) => sc.steps.flatMap((st) => st.docs)));
     for (const id of named) expect(DOCMAP.has(id), id).toBe(true);
-    // Entries no step names. tools/docs-check still checks their anchors.
     const unused = [...DOCMAP.keys()].filter((id) => !named.has(id));
-    expect(unused.sort()).toEqual(
-      [
-        'init-system',
-        'mongosh-disconnect',
-        'mongosh-verify-connection',
-        'restart-mongod',
-        'stop-mongod',
-      ].sort(),
-    );
+    const hints = [
+      'restore-mongod-conf',
+      'mongosh-disconnect',
+      'rs-add-member',
+      'rs-firewall-move',
+      'rs-fix-hosts-line',
+      'rs-reset-bindip',
+      'rs-reset-replsetname',
+    ];
+    const checked = ['init-system', 'mongosh-verify-connection', 'restart-mongod', 'stop-mongod'];
+    expect(unused.sort()).toEqual([...hints, ...checked].sort());
   });
 });
 
@@ -94,8 +95,8 @@ describe('scenarios: goals', () => {
   it('install starts with the reading steps open and nothing done', () => {
     const g = goals(install, begin(install));
     expect(g.filter((x) => x.status === 'read').map((x) => x.step)).toEqual([
-      'check-platform',
       'about-this-task',
+      'check-platform',
       'default-directories',
     ]);
     // The package enables mongod, so that step is done as soon as it's installed, not before.
@@ -131,6 +132,7 @@ describe('defineScenario', () => {
     docmap: 'install.yaml',
     nodes: [{ name: 'mongodb0', ip: '10.0.0.10' }],
     start: () => begin(install),
+    proof: () => '',
     steps,
   });
   const step: Step = { id: 'a', title: 'A', docs: ['platform-support'], read: true };
@@ -144,6 +146,7 @@ describe('defineScenario', () => {
       /to read/,
     );
     expect(() => defineScenario(base([{ ...step, servers: [3] }]))).toThrow(/server 3/);
+    expect(() => defineScenario(base([{ ...step, group: 'G' }]))).toThrow(/have a group/);
   });
 
   it('accepts a good one', () => {

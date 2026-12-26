@@ -8,7 +8,7 @@ Last metadata expiration check: 0:01:02 ago on Tue 08 Dec 2026 08:59:05 AM UTC.
 No match for argument: mongodb-org
 Error: Unable to find a match: mongodb-org
 #note: RHEL's own repositories don't have MongoDB. Add MongoDB's repository file first, as the install page's "Configure the repository" step does.
-#hint: Add MongoDB's repository. The page has you paste its RHEL 9 tab into the file with an editor. The lab's terminal has no editor, so printf and sudo tee write the same text:
+#hint: Add MongoDB's repository. The page has you paste its RHEL 9 tab into the file with an editor. No editor works in the lab yet, so printf and sudo tee write the same text:
 [cloud-user@mongodb0 ~]$ printf '[mongodb-org-9.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/10/mongodb-org/9.0/$basearch/\ngpgcheck=1\nenabled=1\ngpgkey=https://pgp.mongodb.com/server-9.asc\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo > /dev/null
 #hint: /etc/yum.repos.d/mongodb-org-9.0.repo has the RHEL 10 baseurl: the page opens on the RHEL 10 tab, and this server runs RHEL 9. Write the RHEL 9 tab's file over it:
 [cloud-user@mongodb0 ~]$ sudo yum install -y mongodb-org

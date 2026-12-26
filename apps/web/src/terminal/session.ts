@@ -12,6 +12,7 @@ import {
 import type { Card } from './cards';
 import { changes } from './cards';
 import { LineEditor } from './editor';
+import type { Guide, GuideView } from './guide';
 import type { Key, KeyName } from './keys';
 import { decode } from './keys';
 import { pace } from './pacer';
@@ -25,6 +26,8 @@ export interface LabNote {
   text: string;
   /** The server it is about, or null for the laptop. */
   server: number | null;
+  /** The learner has had it in view. */
+  seen: boolean;
 }
 
 /** What the page shows around the terminal. */
@@ -35,8 +38,12 @@ export interface LabView {
   waiting: boolean;
   /** Newest first. */
   notes: readonly LabNote[];
+  /** The mistake in the last command, by its note's id. */
+  fresh: number | null;
   /** One for each server. */
   cards: readonly Card[];
+  /** The steps, or null in a lab without any. */
+  guide: GuideView | null;
 }
 
 export interface Page {
@@ -82,6 +89,7 @@ export class LabSession {
   private pane: Pane;
   private readonly panes = new Map<number, Pane>();
   private notes: LabNote[] = [];
+  private fresh: number | null = null;
   /** Output still being shown: call it to show the rest at once. */
   private finish: (() => void) | null = null;
   /** Calls off the next step of that output. */
@@ -91,6 +99,8 @@ export class LabSession {
   /** "Display all 807 possibilities?" waits for a y or n. */
   private listing: string[] | null = null;
   private cards: readonly Card[];
+  /** What the cards show instead while a command's output is still coming. */
+  private busy: readonly Card[] | null = null;
   private shown!: LabView;
   /**
    * How far the lab's clock is ahead of real time, in seconds. A command that takes a minute in
@@ -103,6 +113,7 @@ export class LabSession {
   constructor(
     private pg: Playground,
     private readonly page: Page,
+    private readonly guide: Guide | null = null,
   ) {
     this.cards = cardsOf(pg);
     this.pane = this.newPane();
@@ -145,10 +156,12 @@ export class LabSession {
     const next = catchUp(this.pg, this.now());
     if (next === this.pg) return;
     this.pg = next;
-    const said = this.updateCards();
-    if (!said.length) return;
+    const said = [...this.updateCards(), ...(this.guide?.update(next, true) ?? [])];
+    // A step can come undone, or its hint change, without a word.
+    const same = JSON.stringify(this.guide?.view() ?? null) === JSON.stringify(this.shown.guide);
+    if (same && !said.length) return;
     this.changed();
-    this.page.announce(said.join(' '));
+    if (said.length) this.page.announce(said.join(' '));
   }
 
   /** Brings the cards up to date, and returns what changed on them, in words. */
@@ -183,11 +196,37 @@ export class LabSession {
     // On the laptop the window belongs to no server, and nothing leads back to it.
     if (this.pg.at === null) this.page.close(pane.screen);
     this.pg = next;
+    this.guide?.update(next);
     this.pane = this.panes.get(server) ?? this.newPane();
     this.panes.set(server, this.pane);
     this.page.show(this.pane.screen);
     this.changed();
     return true;
+  }
+
+  /** Opens the card of a step, for one server or for the one the terminal suits. */
+  openStep(place: { step: string; server?: number }): void {
+    this.guide?.show(place);
+    this.changed();
+  }
+
+  /** "Need a hint?" on the card. Returns the hint, for a screen reader. */
+  askHint(): string {
+    const lines = this.guide?.ask() ?? [];
+    this.changed();
+    return lines.join('\n');
+  }
+
+  showSummary(open: boolean): void {
+    this.guide?.showSummary(open);
+    this.changed();
+  }
+
+  /** The notes are in view. */
+  sawNotes(): void {
+    if (this.notes.every((n) => n.seen)) return;
+    this.notes = this.notes.map((n) => ({ ...n, seen: true }));
+    this.changed();
   }
 
   /** The terminal in view changed its width. */
@@ -281,12 +320,37 @@ export class LabSession {
   }
 
   private enter(): void {
-    const { pane, secret } = this;
+    const { pane, secret, unfinished } = this;
     pane.view.close();
     const typed = pane.editor.take();
     pane.screen.write('\r\n');
     pane.lines.push(...(pane.lead + (secret ? '' : typed)).split('\n'));
+    if (this.guide && typed.trim() === 'hint' && !secret && !unfinished) return this.hint();
+    if (!this.pg.ask) this.guide?.typed(typed, unfinished);
     this.show(exec(this.pg, typed, this.now()), '');
+  }
+
+  /** The prompt is for the next line of a command that isn't finished. */
+  private get unfinished(): boolean {
+    const { pending, at, servers } = this.pg;
+    return !!pending || (at !== null && !!servers[at]!.mongosh?.pending);
+  }
+
+  /**
+   * The lab's own word at a prompt, which no program sees: it prints the hint, and a question
+   * still waits for its answer. In a password or an unfinished command it is a word like others.
+   */
+  private hint(): void {
+    const { pane } = this;
+    const lines = this.guide!.ask();
+    // The first line is prose, so it wraps between words. The others are commands to copy.
+    const [text, ...commands] = lines;
+    const shown = [...wrapped(text!, pane.screen.columns()), ...commands];
+    pane.screen.write(shown.map((line) => drawn({ kind: 'info', text: line })).join(''));
+    pane.lines.push(...shown);
+    pane.view.open(pane.lead);
+    this.changed();
+    this.page.announce(lines.join('\n'));
   }
 
   /** Ctrl+C and Ctrl+D: what they print goes on right after the line. */
@@ -369,6 +433,7 @@ export class LabSession {
     this.finish = () => {
       this.cancel();
       this.finish = null;
+      this.busy = null;
       this.ahead = Math.max(this.ahead, this.pg.start + this.pg.clock - this.page.now());
       print(ends);
       if (lines.length) pane.lines.push(...(row + lines.map((l) => l.text).join('\n')).split('\n'));
@@ -380,7 +445,10 @@ export class LabSession {
       this.speak(result, from.at);
       this.changed();
     };
-    if (last > 0) this.page.changed({ ...this.shown, cards: busyCards(from, this.pg) });
+    if (last > 0) {
+      this.busy = busyCards(from, this.pg);
+      this.changed();
+    }
     const run = (elapsed: number) => {
       if (elapsed >= last) return this.finish!();
       print(times.filter((t, k) => k < ends && t <= elapsed).length);
@@ -409,11 +477,15 @@ export class LabSession {
       lines.length > SPOKEN
         ? [`${lines.length} lines. The last ${SPOKEN}:`, ...lines.slice(-SPOKEN)]
         : lines;
-    this.notes = [
-      ...notes.map((n, k) => ({ ...n, id: this.notes.length + k, server })).reverse(),
-      ...this.notes,
+    const added = notes.map((n, k) => ({ ...n, id: this.notes.length + k, server, seen: false }));
+    this.fresh = added.find((n) => n.kind === 'mistake')?.id ?? null;
+    this.notes = [...added.reverse(), ...this.notes];
+    const said = [
+      ...text,
+      ...notes.map((n) => `Lab note: ${n.text}`),
+      ...this.updateCards(),
+      ...(this.guide?.update(this.pg) ?? []),
     ];
-    const said = [...text, ...notes.map((n) => `Lab note: ${n.text}`), ...this.updateCards()];
     this.page.announce(said.join('\n') || prompt(this.pg));
   }
 
@@ -431,11 +503,26 @@ export class LabSession {
 
   private changed(): void {
     const { at, ask, pending } = this.pg;
-    this.shown = { at, waiting: !!ask || !!pending, notes: this.notes, cards: this.cards };
+    const news = { notes: this.notes, fresh: this.fresh, guide: this.guide?.view() ?? null };
+    // While output is still coming, the terminal is where it was, and no question waits yet.
+    this.shown = this.finish
+      ? { ...this.shown, ...news, cards: this.busy ?? this.cards }
+      : { ...news, at, waiting: !!ask || !!pending, cards: this.cards };
     this.page.changed(this.shown);
   }
 }
 
+/** Text in lines of at most this many characters, broken at spaces. */
+function wrapped(text: string, columns: number): string[] {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1)!;
+    if (last && last.length + 1 + word.length > columns) lines.push(word);
+    else lines[lines.length - 1] = last ? `${last} ${word}` : word;
+  }
+  return lines;
+}
+
 /** The lab's own remarks are dim, and everything a program prints is plain. */
-const drawn = (line: Line): string =>
+const drawn = (line: Pick<Line, 'kind' | 'text'>): string =>
   (line.kind === 'info' ? `${DIM}${line.text}${PLAIN}` : line.text) + '\r\n';

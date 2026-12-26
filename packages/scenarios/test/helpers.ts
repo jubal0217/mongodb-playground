@@ -11,24 +11,28 @@ export const START = Date.UTC(2026, 11, 8, 9, 0, 0) / 1000;
 
 export const begin = (sc: Scenario): Playground => sc.start(DOCMAP, { start: START });
 
-/** Types a line on a server, or on the laptop when that is null and the terminal is there. */
-export function typeOn(pg: Playground, server: number | null, line: string): Playground {
-  const there = pg.at === server || server === null ? pg : focusServer(pg, server);
-  return exec(there, line).playground;
+export const typeOn = (pg: Playground, server: number, line: string): Playground =>
+  exec(pg.at === server ? pg : focusServer(pg, server), line).playground;
+
+/** Does what a hint says: what comes first, and its commands unless that changes the hint. */
+export function follow(pg: Playground, { first, on, type }: NextHint): Playground {
+  if (first?.kind === 'question') return exec(pg, first.type!).playground;
+  if (first?.kind === 'server') return focusServer(pg, on);
+  return [...(first ? [first.type!] : []), ...type].reduce((p, l) => typeOn(p, on, l), pg);
 }
 
 /** Follows only the hints until there are none left, or throws after `limit`. Returns the hints. */
 export function walk(
   sc: Scenario,
-  opts: { optional?: boolean; limit?: number } = {},
+  opts: { optional?: boolean; limit?: number; from?: Playground } = {},
 ): { pg: Playground; hints: NextHint[] } {
-  let pg = begin(sc);
+  let pg = opts.from ?? begin(sc);
   const hints: NextHint[] = [];
   for (let n = 0; n < (opts.limit ?? 200); n++) {
     const h = nextHint(sc, pg, DOCMAP, { optional: opts.optional });
     if (!h) return { pg, hints };
     hints.push(h);
-    for (const line of h.type) pg = typeOn(pg, h.server, line);
+    pg = follow(pg, h);
   }
   throw new Error(
     `${sc.id}: still not finished after ${hints.length} hints; last: ${JSON.stringify(hints.at(-1))}`,
@@ -71,10 +75,9 @@ export function replay(text: string, sc: Scenario): { actual: string[]; expected
         actual.push(notes.some((n) => n.text.includes(want)) ? line : `${NOTE}(missing) ${want}`);
       } else if (line.startsWith(HINT)) {
         const want = line.slice(HINT.length);
-        const got = nextHint(sc, pg, DOCMAP);
-        actual.push(
-          got?.text.includes(want) ? line : `${HINT}(got) ${got?.text ?? 'none: finished'}`,
-        );
+        const h = nextHint(sc, pg, DOCMAP);
+        const got = h ? [h.first?.text, h.text].filter(Boolean).join(' ') : 'none: finished';
+        actual.push(got.includes(want) ? line : `${HINT}(got) ${got}`);
       } else return;
     }
   };

@@ -1,0 +1,92 @@
+import type { ReactNode } from 'react';
+import type { DocmapEntry } from '@playground/docmap/schema';
+import type { Docmap, Scenario } from '@playground/scenarios';
+import { inOrder, serversOf, stepCommands } from '@playground/scenarios';
+import { Blocks, Words } from '../components/Words';
+import type { Row } from './rows';
+import { linkOf, rowFrom, sectionOf, sourceOf } from './rows';
+import type { LabText } from './text';
+import { plain } from './text';
+
+/** Where a step comes from: a section of the docs, or another source. */
+export interface Source {
+  kind: Row['kind'];
+  name: string;
+  href?: string;
+  /** What the lab changed or added. */
+  note?: string;
+  /** The docs' own text, when the step's command writes it another way. */
+  quote?: string;
+}
+
+/** What a step's card shows whatever the learner does. */
+export interface StepInfo {
+  id: string;
+  title: string;
+  /** Its number among the steps the lab needs, or null for the others. */
+  number: number | null;
+  /** The name of the group of optional steps it is in. */
+  group: string | null;
+  servers: number[];
+  say: ReactNode;
+  /** The same without markup, for a screen reader's announcement. */
+  spoken: string;
+  why: ReactNode;
+  sources: Source[];
+  /** The commands on each server, by the server's index. */
+  rows: Record<number, Row[]>;
+}
+
+function sourceFrom(e: DocmapEntry): Source {
+  const kind = e.kind;
+  const own = e.method && e.method.kind !== kind;
+  return {
+    kind,
+    name: kind === 'extra' ? sourceOf(e) : sectionOf(e),
+    href: linkOf(e),
+    note:
+      kind === 'official' && e.method
+        ? own
+          ? 'The command is written for this lab.'
+          : `Adapted: ${e.method.source}.`
+        : undefined,
+    quote: own ? e.exact : undefined,
+  };
+}
+
+export function stepInfos(sc: Scenario, docmap: Docmap, text: LabText): StepInfo[] {
+  let number = 0;
+  return sc.steps.map((st) => {
+    const servers = serversOf(sc, st);
+    const rows = (k: number) =>
+      st.read ? [] : stepCommands(st, docmap, k).map((c) => rowFrom(docmap.get(c.docs)!, c.text));
+    const { say, why } = text.steps[st.id]!;
+    return {
+      id: st.id,
+      title: st.title,
+      number: st.read || st.optional ? null : ++number,
+      group: st.group ?? null,
+      servers,
+      say: <Words text={say} />,
+      spoken: plain(say),
+      why: <Blocks blocks={why} />,
+      sources: st.docs.map((id) => sourceFrom(docmap.get(id)!)),
+      rows: Object.fromEntries(servers.map((k) => [k, rows(k)])),
+    };
+  });
+}
+
+/** The commands of a lab without mistakes, to do it again on real servers. */
+export function script(sc: Scenario, docmap: Docmap): string {
+  return inOrder(sc)
+    .map(({ step, server }) => {
+      const st = sc.steps.find((s) => s.id === step)!;
+      const where = sc.nodes.length > 1 ? `On ${sc.nodes[server]!.name}: ` : '';
+      const lines = stepCommands(st, docmap, server).flatMap(({ text }) =>
+        // mongosh stays open for the commands of the steps after it, but not after a test.
+        text.startsWith('mongosh --host') ? [text, 'exit'] : [text],
+      );
+      return [`# ${where}${st.title}`, ...lines].join('\n');
+    })
+    .join('\n\n');
+}

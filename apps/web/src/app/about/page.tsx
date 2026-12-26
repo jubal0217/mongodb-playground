@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ProvIcon } from '../../components/ProvIcon';
+import { IconKey } from '../../components/IconKey';
 import { siteConfig } from '../../site.config';
 
 export const metadata: Metadata = { title: 'About' };
@@ -15,7 +15,7 @@ export default function AboutPage() {
         <p className="lede">
           <span className="nowrap">{siteConfig.name}</span> is a practice lab for MongoDB Community
           9.0. You work on simulated servers that run Red Hat Enterprise Linux (RHEL) 9.8, in a
-          terminal that lives in your browser.
+          terminal in your browser.
         </p>
         <p>
           Nothing here touches a real machine. You can type a wrong command, see what happens and
@@ -26,43 +26,24 @@ export default function AboutPage() {
       <section>
         <h2>Where the steps come from</h2>
         <p>
-          Each step follows a page of the MongoDB documentation. The commands, file contents and
-          config values are copied or adapted from those pages. Every step links to its source page,
-          and an adapted block says what changed.
+          Most steps follow a page of the MongoDB documentation, and their commands, file contents
+          and config values are copied or adapted from it. Where the docs give no command, the lab
+          uses another source or its own. Every step links to its source and says what was changed.
         </p>
       </section>
 
       <section className="wide">
         <h2>The three icons</h2>
-        <p>A small icon next to a step tells you where it comes from.</p>
-        <ul className="icon-key" role="list">
-          <li>
-            <ProvIcon kind="official" showLabel />
-            <span>The step is in the MongoDB docs. The icon links to the page.</span>
-          </li>
-          <li>
-            <ProvIcon kind="extra" showLabel />
-            <span>
-              The command comes from another source, such as Red Hat&apos;s documentation or a man
-              page. The step names it.
-            </span>
-          </li>
-          <li>
-            <ProvIcon kind="lab" showLabel />
-            <span>
-              The lab does this differently from the docs, on purpose. The step says what the docs
-              recommend, so you know what to do on a real server.
-            </span>
-          </li>
-        </ul>
-        <p>Each icon is a different shape, so you do not need to tell the colours apart.</p>
+        <p>A small icon next to each step and command tells you where it comes from.</p>
+        <IconKey />
+        <p>Each icon has a different shape, so you do not need to tell the colours apart.</p>
       </section>
 
       <section>
-        <h2>Your progress</h2>
+        <h2>Your labs</h2>
         <p>
-          When the playground is ready, your progress will stay in your browser. See the privacy
-          page for details.
+          A lab lives in the page you have open, and nothing is sent to a server. You can visit
+          other pages of this site and come back to it. Reloading the page starts the lab again.
         </p>
       </section>
 

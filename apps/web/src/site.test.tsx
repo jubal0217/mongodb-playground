@@ -15,7 +15,7 @@ describe('site config', () => {
     const html = renderToStaticMarkup(<HomePage />);
     expect(html).toContain(`<h1 id="h-home">${siteConfig.name}</h1>`);
     expect(html).toContain(siteConfig.tagline);
-    expect(html).toContain('The playground is being built.');
+    expect(html).toContain('href="/play/replica-set"');
   });
 
   it('feeds the footer', () => {

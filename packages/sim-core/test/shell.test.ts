@@ -294,15 +294,17 @@ describe('sleep', () => {
 });
 
 describe('history', () => {
-  it('counts what was typed in a shell that has exited', () => {
+  it('counts what worked, also in a shell that has exited', () => {
     const ran = (pg: Playground, re: RegExp) => queries.ranInShell(pg.servers[0]!, re);
     let { pg } = type(one(), 'sudo -i', 'getenforce');
     expect(ran(pg, /^getenforce/)).toBe(true);
     pg = type(pg, 'exit').pg;
     expect(ran(pg, /^getenforce/)).toBe(true);
     expect(ran(pg, /^mongod/)).toBe(false);
-    pg = type(pg, 'mongod --version', 'exit').pg;
-    expect(ran(pg, /^mongod/)).toBe(true);
+    // mongod isn't installed, so this one fails.
+    pg = type(pg, 'mongod --version', 'whoami').pg;
+    expect(ran(pg, /^mongod/)).toBe(false);
+    expect(ran(pg, /^whoami/)).toBe(true);
   });
 
   it('is kept when ssh takes the place of an open terminal', () => {

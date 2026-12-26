@@ -278,6 +278,7 @@ export function mongoshInput(s: Session, client: Server, input: string): number 
   }
   ev.src = r.src;
   const v = runStatements(ev, r.stmts);
+  if (v !== null) client.worked.mongosh.push(src);
   if (v !== null && ev.exit === null) printResult(ev, v);
   return ev.exit;
 }

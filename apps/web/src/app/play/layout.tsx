@@ -10,6 +10,9 @@ export default function PlayLayout({ children }: { children: ReactNode }) {
       <a className="skip" href="#terminal">
         Skip to the terminal
       </a>
+      <a className="skip" href="#lab-panel">
+        Skip to the steps
+      </a>
       <LabPicker labs={labs} />
       {children}
     </div>

@@ -74,6 +74,7 @@ Copy this list into your pull request and tick each item.
 - Provenance icons say where something comes from. The "MongoDB docs" icon links to the exact page and section. The "Not in docs" icon names the real source (Red Hat docs, systemd, firewalld, a man page, or lab-authored). The "Lab only" icon marks a deliberate shortcut and says what the docs recommend.
 - The doc map under `content/docmap/` is the single source for official commands, values and anchors. Lessons refer to it and do not repeat the text by hand.
 - When the docs conflict, show both pages in a Docs note and say which one the lab follows.
+- The text of a lab is in `content/en/labs/<lab>.md`: an instruction of one paragraph and a Why for each step, under the step's id. These files use only headings, paragraphs, lists and `code`, and the build stops when a step has no text.
 - A style guide for lesson text will be added with the first lessons.
 
 ## Comments

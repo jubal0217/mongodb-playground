@@ -22,13 +22,13 @@ The steps follow the official 9.0 pages in their order, and every step links to 
 
 ## Operating Context
 
-The site is a static export on Vercel. Learners use it in a desktop browser. Lab state and progress stay in their browser. The site has no accounts and sends nothing to a server.
+The site is a static export on Vercel. Learners use it in a desktop browser. Lab state stays in the page, and a reload starts the lab again. The site has no accounts and sends nothing to a server.
 
 ## Capabilities and Constraints
 
 - The terminal is xterm.js with the lab's own line editor, history and Tab completion. Commands run against a simulator, not a real machine.
 - Laptops and desktops only. Nothing is designed, tested or reviewed at phone size.
-- English only. Text a learner reads lives in content files, not in code.
+- English only. The text of the steps lives in content files. Step titles, hints and lab notes are in the code, next to the checks they belong to.
 - Commands, file contents and config values a learner types are copied exactly from the MongoDB 9.0 docs. The text around them is our own.
 - Content in `content/` is under CC BY-NC-SA 3.0 US, and code under the MIT License.
 - Terms: a _lab_ is one guided exercise, and the _playground_ is the page you run labs on. _Scenario_ is the code's word for a lab and never appears on screen. A _step_ is one section of the docs. _Not in docs_ marks a command from another named source; _Lab only_ marks a deliberate shortcut and says what the docs recommend.

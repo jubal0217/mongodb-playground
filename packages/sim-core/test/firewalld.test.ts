@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { exec } from '../src';
+import { exec, queries } from '../src';
 import type { Playground } from '../src';
+import { afterReload } from '../src/firewalld/daemon';
 import { normalRich } from '../src/firewalld/rich';
 import { USAGE } from '../src/firewalld/usage';
 import { connect } from '../src/net';
@@ -342,6 +343,24 @@ describe('firewalld 1.3.4: what a connection meets', () => {
     expect(to(lab.pg, 22)).toBe('ok');
     lab.run('firewall-cmd --panic-on');
     expect(to(lab.pg, 22)).toBe('timeout');
+  });
+});
+
+describe('firewalld 1.3.4: what a reload would bring', () => {
+  it('is what the reload then loads, and asking changes nothing', () => {
+    const lab = new Lab(PLAYGROUNDS['three-servers-firewalld']!());
+    lab.run('sudo firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/24');
+    lab.run('sudo firewall-cmd --permanent --zone=internal --add-port=27017/tcp');
+    lab.run('sudo firewall-cmd --zone=public --add-port=9999/tcp');
+    const before = JSON.stringify(lab.pg);
+    const zones = queries.zonesAfterReload(lab.pg, 0);
+    expect(zones.internal).toEqual({ sources: ['10.0.0.0/24'], ports: ['27017/tcp'] });
+    expect(zones.public!.ports).toEqual([]);
+    expect(queries.zoneAfterReload(lab.pg, 1, 0)).toBe('internal');
+    const after = afterReload(lab.pg.servers[0]!);
+    expect(JSON.stringify(lab.pg)).toBe(before);
+    lab.run('sudo firewall-cmd --reload');
+    expect(after).toEqual(lab.pg.servers[0]!.firewalld);
   });
 });
 

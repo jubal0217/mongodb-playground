@@ -12,7 +12,7 @@ An unofficial practice lab for MongoDB Community 9.0. You work through the insta
 
 ## Status
 
-Early. The repository holds the project skeleton only: tooling, checks, documents and CI. The playground and the lessons come later.
+Early. The playground has two labs: installing MongoDB on one server, and deploying a three-member replica set. The lessons around them come later.
 
 ## Run it
 
@@ -43,14 +43,14 @@ Other scripts, all run from the repository root:
 | ----------- | ------------------------------------------------ |
 | `apps/web/` | The Next.js site, exported as static files       |
 | `packages/` | The simulator engine and the lab scenarios       |
-| `content/`  | The doc map and the lessons                      |
+| `content/`  | The doc map and the text of the labs             |
 | `tools/`    | The docs check and the attribution check         |
 | `docs/`     | Decision records and project documents           |
 | `.github/`  | CI workflows, issue and PR templates, CODEOWNERS |
 
 ## How progress is stored
 
-Your progress and lab state stay in your browser. There are no accounts and nothing is sent to a server. Clearing the site's data or using a private window removes it. A Progress page will let you export that to a file and import it on another device.
+A lab runs in the page you have open. There are no accounts and nothing is sent to a server. For now, reloading the page starts the lab again. Saving your progress in the browser comes later, with a Progress page to move it to another device.
 
 ## Licenses
 

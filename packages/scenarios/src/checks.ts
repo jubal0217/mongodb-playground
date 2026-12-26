@@ -1,6 +1,6 @@
 import type { Playground, Server } from '@playground/sim-core';
 import { queries } from '@playground/sim-core';
-import type { Verdict } from './define';
+import type { HintContext, Verdict } from './define';
 import { no, ok } from './define';
 
 /**
@@ -48,7 +48,7 @@ export interface MongodSettings {
 }
 
 /**
- * mongod runs with these settings. Reasons: not-running, failed (its last start failed),
+ * mongod runs with these settings. Reasons: not-running, failed (nothing changed since it did),
  * old-config (the file has them but mongod read it before), or missing (neither has them).
  */
 export function mongodStartedWith(pg: Playground, k: number, want: MongodSettings = {}): Verdict {
@@ -60,7 +60,7 @@ export function mongodStartedWith(pg: Playground, k: number, want: MongodSetting
       (a) => listen.includes(a) || listen.includes(`0.0.0.0:${a.split(':')[1]}`),
     );
   if (opts && has(opts, queries.mongodListens(s))) return ok;
-  if (!opts) return no(queries.mongodFailed(s) ? 'failed' : 'not-running');
+  if (!opts) return no(queries.mongodFailed(pg, k) ? 'failed' : 'not-running');
   const file = queries.mongodConfig(s);
   if (file?.ok) {
     const port = file.options.get('net.port') ?? '27017';
@@ -71,6 +71,26 @@ export function mongodStartedWith(pg: Playground, k: number, want: MongodSetting
   }
   return no('missing');
 }
+
+/** Where a failed start leaves its reason: mongod logs to its file once it has read its settings. */
+export const LOOK = ['systemctl status mongod', 'sudo tail /var/log/mongodb/mongod.log'];
+
+/**
+ * The way back to a mongod that starts, when its settings don't let it: a look at what is wrong,
+ * then the package's own mongod.conf. rpm leaves a file that was changed alone, so the package
+ * has to go first. The data stays.
+ */
+export function restore(c: HintContext, ...look: string[]): string[] {
+  const { history } = c.pg.servers[c.server]!.shell;
+  const looked = (line: string) => history.slice(-RECENT).includes(line);
+  return [
+    ...look.filter((line) => !looked(line)),
+    ...c.cmd('restore-mongod-conf'),
+    ...c.cmd('install-mongodb-org'),
+  ];
+}
+/** How many lines back a look at the reason still counts. */
+const RECENT = 5;
 
 /** The set has a primary and at least `n` members that are primary or secondary. */
 export function replSetHealthy(pg: Playground, name: string, n: number): Verdict {

@@ -200,6 +200,9 @@ function runLines({ s, io, tick }: Turn, lines: string[], ctl: Ctl): void {
       s.screen.write(`(the lab doesn't run ${r.what})\n`, 'info');
     } else {
       runScript(s, r.script, io, ctl);
+      if (playground.at !== null && (ctl.mongosh || (!stopped(ctl) && host.shell.status === 0))) {
+        playground.servers[playground.at]!.worked.bash.push(src);
+      }
       if (stopped(ctl)) return leaveLines(ctl, lines);
       ctl.drop = false;
     }

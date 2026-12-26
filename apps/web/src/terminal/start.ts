@@ -3,6 +3,7 @@ import type { ITheme } from '@xterm/xterm';
 import { Terminal } from '@xterm/xterm';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import { scenarios } from '@playground/scenarios';
+import { Guide } from './guide';
 import type { LabView } from './session';
 import { LabSession } from './session';
 import type { Screen } from './view';
@@ -29,6 +30,11 @@ export interface Lab {
   /** Takes it off again. The lab stands still until the next page, then catches up. */
   detach(): void;
   switchTo(server: number): void;
+  openStep(place: { step: string; server?: number }): void;
+  /** Shows the hint in its card, and returns it. */
+  askHint(): string;
+  showSummary(open: boolean): void;
+  sawNotes(): void;
   transcript(): string;
   focus(): void;
 }
@@ -184,40 +190,44 @@ function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
     start: Math.floor(now()),
     seed: Math.floor(Math.random() * 2 ** 32),
   });
-  const session: LabSession = new LabSession(playground, {
-    open() {
-      const w = new Window(
-        page?.box,
-        (data) => session.input(data),
-        () => w === current && session.resized(),
-      );
-      windows.add(w);
-      return w;
+  const session: LabSession = new LabSession(
+    playground,
+    {
+      open() {
+        const w = new Window(
+          page?.box,
+          (data) => session.input(data),
+          () => w === current && session.resized(),
+        );
+        windows.add(w);
+        return w;
+      },
+      show(screen) {
+        for (const w of windows) w.element.hidden = w !== screen;
+        current = screen as Window;
+        current.fit();
+      },
+      close(screen) {
+        const w = screen as Window;
+        windows.delete(w);
+        w.term.dispose();
+        w.element.remove();
+      },
+      changed(view) {
+        if (page) current?.term.textarea?.setAttribute('aria-label', page.label(view.at));
+        page?.changed(view);
+      },
+      announce: (text) => page?.announce(text),
+      bell: () => page?.bell(),
+      later(ms, fn) {
+        const timer = setTimeout(fn, ms);
+        return () => clearTimeout(timer);
+      },
+      now,
+      still,
     },
-    show(screen) {
-      for (const w of windows) w.element.hidden = w !== screen;
-      current = screen as Window;
-      current.fit();
-    },
-    close(screen) {
-      const w = screen as Window;
-      windows.delete(w);
-      w.term.dispose();
-      w.element.remove();
-    },
-    changed(view) {
-      if (page) current?.term.textarea?.setAttribute('aria-label', page.label(view.at));
-      page?.changed(view);
-    },
-    announce: (text) => page?.announce(text),
-    bell: () => page?.bell(),
-    later(ms, fn) {
-      const timer = setTimeout(fn, ms);
-      return () => clearTimeout(timer);
-    },
-    now,
-    still,
-  });
+    new Guide(scenario, docmap, playground),
+  );
 
   const restyle = () => {
     for (const w of windows) Object.assign(w.term.options, look(), { cursorBlink: !still() });
@@ -246,6 +256,10 @@ function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
       for (const w of windows) w.element.remove();
     },
     switchTo: (server) => void session.switchTo(server),
+    openStep: (place) => session.openStep(place),
+    askHint: () => session.askHint(),
+    showSummary: (open) => session.showSummary(open),
+    sawNotes: () => session.sawNotes(),
     transcript: () => session.transcript(),
     focus: () => current?.term.focus(),
     dispose() {

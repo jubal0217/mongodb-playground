@@ -177,6 +177,18 @@
     sudo systemctl start mongod
   last_verified: 2026-12-22
 
+- id: restore-mongod-conf
+  page: DNF Command Reference
+  url: https://dnf.readthedocs.io/en/latest/command_ref.html
+  section: Start and Verify › Start MongoDB Community
+  kind: extra
+  method:
+    command: sudo yum remove -y mongodb-org-server
+    kind: extra
+    source: dnf(8)
+  notes: [then-install-mongodb-org-again, rpm-keeps-a-changed-file-as-rpmsave]
+  last_verified: 2026-12-24
+
 - id: verify-mongod-running
   page: Install MongoDB Community on Linux
   url: https://www.mongodb.com/docs/v9.0/administration/install-community-linux/
@@ -258,5 +270,7 @@
   anchor: disconnect-from-a-deployment
   section: mongosh › Connect to a Deployment › Disconnect from a Deployment
   kind: official
+  exact: |
+    exit
   notes: [outside-manual-no-v9-prefix]
-  last_verified: 2026-10-07
+  last_verified: 2026-12-24

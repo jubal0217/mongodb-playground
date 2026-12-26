@@ -1,9 +1,5 @@
-/* eslint-disable no-control-regex -- the fake screen reads what a terminal is sent. */
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createPlayground } from '@playground/sim-core';
-import type { ExecResult, Playground } from '@playground/sim-core';
-import { loadDocmap } from '@playground/docmap';
+import type { ExecResult } from '@playground/sim-core';
 import { nextHint, replicaSet } from '@playground/scenarios';
 import { changes, mongodWords, portWords } from './cards';
 import type { Card } from './cards';
@@ -11,70 +7,8 @@ import { LineEditor } from './editor';
 import type { KeyName } from './keys';
 import { decode } from './keys';
 import { LONGEST_MS, pace } from './pacer';
-import type { LabView, Page } from './session';
-import { LabSession } from './session';
-import type { Screen } from './view';
-import { cells, columnsOf, LineView } from './view';
-
-/** A terminal of the kind xterm.js is, with what the session sends: text, moves and erases. */
-class FakeScreen implements Screen {
-  grid: string[][] = [[]];
-  /** The first row still on the screen, not scrolled off. */
-  top = 0;
-  row = 0;
-  col = 0;
-  constructor(
-    public width = 80,
-    readonly height = 24,
-  ) {}
-  columns(): number {
-    return this.width;
-  }
-  rows(): number {
-    return this.height;
-  }
-  write(data: string): void {
-    for (const [part, n, cmd] of data.matchAll(/\x1b\[\??([\d;]*)([A-Za-z])|[^]/gu)) {
-      if (cmd) this.move(Number(n || 1), cmd);
-      else if (part === '\r') this.col = 0;
-      else if (part === '\n') this.down();
-      else {
-        if (this.col + cells(part!) > this.width) {
-          this.col = 0;
-          this.down();
-        }
-        this.line()[this.col] = part!;
-        for (let k = 1; k < cells(part!); k++) this.line()[this.col + k] = '';
-        this.col += cells(part!);
-      }
-    }
-  }
-  private line = () => (this.grid[this.row] ??= []);
-  private down(): void {
-    this.row++;
-    this.top = Math.max(this.top, this.row - this.height + 1);
-    this.line();
-  }
-  private move(n: number, cmd: string): void {
-    this.col = Math.min(this.col, this.width - 1);
-    if (cmd === 'A') this.row = Math.max(this.row - n, this.top);
-    else if (cmd === 'B') this.row += n;
-    else if (cmd === 'C') this.col += n;
-    else if (cmd === 'H') this.row = this.col = this.top = 0;
-    else if (cmd === 'J' && n === 2) this.grid = [[]];
-    else if (cmd === 'J' && n === 1) {
-      this.grid.length = this.row + 1;
-      this.line().length = this.col;
-    }
-  }
-  text(): string[] {
-    return this.grid.map((r) =>
-      Array.from(r, (c) => c ?? ' ')
-        .join('')
-        .trimEnd(),
-    );
-  }
-}
+import { DOCMAP as docmap, FakeScreen, lab } from './fakes';
+import { columnsOf, LineView } from './view';
 
 const press = (e: LineEditor, ...keys: (KeyName | { type: string })[]) =>
   keys.map((k) => (typeof k === 'string' ? e.press(k) : (e.insert(k.type), true)));
@@ -263,65 +197,6 @@ describe('pacing', () => {
     expect(pace(result(0, 60))).toEqual([LONGEST_MS]);
   });
 });
-
-/** A page with fake terminals and a clock the test moves. */
-function lab(opts: { still?: boolean; servers?: number; width?: number; pg?: Playground } = {}) {
-  const screens: FakeScreen[] = [];
-  let shown!: FakeScreen;
-  let view!: LabView;
-  let bells = 0;
-  let closed = 0;
-  let timers: { at: number; fn: () => void }[] = [];
-  let clock = 0;
-  const said: string[] = [];
-  const page: Page = {
-    open: () => (screens.push(new FakeScreen(opts.width)), screens.at(-1)!),
-    show: (s) => void (shown = s as FakeScreen),
-    close: () => void closed++,
-    changed: (v) => void (view = v),
-    announce: (t) => void said.push(t),
-    bell: () => void bells++,
-    later(ms, fn) {
-      const timer = { at: clock + ms, fn };
-      timers.push(timer);
-      return () => void (timers = timers.filter((t) => t !== timer));
-    },
-    now: () => 1796720400 + clock / 1000,
-    still: () => opts.still ?? false,
-  };
-  const pg =
-    opts.pg ??
-    createPlayground({
-      servers: Array.from({ length: opts.servers ?? 1 }, (_, k) => ({
-        name: `mongodb${k}`,
-        ip: `10.0.0.1${k}`,
-        hostname: `mongodb${k}.example.net`,
-      })),
-      at: 0,
-      start: 1796720400,
-    });
-  const session = new LabSession(pg, page);
-  return {
-    session,
-    said,
-    type: (...lines: string[]) => lines.forEach((l) => session.input(l + '\r')),
-    keys: (data: string) => session.input(data),
-    pass(ms: number) {
-      for (const end = clock + ms; ;) {
-        const next = timers.filter((t) => t.at <= end).sort((a, b) => a.at - b.at)[0];
-        clock = next?.at ?? end;
-        if (!next) return;
-        timers = timers.filter((t) => t !== next);
-        next.fn();
-      }
-    },
-    screen: () => shown.text(),
-    last: () => shown.text().at(-1),
-    view: () => view,
-    bells: () => bells,
-    closed: () => closed,
-  };
-}
 
 const P = '[cloud-user@mongodb0 ~]$';
 
@@ -575,12 +450,6 @@ describe('the server cards', () => {
     "printf '[mongodb-org-9.0]\\nname=MongoDB Repository\\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/9.0/x86_64/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://pgp.mongodb.com/server-9.asc\\n' | sudo tee /etc/yum.repos.d/mongodb-org-9.0.repo",
     'sudo yum install -y -q mongodb-org',
   ];
-  const docmap = new Map(
-    loadDocmap('9.0', join(import.meta.dirname, '../../../../content/docmap')).map((e) => [
-      e.id,
-      e,
-    ]),
-  );
   const words = (l: ReturnType<typeof lab>) =>
     l.view().cards.map((c) => [c.role, mongodWords(c), portWords(c, NAMES)].filter(Boolean));
 
@@ -608,8 +477,10 @@ describe('the server cards', () => {
     for (let k = 0; k < 60; k++) {
       const hint = nextHint(replicaSet, l.session.playground, docmap);
       if (!hint) return { l, seen };
-      l.session.switchTo(hint.server!);
-      for (const line of hint.type) {
+      l.session.switchTo(hint.server);
+      const { first } = hint;
+      for (const line of first?.kind === 'server' ? [] : [first?.type, ...hint.type]) {
+        if (!line) continue;
         l.type(line);
         l.pass(3000);
       }
@@ -646,6 +517,20 @@ describe('the server cards', () => {
     // A key hurries the output, and the card with it.
     l.keys('\r');
     expect(words(l)[0]).toEqual(['mongod stopped', '27017 closed']);
+  });
+
+  it('stay busy when the panel changes while the output is coming', () => {
+    const { l } = deployed();
+    l.pass(15_000);
+    l.type('exit', 'sudo systemctl restart mongod');
+    l.session.sawNotes();
+    l.type('rm -i /etc/hosts');
+    l.pass(3000);
+    l.keys('\x03');
+    l.type('sudo systemctl restart mongod');
+    l.session.openStep({ step: 'any' });
+    expect(words(l).flat()).toContain('mongod restarting');
+    expect(l.view().waiting).toBe(false);
   });
 
   it('show an election while nobody types, and say it once', () => {

@@ -117,6 +117,11 @@ export interface Server extends Host {
   lastLogin: number | null;
   /** Packages dnf installed or upgraded, by name. The image's own aren't listed until upgraded. */
   rpm: Record<string, InstalledPackage>;
+  /**
+   * What was typed here and worked, by any user, for the scenarios' checks: commands that exited
+   * with status 0 or opened mongosh, and what mongosh ran without an error.
+   */
+  worked: { bash: string[]; mongosh: string[] };
   /** dnf's cache: when each repository's metadata was fetched (lab time), and the imported keys. */
   dnf: { fetched: Record<string, number>; keys: string[] };
   systemd: Systemd;
@@ -388,6 +393,7 @@ export function createPlayground(spec: PlaygroundSpec): Playground {
       selinux: { enforcing: true, modules: { mongodb: [100] } },
       firewalld: null,
       nmZones: { eth0: '' },
+      worked: { bash: [], mongosh: [] },
     };
   });
   // After boot a RHEL 9 VM has used a couple of thousand PIDs and a few hundred job IDs.

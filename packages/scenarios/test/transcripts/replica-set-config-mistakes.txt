@@ -28,7 +28,7 @@
 #server: 2
 [cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 0
-#hint: On mongodb2: mongod listens on localhost only. Add the hostname the other members will use:
+#hint: Go to mongodb2: click its card above the terminal. mongod listens on localhost only. Add the hostname the other members will use:
 [cloud-user@localhost ~]$ mongosh --host mongodb2.example.net --port 27017
 Current Mongosh Log ID:	6b17c79177e7d9a39f1931b7
 Connecting to:		mongodb://mongodb2.example.net:27017/?directConnection=true&appName=mongosh+2.14.3
@@ -42,13 +42,13 @@ Current Mongosh Log ID:	6b17c7a654ae1cc477297f4b
 Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
 MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
 #note: mongod on mongodb2 listens only on 10.0.0.12:27017. Its bindIp in /etc/mongod.conf decides that; restart mongod after changing it.
-#hint: bindIp has no localhost, so mongosh on this server could no longer connect. Set it to localhost and the hostname:
+#hint: bindIp has no localhost, so mongosh without options can't connect on this server. Set it to localhost and the hostname:
 [cloud-user@localhost ~]$ sudo sed -i 's/bindIp: [^ ]*/bindIp: localhost,mongodb2.example.net/' /etc/mongod.conf
 #hint: mongod.conf has the new settings, but mongod read the file when it started and still runs with the old ones. Restart it:
 [cloud-user@localhost ~]$ sudo systemctl restart mongod
 #server: 1
 [cloud-user@localhost ~]$ sudo sed -i 's/^   replSetName/replSetName/' /etc/mongod.conf
-#hint: mongod.conf has a mistake that stops mongod from starting (Unrecognized option: replication). Look at the file with cat /etc/mongod.conf and fix that first.
+#hint: mongod.conf has a mistake that stops mongod from starting (Unrecognized option: replication). Look for it and fix it. If you can't, remove the package and install it again, which brings back the original file:
 [cloud-user@localhost ~]$ sudo systemctl restart mongod
 [cloud-user@localhost ~]$ sudo journalctl -u mongod -n 6 --no-pager
 Dec 08 09:02:58 mongodb1.example.net mongod[1925]: {"t":{"$date":"2026-12-08T09:02:58.043+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":329617806}}
@@ -57,7 +57,7 @@ Dec 08 09:02:58 mongodb1.example.net mongod[1925]: try '/usr/bin/mongod --help' 
 Dec 08 09:02:58 mongodb1.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
 Dec 08 09:02:58 mongodb1.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
 Dec 08 09:02:58 mongodb1.example.net systemd[1]: mongod.service: Consumed 31ms CPU time.
-#hint: mongod.conf has a mistake that stops mongod from starting (Unrecognized option: replication). Look at the file with cat /etc/mongod.conf and fix that first.
+#hint: mongod.conf has a mistake that stops mongod from starting (Unrecognized option: replication). Look for it and fix it. If you can't, remove the package and install it again, which brings back the original file:
 [cloud-user@localhost ~]$ sudo sed -i 's/^replSetName/   replSetName/' /etc/mongod.conf
 [cloud-user@localhost ~]$ sudo systemctl restart mongod
 #hint: From this member, connect to each of the others. Leave each mongosh with exit:

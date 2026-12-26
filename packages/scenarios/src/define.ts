@@ -17,15 +17,23 @@ export interface HintContext {
   server: number;
   /** The reason the step's check gave. */
   why: string;
-  /** A doc map entry's commands, as commandsOf gives them: one per line typed. */
+  /** A doc map entry's commands, as commandsOf gives them. */
   cmd(id: string): string[];
 }
 
-/** What to tell the learner: our words, and the lines to type. */
+/** What to tell the learner: our words, and the commands still to type, in order. */
 export interface Hint {
   text: string;
   type: string[];
   where?: Where;
+  /** The server to type on, when it isn't the one the hint is for. */
+  on?: number;
+}
+
+/** A command a step's card shows, and the doc map entry it comes from. */
+export interface Command {
+  text: string;
+  docs: string;
 }
 
 export interface Step {
@@ -36,10 +44,19 @@ export interface Step {
   docs: readonly string[];
   /** The servers the step applies to. A step for all of them is done when it's done on each. */
   servers?: 'all' | readonly number[];
+  /**
+   * The step needs every server ready: it starts once the steps before it are done on all of them.
+   * Without it, all of one server's steps come before the next server's.
+   */
+  together?: boolean;
   /** Something to read: no check, never in the way. */
   read?: boolean;
   /** A step the docs make optional: shown, checked, but not needed to finish. */
   optional?: boolean;
+  /** What a run of optional steps is about, in our words. The panel shows them as one group. */
+  group?: string;
+  /** The commands of the step on a server, when they aren't those of `docs` as they stand. */
+  commands?(server: number, cmd: HintContext['cmd']): Command[];
   check?(pg: Playground, server: number): Verdict;
   hint?(ctx: HintContext): Hint;
 }
@@ -57,6 +74,8 @@ export interface Scenario {
    */
   start(docmap: Docmap, at?: { start: number; seed?: number }): Playground;
   steps: readonly Step[];
+  /** What the finished lab built, read from the servers: the summary's line of proof. */
+  proof(pg: Playground): string;
 }
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -77,6 +96,9 @@ export function defineScenario(s: Scenario): Scenario {
     if (!st.read && (!st.check || !st.hint)) {
       problems.push(`step "${st.id}" needs a check and a hint, or read: true`);
     }
+    if (!!st.optional !== !!st.group) {
+      problems.push(`step "${st.id}": optional steps have a group, and no other steps do`);
+    }
     if (st.read && (st.check || st.optional)) {
       problems.push(`step "${st.id}" is to read, so it has no check and isn't optional`);
     }
@@ -92,11 +114,21 @@ export function defineScenario(s: Scenario): Scenario {
 export const serversOf = (sc: Scenario, st: Step): number[] =>
   st.servers === 'all' ? sc.nodes.map((_, k) => k) : [...(st.servers ?? [0])];
 
-/** A doc map entry's commands: the lab's method if it has one, else the copied text, by line. */
+/**
+ * A doc map entry's commands: the lab's method if it has one, else the copied text. A line that
+ * ends in a backslash goes on in the next one, so both are one command.
+ */
 export function commandsOf(docmap: Docmap, id: string): string[] {
   const e = docmap.get(id);
   if (!e) throw new Error(`no doc map entry "${id}"`);
   const text = e.method?.command ?? e.exact;
   if (!text) throw new Error(`doc map entry "${id}" shows no command`);
-  return text.replace(/\n$/, '').split('\n');
+  return text.replace(/\n$/, '').split(/(?<!\\)\n/);
+}
+
+/** The commands a step's card shows for a server. */
+export function stepCommands(st: Step, docmap: Docmap, server: number): Command[] {
+  if (st.commands) return st.commands(server, (id) => commandsOf(docmap, id));
+  const shown = st.docs.filter((id) => docmap.get(id)?.exact || docmap.get(id)?.method);
+  return shown.flatMap((id) => commandsOf(docmap, id).map((text) => ({ text, docs: id })));
 }

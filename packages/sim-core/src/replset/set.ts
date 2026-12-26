@@ -340,7 +340,13 @@ export function settle(pg: Playground, now: number): void {
         }
       } else set.lostMajoritySince = null;
     }
-    if (set.primary === null && set.noPrimarySince !== null) {
+    const alone = members(pg, set).find((k) => pg.servers[k]!.repl!.config!.members.length === 1);
+    if (set.primary === null && alone !== undefined) {
+      // A set of one waits for nobody: it stands for election as soon as it is a secondary, as
+      // recorded in initiate-alone.txt.
+      const at = pg.servers[alone]!.repl!.since + 1;
+      if (at <= now && electable(pg, set, alone, at)) elect(pg, set, alone, at, 'electionTimeout');
+    } else if (set.primary === null && set.noPrimarySince !== null) {
       let at = set.noPrimarySince;
       for (let cycle = 0; cycle < 1000; cycle++) {
         at += ELECTION_TIMEOUT + OFFSET_MS;

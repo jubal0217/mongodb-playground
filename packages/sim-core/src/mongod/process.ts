@@ -90,7 +90,7 @@ export function optionsJson(options: Options): string {
   return JSON.stringify(sorted(doc));
 }
 
-/** A name's IPv4 address on the server: /etc/hosts, then its own hostname, else null. */
+/** A name's IPv4 address on the server: /etc/hosts, then nss-myhostname, else null. */
 export function resolve(server: Server, name: string): string | null {
   if (/^[\d.]+$/.test(name) || name.includes(':')) return name;
   const wanted = name.toLowerCase();
@@ -98,7 +98,8 @@ export function resolve(server: Server, name: string): string | null {
     const [ip, ...names] = line.replace(/#.*/, '').trim().split(/\s+/);
     if (ip && names.some((n) => n.toLowerCase() === wanted)) return ip.includes(':') ? null : ip;
   }
-  // nss-myhostname answers for the machine's own name with its addresses.
+  // nss-myhostname answers for localhost, and for the machine's own name with its addresses.
+  if (wanted === 'localhost' || wanted === 'localhost.localdomain') return '127.0.0.1';
   const own = server.hostname.toLowerCase();
   if (wanted === own || wanted === own.split('.')[0]) return server.ip;
   return null;
@@ -233,7 +234,7 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)) {
-    const ip = entry === 'localhost' ? '127.0.0.1' : resolve(server, entry);
+    const ip = resolve(server, entry);
     if (!ip) {
       extra.push(
         recorded.warnings.unresolved.replace('{{host}}', entry).replace('{{port}}', String(port)),

@@ -1,18 +1,16 @@
-import { exec } from './exec';
 import { readFile } from './fs';
 import type { ConfigResult } from './mongod/config';
 import { readConfig } from './mongod/config';
 import { resolve } from './mongod/process';
-import { denyingRule, openInZone, verdict } from './firewalld/filter';
+import { afterReload } from './firewalld/daemon';
+import { denyingRule, openInZone, verdict, zoneFor } from './firewalld/filter';
 import type { Outcome } from './net';
 import { addressOf, connect } from './net';
 import { readRepos } from './packages/repos';
 import { ON_IMAGE_RPMS } from './packages/rhel';
 import type { Playground, Server } from './playground';
-import { clonePlayground, focusServer, makeShell } from './playground';
 import type { MemberState } from './replset/set';
 import { running, serverFor } from './replset/set';
-import { HISTORY_FILE } from './shell/history';
 import { unitState } from './systemd/manager';
 
 /**
@@ -83,15 +81,11 @@ export function firewall(pg: Playground, from: number, to: number, port: number)
   return openInZone(target, pg.clock, src, port) ? 'denied' : 'closed';
 }
 
-/** The playground once `to`'s firewall has reloaded, as root would do it there. */
-function reloaded(pg: Playground, to: number): Playground {
-  const copy = focusServer(clonePlayground({ ...pg, ask: null, pending: null }), to);
-  const sv = copy.servers[to]!;
-  if (!sv.firewalld) return copy;
-  Object.assign(sv, { shell: makeShell('root', '/root', '/usr/sbin:/usr/bin'), outer: [] });
-  sv.mongosh = undefined;
-  return exec(copy, 'firewall-cmd -q --reload').playground;
-}
+/** The playground once `to`'s firewall has reloaded. */
+const reloaded = (pg: Playground, to: number): Playground => ({
+  ...pg,
+  servers: pg.servers.map((sv, k) => (k === to ? { ...sv, firewalld: afterReload(sv) } : sv)),
+});
 
 /**
  * The same once `to`'s firewall reloads its permanent configuration. A rule added without
@@ -103,6 +97,26 @@ export const firewallAfterReload = (
   to: number,
   port: number,
 ): FirewallView => firewall(reloaded(pg, to), from, to, port);
+
+/** What a zone of `k`'s firewall holds once it reloads: its sources, and the ports it opens itself. */
+export function zonesAfterReload(
+  pg: Playground,
+  k: number,
+): Record<string, { sources: string[]; ports: string[] }> {
+  const zones = reloaded(pg, k).servers[k]!.firewalld?.zones ?? {};
+  return Object.fromEntries(
+    Object.entries(zones).map(([name, z]) => [
+      name,
+      { sources: [...z.sources], ports: z.ports.map(([port, protocol]) => `${port}/${protocol}`) },
+    ]),
+  );
+}
+
+/** The zone that `to`'s firewall puts connections from `from` in once it reloads. */
+export function zoneAfterReload(pg: Playground, from: number, to: number): string | null {
+  const rt = reloaded(pg, to).servers[to]!.firewalld;
+  return rt ? zoneFor(rt, addressOf(pg, pg.servers[from]!)) : null;
+}
 
 /**
  * What still denies the connection after a reload: a rich rule in its zone, panic mode, or
@@ -162,25 +176,21 @@ export function replicaSet(pg: Playground, name: string): SetView | null {
   return { name, members, primary };
 }
 
-/**
- * Whether a line matching `re` was typed into a shell on this server, by any user: in a shell
- * that is still open, or in one that has exited and left its lines in ~/.bash_history.
- */
+/** Whether a command matching `re` was typed into a shell on this server, by any user, and worked. */
 export const ranInShell = (sv: Server, re: RegExp): boolean =>
-  [...sv.outer, sv.shell].some((sh) => sh.history.some((line) => re.test(line))) ||
-  inFiles(sv, HISTORY_FILE).some((line) => re.test(line));
+  sv.worked.bash.some((line) => re.test(line));
 
-/** The lines of every file whose path ends in `/name`. */
-const inFiles = (sv: Server, name: string): string[] =>
-  Object.entries(sv.fs.files)
-    .filter(([p]) => p.endsWith(`/${name}`))
-    .flatMap(([, f]) => f.content.split('\n'));
+/** The same for what was typed into mongosh. */
+export const ranInMongosh = (sv: Server, re: RegExp): boolean =>
+  sv.worked.mongosh.some((line) => re.test(line));
 
-/** Whether something matching `re` was typed into mongosh on this server, by any user. */
-export function ranInMongosh(sv: Server, re: RegExp): boolean {
-  const open = sv.mongosh?.history ?? [];
-  const saved = inFiles(sv, '.mongodb/mongosh/mongosh_repl_history');
-  return [...open, ...saved].some((line) => re.test(line));
+/**
+ * mongosh is open on server `k` and connected to that server's own mongod, or to its replica set
+ * as a whole.
+ */
+export function mongoshAtHome(pg: Playground, k: number): boolean {
+  const sess = pg.servers[k]!.mongosh;
+  return !!sess && (!!sess.rs || !!sess.target?.loopback || sess.target?.server === k);
 }
 
 /** The addresses this server's /etc/hosts gives a name. */
@@ -191,11 +201,6 @@ export function hostsEntry(sv: Server, name: string): string[] {
     return ip && names.some((n) => n.toLowerCase() === name.toLowerCase()) ? [ip] : [];
   });
 }
-
-export const policyCloned = (sv: Server): boolean =>
-  Object.keys(sv.fs.files).some((p) => p.endsWith('/mongodb-selinux/Makefile'));
-export const policyBuilt = (sv: Server): boolean =>
-  Object.keys(sv.fs.files).some((p) => p.endsWith('/mongodb-selinux/build/targeted/mongodb.pp'));
 
 /** Whether a unit starts at boot: its link in multi-user.target.wants. */
 export const unitEnabled = (sv: Server, unit: string): boolean =>
@@ -214,6 +219,15 @@ export function bindAddresses(sv: Server, options: Map<string, string>): (string
     .map((n) => resolve(sv, n));
 }
 
-/** mongod's service failed at its last start (a bad config, a locked data directory). */
-export const mongodFailed = (sv: Server): boolean =>
-  unitState(sv, 'mongod.service').active === 'failed';
+/**
+ * mongod's service failed at its last start (a bad config, a locked data directory), and nobody
+ * has changed mongod.conf or installed the package again since.
+ */
+export function mongodFailed(pg: Playground, k: number): boolean {
+  const sv = pg.servers[k]!;
+  const { active, inactiveEnter } = unitState(sv, 'mongod.service');
+  if (active !== 'failed') return false;
+  const edited = sv.fs.files['/etc/mongod.conf']?.mtime ?? 0;
+  const installedAt = sv.rpm['mongodb-org-server']?.installedAt ?? 0;
+  return Math.max(edited, pg.start + installedAt) <= (inactiveEnter ?? Infinity) / 1000;
+}

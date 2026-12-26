@@ -891,6 +891,14 @@ export function reload(d: Ctx): void {
   });
 }
 
+/** What firewalld runs with once it reloads its permanent configuration. Changes nothing. */
+export function afterReload(sv: Server): FwRuntime | null {
+  if (!sv.firewalld) return null;
+  const rt = { ...sv.firewalld };
+  loadRuntime(sv, rt);
+  return rt;
+}
+
 /** --runtime-to-permanent: each zone, policy and the direct rules that differ get written. */
 export function runtimeToPermanent(d: Ctx): void {
   call(d, () => {
