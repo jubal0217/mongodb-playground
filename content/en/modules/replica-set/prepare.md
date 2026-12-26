@@ -11,7 +11,7 @@ The servers of a replica set must know each other by name, reach each other on p
 
 A member is known by its name and port, such as `mongodb1.example.net:27017`. The set's configuration stores that name. The other members use it to connect, and so does every program that connects to the set, so all of them must be able to look it up.
 
-Usually DNS does this. The lab has no DNS server, so each server gets the three names in `/etc/hosts`. RHEL reads that file before it asks DNS, and the first line with a name wins. If a name gives the wrong address, look for an older line above yours.
+Usually DNS does this. The lab has no DNS server, so each server gets the three names in `/etc/hosts`. RHEL reads that file before it asks DNS. When a name is on two lines, programs normally try the address on the first one. If a name leads to the wrong server, look for an older line above yours.
 
 ```terminal replica-set
 #title: The three names
@@ -19,13 +19,13 @@ Usually DNS does this. The lab has no DNS server, so each server gets the three 
 cat /etc/hosts
 ```
 
-> Docs note: The docs say to use hostnames and not IP addresses, but they don't agree on what happens otherwise. The [tutorial](docs:rs-hostnames) says that a member with only an IP address doesn't start. The [page on mongod's settings](docs:rs-bindip-reference) says that `rs.initiate()` rejects the address. We tried it with MongoDB 9.0.9: the set accepted three IP addresses, and the member we restarted came up again. Use names anyway. When an address changes, a name saves you from changing the set.
+> Docs note: The docs say to use hostnames and not IP addresses. The [tutorial](docs:rs-hostnames) says that a member with only an IP address doesn't start, and the [page on mongod's settings](docs:rs-bindip-reference) says that `rs.initiate()` rejects it. Both sentences come with advice on split horizon DNS, where a member has one name inside its network and another one outside. In a test with a plain set, MongoDB 9.0.9 did neither: the set accepted three IP addresses, and a member started again after a restart. Use names anyway. Then you don't have to change the set when an address changes.
 
 ## A port that is open to some
 
-firewalld puts every connection in a zone, and that zone's rules apply to it. A zone can belong to a [network interface or to a range of addresses](docs:firewalld-zones), and the range goes first.
+firewalld puts every connection in a zone, and that zone's rules apply to it. You can give a zone a [network interface, a range of addresses](docs:firewalld-zones), or both. When a connection fits two zones, firewalld uses the one with its address range.
 
-Here the lab's own network, `10.0.0.0/24`, belongs to the zone `internal`, where 27017 is open. A connection from anywhere else belongs to `public`, the zone of the interface `eth0`, where it isn't. That is what the docs ask for: only [clients you trust](docs:checklist-network) reach MongoDB's port.
+In the lab, the zone `internal` has the range `10.0.0.0/24`, the lab's own network, and 27017 is open there. The zone `public` has the interface `eth0`. It gets the connections from everywhere else, and there the port is closed. The docs ask you to let only [clients you trust](docs:checklist-network) reach MongoDB's port. Here that means every machine in `10.0.0.0/24`.
 
 firewalld has two sets of rules: the ones it uses now, and the permanent ones it loads when it starts. A rule you add with `--permanent` does nothing until you reload.
 
@@ -59,16 +59,16 @@ ss -tln
 
 Test each connection with mongosh before you start the set, in [both directions](docs:rs-test-connections). When one fails, the last line of the output says how far it got.
 
-`ECONNREFUSED` means that most of it works. You reached the other server and its firewall let you in, but nothing listens on that address. `EHOSTUNREACH` means that its firewall turned you away.
+`ECONNREFUSED` means that something answered, and said no. Usually nothing listens on that address: mongod is stopped, or its `bindIp` has another address. `EHOSTUNREACH` usually means that the other server's firewall turned you away. A server on the same network that is switched off gives the same error, so check that first.
 
-The time it takes is a clue too. A refused connection fails at once. With the firewall closed, mongosh keeps trying for [30 seconds](docs:connection-server-selection) before it gives up.
+The time it takes is a clue too. A refused connection fails at once. With `EHOSTUNREACH`, mongosh keeps trying for [30 seconds](docs:connection-server-selection) before it gives up.
 
-| Error          | What happened                                                | Where to look                                             |
-| -------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
-| `ENOTFOUND`    | This server doesn't know the name.                           | `/etc/hosts` on this server                               |
-| `EHOSTUNREACH` | The other server's firewall turned you away.                 | The zone and its port there, and whether you reloaded     |
-| `ECONNREFUSED` | You reached the server, but nothing listens on that address. | `bindIp` there, and whether mongod runs and was restarted |
-| `timed out`    | Something dropped the connection without an answer.          | A firewall on the way to the server                       |
+| Error                      | What happened                                                    | Where to look                                                                             |
+| -------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `ENOTFOUND` or `EAI_AGAIN` | This server can't look up the name.                              | `/etc/hosts` on this server, or its DNS                                                   |
+| `EHOSTUNREACH`             | A firewall turned you away, or the server is off.                | Whether the server is on. Then its firewall: the zone, the port, and whether you reloaded |
+| `ECONNREFUSED`             | You got an answer, and it was no. Usually nothing listens there. | `bindIp` on that server, and whether mongod runs and was restarted                        |
+| `timed out`                | No answer came back.                                             | The address, and any firewall that drops connections: on that server or on the way to it  |
 
 ```terminal replica-set
 #title: The firewall step was skipped on mongodb1

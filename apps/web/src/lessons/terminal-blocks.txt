@@ -76,8 +76,13 @@ rs0 [direct: primary] test> rs.conf()
 
 ## replica-set/overview: When too few are left: One member of three is left
 
+(on mongodb1)
 [cloud-user@mongodb1 ~]$ sudo systemctl stop mongod
+(on mongodb2)
 [cloud-user@mongodb2 ~]$ sudo systemctl stop mongod
+(on mongodb0)
+rs0 [direct: primary] test> 
+
 rs0 [direct: secondary] test> rs.status()
 [...]
       name: 'mongodb0.example.net:27017',
@@ -140,6 +145,8 @@ test> rs.initiate( { _id : "rs0", members: [ { _id: 0, host: "mongodb0.example.n
   ok: 1,
 [...]
 rs0 [direct: secondary] test> db.hello().primary
+
+rs0 [direct: secondary] test> 
 
 rs0 [direct: primary] test> db.hello().primary
 mongodb0.example.net:27017
@@ -208,8 +215,10 @@ rs0 [direct: primary] test> rs.status()
 
 ## replica-set/start: When the primary stops: mongodb1 takes over
 
+(on mongodb0)
 rs0 [direct: primary] test> exit
 [cloud-user@mongodb0 ~]$ sudo systemctl stop mongod
+(on mongodb1)
 [cloud-user@mongodb1 ~]$ mongosh
 [...]
 Using MongoDB:		9.0.9

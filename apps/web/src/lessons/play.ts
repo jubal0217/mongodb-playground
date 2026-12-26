@@ -1,6 +1,6 @@
 import type { Docmap, Scenario, Step } from '@playground/scenarios';
 import { goals, inOrder, scenarios, stepCommands } from '@playground/scenarios';
-import type { Playground } from '@playground/sim-core';
+import type { ExecResult, Playground } from '@playground/sim-core';
 import { catchUp, exec, focusServer, prompt } from '@playground/sim-core';
 import type { Row } from '../lab/rows';
 import { entryOf, rowFrom } from '../lab/rows';
@@ -18,14 +18,15 @@ import { entryOf, rowFrom } from '../lab/rows';
  *     #only: Error
  *     ```
  *
- * #after plays the lab's steps up to and including that one, and #without leaves one of them out.
- * #server goes to a server, and #wait lets that many seconds pass. #only comes after a command and
- * keeps the lines of its output that have one of the words, which " | " separates.
+ * #title, #after and #without come first. #after plays the lab's steps up to and including that
+ * one, and #without leaves one of them out. #server goes to a server, #wait lets that many seconds
+ * pass, and #enter presses Enter. #only comes after a command and keeps the lines of its output
+ * that have one of the words, which " | " separates.
  */
 export interface Terminal {
   title: string;
-  /** The server the first command runs on. */
-  server: string;
+  /** The server the commands run on. Null when the block goes from one to another. */
+  server: string | null;
   shown: Shown[];
   /** Where the commands come from: the doc map entries' ids, and what the page shows of them. */
   sources: string[];
@@ -33,6 +34,8 @@ export interface Terminal {
 }
 
 export type Shown =
+  /** The server the next lines are on, in a block with several. */
+  | { kind: 'server'; name: string }
   | { kind: 'typed'; prompt: string; text: string }
   | { kind: 'out'; text: string }
   /** Lines that #only left out. */
@@ -47,16 +50,60 @@ const serverNamed = (sc: Scenario, name: string): number => {
   return k;
 };
 
-const on = (pg: Playground, k: number) => (pg.at === k ? pg : focusServer(pg, k));
-const type = (pg: Playground, k: number, line: string) => exec(on(pg, k), line).playground;
+/**
+ * A lab with a terminal for each server, as on its page: the prompt a command left behind stays
+ * as it is, whatever happens on the servers until the next one.
+ */
+class Desk {
+  constructor(
+    public pg: Playground,
+    private readonly prompts = new Map<number, string>(),
+  ) {}
 
-const played = new Map<string, Playground>();
+  copy(): Desk {
+    return new Desk(this.pg, new Map(this.prompts));
+  }
+
+  goTo(k: number): void {
+    if (this.pg.at !== k) this.pg = focusServer(this.pg, k);
+    if (!this.prompts.has(k)) this.prompts.set(k, prompt(this.pg));
+  }
+
+  prompt(): string {
+    return this.prompts.get(this.pg.at!)!;
+  }
+
+  type(line: string): ExecResult {
+    const k = this.pg.at!;
+    const result = exec(this.pg, line);
+    this.pg = result.playground;
+    this.prompts.set(k, prompt(this.pg));
+    return result;
+  }
+
+  wait(seconds: number): void {
+    this.pg = catchUp(this.pg, this.pg.start + this.pg.clock + seconds);
+  }
+
+  doStep(step: Step, server: number, docmap: Docmap): void {
+    this.goTo(server);
+    for (const { text } of stepCommands(step, docmap, server)) {
+      this.type(text);
+      // A connection test that worked leaves mongosh open.
+      if (text.startsWith('mongosh --host') && this.pg.servers[server]!.mongosh) this.type('exit');
+      // The prompt keeps the old hostname until a new shell starts.
+      if (text.includes('hostnamectl set-hostname')) this.type('bash');
+    }
+  }
+}
+
+const played = new Map<string, Desk>();
 
 /** A lab with its steps done as its panel says, up to and including one of them. */
-function playTo(sc: Scenario, docmap: Docmap, after?: string, without: string[] = []): Playground {
+function playTo(sc: Scenario, docmap: Docmap, after?: string, without: string[] = []): Desk {
   const id = [sc.id, after, ...without].join('\n');
   const known = played.get(id);
-  if (known) return known;
+  if (known) return known.copy();
   const left = without.map((w) => {
     const [, step, name] = /^(\S+) on (\S+)$/.exec(w) ?? [];
     if (!step) throw new Error(`"${w}" isn't "<step> on <server>"`);
@@ -69,56 +116,54 @@ function playTo(sc: Scenario, docmap: Docmap, after?: string, without: string[] 
     .slice(0, end)
     .filter((g) => !left.some((l) => l.step === g.step && l.server === g.server));
   if (todo.length !== end - left.length) throw new Error(`Nothing to leave out: ${without.join()}`);
-  let pg = sc.start(docmap, { start: START });
+  const desk = new Desk(sc.start(docmap, { start: START }));
   for (const { step, server } of todo) {
-    pg = doStep(
-      pg,
+    desk.doStep(
       sc.steps.find((s) => s.id === step)!,
       server,
       docmap,
     );
   }
   if (!left.length) {
-    const open = goals(sc, pg).find(
+    const open = goals(sc, desk.pg).find(
       (g) => g.status === 'todo' && todo.some((t) => t.step === g.step && t.server === g.server),
     );
     if (open) throw new Error(`${sc.id}: ${open.step} isn't done after its commands`);
   }
-  played.set(id, pg);
-  return pg;
+  desk.goTo(0);
+  played.set(id, desk);
+  return desk.copy();
 }
 
-function doStep(from: Playground, step: Step, server: number, docmap: Docmap): Playground {
-  let pg = from;
-  for (const { text } of stepCommands(step, docmap, server)) {
-    pg = type(pg, server, text);
-    if (text.startsWith('mongosh --host')) pg = type(pg, server, 'exit');
-    // The prompt keeps the old hostname until a new shell starts.
-    if (text.includes('hostnamectl set-hostname')) pg = type(pg, server, 'bash');
-  }
-  return pg;
-}
-
-const DIRECTIVE = /^#(\w+): (.+)$/;
+const DIRECTIVE = /^#(\w+)(?:: (.+))?$/;
+const FIRST = ['title', 'after', 'without'];
 
 /** Plays the block. Throws when it can't show it, or when a command isn't in the doc map. */
 export function playTerminal(scenario: string, body: string, docmap: Docmap): Terminal {
   const sc = scenarios.find((s) => s.id === scenario);
   if (!sc) throw new Error(`No lab "${scenario}"`);
-  const lines = body.split('\n').filter(Boolean);
-  const setup = { title: '', after: undefined as string | undefined, without: [] as string[] };
-  while (/^#(title|after|without):/.test(lines[0] ?? '')) {
-    const [, key, value] = DIRECTIVE.exec(lines.shift()!)!;
-    if (key === 'without') setup.without.push(value!);
-    else setup[key as 'title' | 'after'] = value!;
+  const lines = body
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [, key, value] = DIRECTIVE.exec(line) ?? [];
+      if (!key && line.startsWith('#')) throw new Error(`"${line}" isn't "#name: value"`);
+      return { line, key, value };
+    });
+  const setup: Record<string, string[]> = { title: [], after: [], without: [] };
+  while (lines[0]?.key && FIRST.includes(lines[0].key) && lines[0].value) {
+    setup[lines[0].key]!.push(lines[0].value);
+    lines.shift();
   }
-  if (!setup.title) throw new Error('A terminal block starts with a #title');
+  const [title] = setup.title!;
+  if (!title) throw new Error('A terminal block starts with a #title');
 
-  let pg = on(playTo(sc, docmap, setup.after, setup.without), 0);
+  const desk = playTo(sc, docmap, setup.after![0], setup.without);
   const shown: Shown[] = [];
   const rows = new Map<string, Row>();
   const sources = new Set<string>();
-  let server: number | undefined;
+  /** The servers in the order the block goes to them, for the lines that say so. */
+  const visits: { name: string; at: number }[] = [];
   /** The output of the last command, until it is known which lines to keep. */
   let output: string[] = [];
   const flush = (only?: string[]) => {
@@ -128,40 +173,47 @@ export function playTerminal(scenario: string, body: string, docmap: Docmap): Te
     }
     output = [];
   };
-  for (const line of lines) {
-    const [, key, value] = DIRECTIVE.exec(line) ?? [];
-    if (key === 'only') {
-      const words = value!.split(' | ');
+  const type = (line: string) => {
+    const { name } = sc.nodes[desk.pg.at!]!;
+    if (visits.at(-1)?.name !== name) visits.push({ name, at: shown.length });
+    shown.push({ kind: 'typed', prompt: desk.prompt(), text: line });
+    const result = desk.type(line);
+    const remark = result.output.find((l) => l.kind === 'info');
+    if (remark) throw new Error(`The lab says "${remark.text}" about "${line}"`);
+    if (desk.pg.ask) throw new Error(`"${line}" asks a question`);
+    output = result.output.map((l) => l.text.trimEnd());
+  };
+  for (const { line, key, value } of lines) {
+    if (key === 'only' && value) {
+      const words = value.split(' | ');
       const unused = words.find((w) => !output.some((text) => text.includes(w)));
       if (unused) throw new Error(`The output has no "${unused}"`);
       flush(words);
       continue;
     }
     flush();
-    if (key === 'server') pg = on(pg, serverNamed(sc, value!));
-    else if (key === 'wait') pg = catchUp(pg, pg.start + pg.clock + Number(value));
-    else if (line.startsWith('#')) throw new Error(`"${line}" isn't a directive of this block`);
+    if (key === 'server' && value) desk.goTo(serverNamed(sc, value));
+    else if (key === 'wait' && /^[1-9]\d*$/.test(value ?? '')) desk.wait(Number(value));
+    else if (key === 'enter' && !value) type('');
+    else if (key) throw new Error(`"${line}" isn't a directive, or isn't one for this place`);
     else {
       const entry = entryOf(docmap, line);
       if (!entry) throw new Error(`"${line}" isn't in the doc map`);
       const row = rowFrom(entry, line);
       rows.set(row.from, row);
       sources.add(entry.id);
-      server ??= pg.at!;
-      shown.push({ kind: 'typed', prompt: prompt(pg), text: line });
-      const result = exec(pg, line);
-      const remark = result.output.find((l) => l.kind === 'info');
-      if (remark) throw new Error(`The lab says "${remark.text}" about "${line}"`);
-      if (result.playground.ask) throw new Error(`"${line}" asks a question`);
-      output = result.output.map((l) => l.text.trimEnd());
-      pg = result.playground;
+      type(line);
     }
   }
   flush();
-  if (server === undefined) throw new Error('A terminal block needs a command');
+  if (!sources.size) throw new Error('A terminal block needs a command');
+  const several = visits.length > 1;
+  if (several) {
+    for (const { name, at } of visits.reverse()) shown.splice(at, 0, { kind: 'server', name });
+  }
   return {
-    title: setup.title,
-    server: sc.nodes[server]!.name,
+    title,
+    server: several ? null : visits[0]!.name,
     shown,
     sources: [...sources],
     rows: [...rows.values()],

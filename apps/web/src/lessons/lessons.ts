@@ -1,12 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import type { Docmap, Scenario } from '@playground/scenarios';
 import { scenarios } from '@playground/scenarios';
 import { parse } from 'yaml';
 import { docmap } from '../content/docmap';
-import { contentPath } from '../content/files';
+import { FIGURES } from '../components/figures';
+import { contentPath, readContent } from '../content/files';
 import type { Block, Inline, TextBlock } from '../content/markdown';
-import { blocks, plain, under } from '../content/markdown';
+import { blocks, plain, split, under } from '../content/markdown';
 import { linkOf } from '../lab/rows';
 import type { Terminal } from './play';
 import { playTerminal } from './play';
@@ -36,7 +37,7 @@ export interface Lesson {
   sections: Section[];
   /** The docs pages it follows. */
   follows: DocmapEntry[];
-  /** Everything it links to, quotes or takes a command from, once each. */
+  /** Those, and everything else it links to, quotes or takes a command from, once each. */
   sources: DocmapEntry[];
   /** The date the least recently checked of its docs sections was last checked. */
   checked: string;
@@ -62,6 +63,8 @@ export type Exhibit =
   | { kind: 'figure'; name: string; text: string };
 
 const WORDS_A_MINUTE = 200;
+/** Ids the page of a lesson has for itself. */
+const PAGE_IDS = ['main', 'h-toc', 'h-sources'];
 const PLACE = /^(docs|lesson|lab):(\S+)$/;
 
 export const slug = (title: string) =>
@@ -70,18 +73,45 @@ export const slug = (title: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-function front(source: string, keys: readonly string[]): [Record<string, unknown>, string] {
+/** The kinds of values a file's settings can have. */
+interface Kinds {
+  number: number;
+  text: string;
+  list: string[];
+}
+type Settings<S extends Record<string, keyof Kinds>> = { [K in keyof S]: Kinds[S[K]] };
+
+const isKind: Record<keyof Kinds, (v: unknown) => boolean> = {
+  number: (v) => typeof v === 'number',
+  text: (v) => typeof v === 'string' && !!v.trim(),
+  list: (v) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string'),
+};
+
+/** The settings at the start of a file, checked, and the text after them. */
+function front<S extends Record<string, keyof Kinds>>(
+  source: string,
+  kinds: S,
+): [Settings<S>, string] {
   const [, yaml, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source) ?? [];
   if (!yaml) throw new Error('The file starts with a block of settings between --- lines');
   const data = parse(yaml) as Record<string, unknown>;
   const wrong = [
-    ...keys.filter((k) => data[k] === undefined).map((k) => `no ${k}`),
+    ...Object.entries(kinds)
+      .filter(([k, kind]) => !isKind[kind](data[k]))
+      .map(([k, kind]) => `${k} needs a ${kind}`),
     ...Object.keys(data)
-      .filter((k) => !keys.includes(k))
-      .map((k) => `an unknown ${k}`),
+      .filter((k) => !(k in kinds))
+      .map((k) => `nothing reads ${k}`),
   ];
-  if (wrong.length) throw new Error(`The settings have ${wrong.join(', ')}`);
-  return [data, body!];
+  if (wrong.length) throw new Error(`Settings: ${wrong.join(', ')}`);
+  return [data as Settings<S>, body!];
+}
+
+/** A file's one title, and what is under it. */
+function titled(body: string): [title: string, rest: string] {
+  const parts = under(body, 1);
+  if (parts.length !== 1) throw new Error('A file has one title');
+  return parts[0]!;
 }
 
 const isText = (b: Block): b is TextBlock => b.kind === 'p' || b.kind === 'list';
@@ -99,7 +129,7 @@ export function parseLesson(
   source: string,
   { id, href, places, docs }: { id: string; href: string; places: Places; docs: Docmap },
 ): Lesson {
-  const [data, body] = front(source, ['summary', 'follows']);
+  const [data, body] = front(source, { summary: 'text', follows: 'list' });
   const sources = new Map<string, DocmapEntry>();
   let words = 0;
 
@@ -140,6 +170,9 @@ export function parseLesson(
       const label = NOTES.find((n) => typeof first === 'string' && first.startsWith(`${n}: `));
       if (!label) throw new Error(`A line with > starts with ${NOTES.join(' or ')}, and a colon`);
       const text = [(first as string).slice(label.length + 2), ...rest];
+      if (NOTES.some((n) => plain(text).includes(`${n}: `))) {
+        throw new Error('Two notes need an empty line between them');
+      }
       return { kind: 'note', label, text: read(text) };
     }
     if (b.name === 'terminal') {
@@ -152,29 +185,37 @@ export function parseLesson(
       if (e.kind !== 'official' || !e.exact) throw new Error(`"${b.arg}" has no text of the docs`);
       return { kind: 'docs', entry: e, of: b.body };
     }
-    if (b.name === 'figure')
+    if (b.name === 'figure') {
+      if (!FIGURES[b.arg]) throw new Error(`No drawing "${b.arg}"`);
       return { kind: 'figure', name: b.arg, text: b.body.replaceAll('\n', ' ') };
+    }
     throw new Error(`Nothing shows a block named "${b.name}"`);
   };
 
-  const [[title, all], ...more] = under(body.trim() + '\n', 1) as [[string, string]];
-  if (more.length) throw new Error('A lesson has one title');
-  const at = all.search(/^## /m);
-  if (at < 0) throw new Error('A lesson needs sections');
-  const summary = read(blocks(String(data.summary)).flatMap((b) => (b.kind === 'p' ? b.text : [])));
-  const intro = textOnly(all.slice(0, at), 'What comes before the first section').map(readText);
-  const sections = under(all.slice(at), 2).map(([heading, own]): Section => {
+  const [title, all] = titled(body);
+  const { before, parts } = split(all, 2);
+  if (!parts.length) throw new Error('A lesson needs sections');
+  const [summary, ...rest] = textOnly(data.summary, 'The summary');
+  if (rest.length || summary!.kind !== 'p') throw new Error('The summary is one paragraph');
+  const intro = textOnly(before, 'What comes before the first section').map(readText);
+  const ids = new Set(PAGE_IDS);
+  const sections = parts.map(([heading, own]): Section => {
+    const sectionId = slug(heading);
+    if (!sectionId || ids.has(sectionId)) {
+      throw new Error(`"${heading}" needs a heading of its own, with letters or digits`);
+    }
+    ids.add(sectionId);
     const found = blocks(own);
     const text = found.filter(isText).map(readText);
-    const exhibits = found
-      .filter((b) => !isText(b))
-      .map((b) => exhibit(b as Exclude<Block, TextBlock>));
+    const exhibits = found.filter((b): b is Exclude<Block, TextBlock> => !isText(b)).map(exhibit);
     if (!text.length || !exhibits.length) {
       throw new Error(`"${heading}" needs text, and something to show beside it`);
     }
-    return { id: slug(heading), title: heading, text, exhibits };
+    return { id: sectionId, title: heading, text, exhibits };
   });
-  const follows = [data.follows].flat().map((key) => entry(String(key)));
+  const follows = data.follows.map((key) => entry(key));
+  const other = follows.find((e) => e.kind !== 'official');
+  if (other) throw new Error(`A lesson follows pages of the docs, and "${other.id}" isn't one`);
   const checked = [...sources.values()]
     .filter((e) => e.kind === 'official')
     .map((e) => e.last_verified)
@@ -183,8 +224,8 @@ export function parseLesson(
   return {
     id,
     href,
-    title: title.trim(),
-    summary,
+    title,
+    summary: read(summary!.text),
     intro,
     sections,
     follows,
@@ -194,25 +235,39 @@ export function parseLesson(
   };
 }
 
-const dirs = () =>
-  readdirSync(contentPath('en/modules'), { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name);
+/** Says which file a mistake is in. */
+function inFile<T>(name: string, read: (source: string) => T): T {
+  try {
+    return read(readContent('en/modules', name));
+  } catch (e) {
+    throw new Error(`content/en/modules/${name}: ${(e as Error).message}`, { cause: e });
+  }
+}
+
+/** Reads a module.md, which has to list every lesson among the files beside it. */
+export function parseModule(source: string, files: readonly string[]) {
+  const [data, body] = front(source, { order: 'number', lab: 'text', lessons: 'list' });
+  const { order, lessons } = data;
+  const lab = scenarios.find((s) => s.id === data.lab);
+  if (!lab) throw new Error(`No lab "${data.lab}"`);
+  const [title, about] = titled(body);
+  const unlisted = files
+    .filter((f) => f.endsWith('.md') && f !== 'module.md')
+    .filter((f) => !lessons.includes(f.slice(0, -'.md'.length)));
+  if (unlisted.length) throw new Error(`It doesn't list ${unlisted.join(', ')}`);
+  return { order, title, about: textOnly(about, 'The description'), lab, lessons };
+}
 
 function load(): Module[] {
-  const files = dirs().map((id) => {
-    const file = (name: string) => readFileSync(contentPath('en/modules', id, name), 'utf8');
-    const [data, body] = front(file('module.md'), ['order', 'lab', 'lessons']);
-    const lab = scenarios.find((s) => s.id === data.lab);
-    if (!lab) throw new Error(`${id}/module.md: no lab "${String(data.lab)}"`);
-    const [[title, about]] = under(body.trim() + '\n', 1) as [[string, string]];
-    const lessons = data.lessons as string[];
-    const unlisted = readdirSync(contentPath('en/modules', id)).filter(
-      (f) => f !== 'module.md' && !lessons.includes(f.replace(/\.md$/, '')),
-    );
-    if (unlisted.length) throw new Error(`${id}/module.md doesn't list ${unlisted.join(', ')}`);
-    return { id, order: Number(data.order), title: title.trim(), about, lab, lessons, file };
-  });
+  const folders = readdirSync(contentPath('en/modules'), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+  const files = folders.map((id) => ({
+    id,
+    ...inFile(`${id}/module.md`, (source) =>
+      parseModule(source, readdirSync(contentPath('en/modules', id))),
+    ),
+  }));
   files.sort((a, b) => a.order - b.order);
   const hrefOf = (module: string, lesson: string) => `/modules/${module}/${lesson}`;
   const places = new Map([
@@ -221,18 +276,16 @@ function load(): Module[] {
       m.lessons.map((l): [string, string] => [`lesson:${m.id}/${l}`, hrefOf(m.id, l)]),
     ),
   ]);
-  return files.map(({ id, title, about, lab, lessons, file }) => ({
+  return files.map(({ id, title, about, lab, lessons }) => ({
     id,
     title,
-    about: textOnly(about, 'What a module says about itself'),
+    about,
     lab,
-    lessons: lessons.map((l) => {
-      try {
-        return parseLesson(file(`${l}.md`), { id: l, href: hrefOf(id, l), places, docs: docmap() });
-      } catch (e) {
-        throw new Error(`content/en/modules/${id}/${l}.md: ${(e as Error).message}`, { cause: e });
-      }
-    }),
+    lessons: lessons.map((l) =>
+      inFile(`${id}/${l}.md`, (source) =>
+        parseLesson(source, { id: l, href: hrefOf(id, l), places, docs: docmap() }),
+      ),
+    ),
   }));
 }
 

@@ -1171,7 +1171,6 @@ a.prov {
 .summary-docs {
   gap: var(--space-2xs);
 }
-/* A lesson: each section has its text on the left, and what it is about beside it. */
 /* Small enough not to push the lines of a paragraph apart. The whole link takes the click. */
 .doc-link .prov {
   min-width: 18px;
@@ -1197,6 +1196,8 @@ a.prov {
 }
 .crumbs li + li::before {
   content: '/';
+  /* A screen reader needn't say it. */
+  content: '/' / '';
   margin-inline: var(--space-sm);
   color: var(--muted);
 }
@@ -1226,7 +1227,9 @@ a.prov {
 }
 .labs .lesson-list {
   width: 100%;
+  margin-block: var(--space-2xs);
 }
+/* A lesson: each section has its text on the left, and what it is about beside it. */
 .lesson,
 .lesson-text,
 .lesson-side,
@@ -1319,6 +1322,16 @@ a.prov {
 .shot-line {
   display: block;
 }
+/* In a block that goes from one server to another. */
+.shot-server {
+  display: block;
+  color: var(--term-dim);
+  font-family: var(--f-display);
+  font-size: var(--text-body);
+}
+.shot-server:not(:first-child) {
+  margin-top: var(--space-sm);
+}
 /* Lines left out: a gap with a dotted rule, not a line of its own. */
 .shot-cut {
   display: block;
@@ -1336,9 +1349,6 @@ table.exhibit {
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
-}
-.exhibit td:first-child code {
-  overflow-wrap: normal;
 }
 .exhibit th {
   font-family: var(--f-display);
@@ -1580,6 +1590,12 @@ table.exhibit {
   .page-3,
   .page .icon-key {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 720px) {
+  /* An error code or a package name stays whole. */
+  .exhibit td:first-child code {
+    overflow-wrap: normal;
   }
 }
 @media (max-width: 719px) {

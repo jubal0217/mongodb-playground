@@ -42,6 +42,14 @@
   kind: official
   last_verified: 2026-12-26
 
+- id: selinux-customize
+  page: Configure the MongoDB SELinux Policy
+  url: https://www.mongodb.com/docs/v9.0/tutorial/selinux/mongodb-policy/
+  anchor: customize-selinux-policies
+  section: Configure the MongoDB SELinux Policy › About This Task › Customize SELinux Policies
+  kind: official
+  last_verified: 2026-12-26
+
 - id: checklist-selinux
   page: Security Checklist for Self-Managed Deployments
   url: https://www.mongodb.com/docs/v9.0/administration/security-checklist/
@@ -155,8 +163,8 @@
 - id: three-members
   page: Three Member Replica Set Architectures
   url: https://www.mongodb.com/docs/v9.0/core/replica-set-architecture-three-members/
-  anchor: primary-with-two-secondary-members-p-s-s
-  section: Three Member Replica Set Architectures › Primary with Two Secondary Members (P-S-S)
+  anchor: three-member-replica-set-architectures
+  section: Three Member Replica Set Architectures
   kind: official
   last_verified: 2026-12-26
 

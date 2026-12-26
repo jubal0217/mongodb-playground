@@ -2,11 +2,9 @@ import type { Exhibit } from '../lessons/lessons';
 import type { Terminal } from '../lessons/play';
 import { linkOf, sectionOf } from '../lab/rows';
 import { siteConfig } from '../site.config';
+import { FIGURES } from './figures';
 import { ProvIcon } from './ProvIcon';
-import { ReplicaSetFigure } from './ReplicaSetFigure';
 import { Words } from './Words';
-
-const FIGURES: Record<string, () => React.JSX.Element> = { 'replica-set': ReplicaSetFigure };
 
 /** What a lesson shows beside its text. */
 export function ExhibitView({ exhibit: x, servers }: { exhibit: Exhibit; servers: number }) {
@@ -83,7 +81,7 @@ function TerminalBlock({ terminal, servers }: { terminal: Terminal; servers: num
     <figure className="exhibit">
       <figcaption>
         <b>{title}</b>
-        {servers > 1 && <span className="muted small">typed on {server}</span>}
+        {servers > 1 && server && <span className="muted small">typed on {server}</span>}
         <span className="exhibit-from">
           {rows.map((r) => (
             <ProvIcon key={r.from} kind={r.kind} section={r.from} href={r.href} />
@@ -92,7 +90,12 @@ function TerminalBlock({ terminal, servers }: { terminal: Terminal; servers: num
       </figcaption>
       <pre className="shot">
         {shown.map((l, k) =>
-          l.kind === 'cut' ? (
+          l.kind === 'server' ? (
+            <span key={k} className="shot-server">
+              {l.name}
+              {'\n'}
+            </span>
+          ) : l.kind === 'cut' ? (
             <span key={k} className="shot-cut">
               <span className="sr-only">(some lines left out)</span>
             </span>

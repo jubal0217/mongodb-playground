@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** The repository's content folder, from wherever in the repository the build or a test runs. */
@@ -10,3 +10,7 @@ export function contentPath(...parts: string[]): string {
   }
   return join(dir, 'content', ...parts);
 }
+
+/** A file of the content folder. Git can check it out with Windows line endings. */
+export const readContent = (...parts: string[]): string =>
+  readFileSync(contentPath(...parts), 'utf8').replaceAll('\r\n', '\n');

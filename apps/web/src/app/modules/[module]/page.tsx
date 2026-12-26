@@ -5,7 +5,7 @@ import { DocLink } from '../../../components/DocLink';
 import { Blocks, Words } from '../../../components/Words';
 import { docmap } from '../../../content/docmap';
 import { linkOf, sectionOf } from '../../../lab/rows';
-import { loadLabText } from '../../../lab/text';
+import { loadLabText, sizeOf } from '../../../lab/text';
 import { modules } from '../../../lessons/lessons';
 
 interface Props {
@@ -31,12 +31,7 @@ export default async function ModulePage(props: Props) {
   const sections = new Map(
     entries.filter((e) => e.kind === 'official').map((e) => [linkOf(e), sectionOf(e)]),
   );
-  const { goal } = loadLabText(
-    lab.id,
-    lab.title,
-    lab.steps.map((s) => s.id),
-  );
-  const needed = lab.steps.filter((s) => !s.read && !s.optional).length;
+  const { goal } = loadLabText(lab);
   return (
     <div className="page page-2">
       <header className="page-head wide">
@@ -62,9 +57,7 @@ export default async function ModulePage(props: Props) {
         <h2 id="h-lab">Lab</h2>
         <h3>{lab.title}</h3>
         <Blocks blocks={goal} />
-        <p className="muted small">
-          {lab.nodes.length === 1 ? '1 server' : `${lab.nodes.length} servers`}, {needed} steps
-        </p>
+        <p className="muted small">{sizeOf(lab)}</p>
         <div>
           <Link className="btn" href={`/play/${lab.id}`}>
             Open the lab

@@ -9,7 +9,7 @@ The lab has the commands. This lesson explains what they leave on the server: wh
 
 ## The repository file
 
-RHEL's own package repositories don't have MongoDB. Until this file exists, yum can't find the package.
+yum installs only from the repositories it knows, and a new RHEL server knows none that has MongoDB. This file adds one.
 
 `baseurl` is the address of the packages. In it, `redhat/9` is the RHEL release, `9.0` is the MongoDB release, and yum fills in `$basearch` with the server's processor type, `x86_64` here. With `gpgcheck=1`, yum checks the signature of every package against the key at `gpgkey`. It imports that key during the first install.
 
@@ -46,7 +46,7 @@ Some Linux distributions have their own package, called `mongodb`. MongoDB doesn
 
 You will come back to three places: the settings in `/etc/mongod.conf`, the data in `/var/lib/mongo`, and the log in `/var/log/mongodb/mongod.log`.
 
-mongod runs as the user `mongod`, not as root, and that user owns both directories. If you move the data somewhere else, the new directory has to belong to `mongod` as well.
+mongod runs as the user `mongod`, not as root, and that user owns both directories. If you move the data somewhere else, the new directory has to belong to `mongod` as well, and SELinux has to allow it.
 
 The settings file is [YAML](docs:configuration-options), so the indentation matters: `port` belongs to `net` because it is indented under it. Indent with spaces, because YAML doesn't allow tabs. mongod reads the file once, when it starts.
 
@@ -75,13 +75,13 @@ MongoDB's policy has the rules for a mongod with the default settings. It [cover
 getenforce
 ```
 
-> Docs note: The docs disagree about custom settings. The [policy's own page](docs:selinux-supported-configuration) says you can't use it with another port, data directory, log path or PID file path. The [security checklist](docs:checklist-selinux) says you must configure the policy when you don't use the default paths or ports, and links to that same page. The lab keeps the defaults, where both agree.
+> Docs note: The docs disagree about custom settings. The [policy's own page](docs:selinux-supported-configuration) first says that the policy can't be used when you change the port or one of the paths. Further down, it shows how to [add a port](docs:selinux-customize) to the policy. The [security checklist](docs:checklist-selinux) says that with such changes you must configure the policy. The lab keeps the default settings, where all of them agree.
 
 ## The service, before and after you start it
 
 `systemctl status` answers two questions. The `Loaded` line says whether the service starts when the server boots, and the `Active` line whether it runs now. Right after the install it is `enabled` but `inactive`: it would start at the next boot, and it isn't running yet.
 
-Once it runs, `Main PID` is the number of the process. The full output ends with the newest lines from the system's journal. Read those first when mongod doesn't start. If they only give an exit status, the reason is at the end of mongod's own log.
+Once it runs, `Main PID` is the number of the process. The full output ends with the newest lines from the system's journal. Read those first when mongod doesn't start, and then the end of mongod's own log.
 
 ```terminal install
 #title: After the install
@@ -96,15 +96,15 @@ systemctl status mongod
 #only: mongod.service - | Loaded: | Active: | Main PID: | └─
 ```
 
-> Docs note: The [docs' sample output](docs:verify-mongod-running) doesn't look like this on RHEL 9: the service has another description there, and its file another path. The sample for [starting at boot](docs:enable-mongod-on-boot) shows systemd creating a link. The RHEL package has already done that during the install, so the command prints nothing.
+> Docs note: The [docs' sample output](docs:verify-mongod-running) doesn't look like this on RHEL 9: the service has another description there, and its file another path. The sample for [starting at boot](docs:enable-mongod-on-boot) shows systemd creating a link. On RHEL 9 the package creates that link during the install, so there is nothing left to do or to print.
 
 ## What mongosh tells you
 
-Without options, mongosh connects to `127.0.0.1` on port 27017. It prints the versions of both programs and the warnings mongod gave when it started. Then it shows the prompt `test>`, which names the database you are in.
+The first lines say where mongosh connected to, and the versions of both programs. Then come the warnings that mongod gave when it started. At the end mongosh shows the prompt `test>`, which names the database you are in.
 
 The first warning is the important one. Access control is off, so anyone who can connect can read and change everything. For now, only programs on this server can connect. Before you change `bindIp` on a real server, [turn access control on](docs:enable-access-control).
 
-The other two are about the operating system's memory settings. [MongoDB 8.0 and later](docs:transparent-hugepages) run better with other values than RHEL's defaults. You can leave them alone while you learn, and set them on a production server.
+The others are about the operating system's memory settings. [MongoDB 8.0 and later](docs:transparent-hugepages) run better with other values than RHEL's defaults. You can leave them alone while you learn, and set them on a production server.
 
 ```terminal install
 #title: The first connection

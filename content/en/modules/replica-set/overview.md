@@ -5,7 +5,7 @@ follows: [replication-overview, election-heartbeats, fault-tolerance]
 
 # What a replica set does
 
-A replica set is a group of mongod processes that keep the same data. You run them so that one server can fail, or be taken down for an update, while the database goes on.
+In a replica set, several servers each run a mongod, and all of them hold the same data. One of them can then fail, or stop for an update, while the database goes on.
 
 ## One primary, and copies that follow it
 
@@ -14,23 +14,23 @@ One member is the primary, and [every write goes to it](docs:replication-overvie
 They do this a moment after the primary, so what you read from a secondary can be slightly out of date. Programs [read from the primary](docs:replication-read-preference) unless you tell them otherwise.
 
 ```figure replica-set
-A program sends its reads and writes to the primary, mongodb0. The two secondaries, mongodb1 and mongodb2, each copy the oplog from the primary. All three members send each other heartbeats.
+A program sends its reads and writes to the primary, mongodb0. Here both secondaries, mongodb1 and mongodb2, copy the oplog from the primary. All three members send each other heartbeats.
 ```
 
 ## How a new primary is chosen
 
-Each member [asks the others every two seconds](docs:election-heartbeats) whether they are still there. When the secondaries have heard nothing from the primary for ten seconds, one of them calls an election and asks the others for their votes. The first to get a [majority](docs:election-voting-members) becomes the primary.
+Each member [asks the others every two seconds](docs:election-heartbeats) whether they are still there. When the secondaries have heard nothing from the primary for ten seconds, one of them calls an election and asks the others for their votes. With the votes of a [majority](docs:election-voting-members), it is the new primary.
 
 Until then nobody can write. A primary that you stop with `systemctl` hands over at once, so in that case there is no wait.
 
-These times are part of the set's configuration, and `rs.conf()` prints them. The set can use others, but short ones cause elections when the network is only slow for a moment.
+These times are part of the set's configuration, and `rs.conf()` prints them. You can change them. But with short times, a network that is slow for a moment can already cause an election.
 
-| Time                                                   | What happens                                          |
-| ------------------------------------------------------ | ----------------------------------------------------- |
-| 0 seconds                                              | The primary stops answering.                          |
-| up to 10 seconds                                       | Its heartbeats are missing, and the secondaries wait. |
-| after 10 seconds                                       | One secondary calls an election.                      |
-| [usually within 12 seconds](docs:replication-failover) | The new primary takes writes.                         |
+| Time                                                                       | What happens                                          |
+| -------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 0 seconds                                                                  | The primary stops answering.                          |
+| up to 10 seconds                                                           | Its heartbeats are missing, and the secondaries wait. |
+| after 10 seconds                                                           | One secondary calls an election.                      |
+| [about 12 seconds](docs:replication-failover), or longer on a slow network | The new primary takes writes.                         |
 
 ```terminal replica-set
 #title: The times in the configuration
@@ -71,6 +71,7 @@ sudo systemctl stop mongod
 sudo systemctl stop mongod
 #wait: 15
 #server: mongodb0
+#enter
 rs.status()
 #only: name: | stateStr:
 ```

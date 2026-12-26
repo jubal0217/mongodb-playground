@@ -28,15 +28,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function PlayPage(props: Props) {
   const scenario = await find(props);
-  const { id, title, nodes, steps } = scenario;
+  const { id, title, nodes } = scenario;
   const docmap = loadDocs();
   // The scenarios type some of the docs' commands themselves, to set the servers up.
   const entries = [...docmap.values()];
-  const text = loadLabText(
-    id,
-    title,
-    steps.map((s) => s.id),
-  );
+  const text = loadLabText(scenario);
   const lessons = lessonsFor(id).map(({ href, title }) => ({ href, title }));
   const servers = nodes.map(({ name, ip }) => ({ name, ip }));
   // The cards and the steps are on the page before the simulator loads.

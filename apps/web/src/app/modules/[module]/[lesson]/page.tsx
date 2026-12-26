@@ -69,8 +69,8 @@ export default async function LessonPage(props: Props) {
               ))}
             </ul>
             <p className="muted small">
-              About {minutes} minutes to read. Checked against the docs on{' '}
-              {day.format(new Date(checked))}.
+              About {minutes} {minutes === 1 ? 'minute' : 'minutes'} to read. Checked against the
+              docs on <span className="nowrap">{day.format(new Date(checked))}</span>.
             </p>
           </div>
         </div>

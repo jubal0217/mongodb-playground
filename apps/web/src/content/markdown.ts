@@ -20,11 +20,15 @@ export type Block =
   | { kind: 'fence'; name: string; arg: string; body: string };
 
 const CODE = /(`[^`]+`)/;
-const LINK = /\[((?:`[^`]*`|[^\]`])+)\]\(([^()\s]+)\)/g;
+const LINK = /(?<!!)\[((?:`[^`]*`|[^\]`])+)\]\(([^()\s]+)\)/g;
 /** Markup that isn't read here, or a slip in what is. */
-const OTHER = /[*[\]<>#|`]|(?<!\w)_|_(?!\w)/;
+const OTHER = /[*[\]<>#|`\\]|~~|&#?\w+;|(?<!\w)_|_(?!\w)/;
+/** What starts a list, or draws a line across the page. */
+const STARTS = /^([-+]|\d+[.)]) |^([-=~])\2{2,}$/;
 
-const stop = (why: string, text: string) => new Error(`${why}: "${text.slice(0, 60)}"`);
+const stop = (why: string, text: string) => new Error(`${why}: "${text.trim().slice(0, 60)}"`);
+
+const withoutCode = (text: string) => text.replace(/`[^`]+`/g, '');
 
 function words(text: string): Inline[] {
   return text
@@ -34,8 +38,7 @@ function words(text: string): Inline[] {
 }
 
 function inline(text: string, links: boolean): Inline[] {
-  const without = links ? text.replace(LINK, '$1') : text;
-  if (OTHER.test(without.replace(/`[^`]+`/g, ''))) {
+  if (OTHER.test(withoutCode(links ? text.replace(LINK, '$1') : text))) {
     throw stop(
       links ? "Markdown that isn't read here" : 'Only paragraphs, lists and code are read here',
       text,
@@ -51,7 +54,14 @@ function inline(text: string, links: boolean): Inline[] {
   return [...parts, ...words(text.slice(at))];
 }
 
-const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ');
+/** Lines that belong together as one. Whatever would start something new there must not be lost. */
+function oneLine(text: string): string {
+  const lines = text.split('\n').map((l) => l.trim());
+  if (lines.some((l) => !l || STARTS.test(l))) {
+    throw stop('A list, a line or a new paragraph where only words are read', text);
+  }
+  return lines.join(' ');
+}
 
 function textBlock(source: string, links: boolean): TextBlock {
   if (!source.startsWith('- ')) return { kind: 'p', text: inline(oneLine(source), links) };
@@ -70,12 +80,14 @@ export const textBlocks = (source: string): TextBlock[] =>
   chunks(source).map((b) => textBlock(b, false));
 
 function table(source: string): Block {
-  const [head, line, ...rows] = source
-    .split('\n')
-    .map((row) => /^\|(.+)\|$/.exec(row.trim())?.[1]!.split('|') ?? []);
+  const [head, line, ...rows] = source.split('\n').map((row) => {
+    const cells = /^\|(.+)\|$/.exec(row.trim())?.[1]!.split('|');
+    if (!cells) throw stop('A row of a table starts and ends with |', row);
+    return cells;
+  });
   const wide = head!.length;
-  if (!line?.every((c) => /^\s*-+\s*$/.test(c)) || rows.some((r) => r.length !== wide)) {
-    throw stop('A table with uneven rows', source);
+  if (!line?.every((c) => /^\s*-+\s*$/.test(c)) || [line, ...rows].some((r) => r.length !== wide)) {
+    throw stop('A table with uneven rows, or without a line under its first', source);
   }
   const cells = (row: string[]) => row.map((c) => inline(c.trim(), true));
   return { kind: 'table', head: cells(head!), rows: rows.map(cells) };
@@ -91,7 +103,7 @@ export function blocks(source: string): Block[] {
     }
     return chunks(part).map((b): Block => {
       if (b.startsWith('|')) return table(b);
-      if (b.startsWith('> ')) {
+      if (b.startsWith('>')) {
         return { kind: 'quote', text: inline(oneLine(b.replace(/^> ?/gm, '')), true) };
       }
       return textBlock(b, true);
@@ -99,11 +111,35 @@ export function blocks(source: string): Block[] {
   });
 }
 
+export type Part = [title: string, body: string];
+
+/** Splits text at its headings of one level, and keeps what comes before the first. */
+export function split(source: string, level: number): { before: string; parts: Part[] } {
+  const mark = `${'#'.repeat(level)} `;
+  const found: [title: string, lines: string[]][] = [['', []]];
+  // A line inside a named block can look like a heading.
+  let fenced = false;
+  for (const line of source.split('\n')) {
+    if (line.startsWith('```')) fenced = !fenced;
+    if (fenced || !line.startsWith(mark)) {
+      found.at(-1)![1].push(line);
+      continue;
+    }
+    const title = line.slice(mark.length).trim();
+    if (!title || OTHER.test(title)) throw stop('A heading has words only', line);
+    found.push([title, []]);
+  }
+  if (fenced)
+    throw stop('A block that starts with ``` and never ends', found.at(-1)![1].join('\n'));
+  const [before, ...parts] = found.map(([title, lines]): Part => [title, lines.join('\n')]);
+  return { before: before![1], parts };
+}
+
 /** Splits text at its headings of one level: what each is called, and what is under it. */
-export function under(source: string, level: number): [title: string, body: string][] {
-  const parts = source.split(new RegExp(`^${'#'.repeat(level)} (.+)$`, 'm'));
-  if (parts[0]!.trim()) throw stop('Text before the first heading', parts[0]!.trim());
-  return parts.slice(1).flatMap((t, k, all) => (k % 2 ? [] : [[t.trim(), all[k + 1]!]]));
+export function under(source: string, level: number): Part[] {
+  const { before, parts } = split(source, level);
+  if (before.trim()) throw stop('Text before the first heading', before);
+  return parts;
 }
 
 /** The words alone, without markup. */

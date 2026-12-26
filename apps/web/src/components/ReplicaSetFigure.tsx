@@ -1,6 +1,6 @@
 /** The primary, its two secondaries, and what goes between them. The caption says it in words. */
 export const ReplicaSetFigure = () => (
-  <svg viewBox="0 0 720 300" role="presentation" className="rs-figure">
+  <svg viewBox="0 0 720 300" aria-hidden="true" className="rs-figure">
     <defs>
       <marker
         id="arrow"

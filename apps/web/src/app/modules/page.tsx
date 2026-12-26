@@ -31,6 +31,7 @@ export default function ModulesPage() {
             </ol>
             <Link className="btn secondary small-btn" href={`/play/${m.lab.id}`}>
               Open the lab
+              <span className="sr-only">: {m.lab.title}</span>
             </Link>
           </li>
         ))}

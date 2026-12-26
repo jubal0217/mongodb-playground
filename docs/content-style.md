@@ -6,7 +6,7 @@ How to write a lesson, and the format its file has. The text of a lab follows th
 
 A lab says what to type and why the step is there. A lesson explains what the steps set up: what the parts are, how to read the output, and what an error means. If a sentence would fit in a step's Why, it belongs there and not in the lesson.
 
-Someone may read a lesson before the lab, after it, or without it. So don't write "as you saw", and don't count on a command having been typed.
+Someone may read a lesson before the lab, after it, or without it. Don't write "as you saw", and don't count on the reader having typed a command.
 
 ## Voice
 
@@ -42,7 +42,7 @@ It starts with a summary for the lists and the doc map ids of the pages it follo
 
 A section has text and at least one thing that shows what the text is about. On a wide screen the page puts the text on the left and the rest beside it, so don't write "above" or "below".
 
-The files use a small part of Markdown: paragraphs, lists with `-`, tables, `code` and links. Anything else stops the build.
+The files use a small part of Markdown: paragraphs, lists with `-`, tables, `code` and links. Anything else stops the build, and the message names the file. Leave an empty line before and after each of them, also between two notes. A list has one level, a note one paragraph, and a heading only words.
 
 | To write             | Use                                                                           |
 | -------------------- | ----------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ mongosh --host mongodb1.example.net --port 27017
 - `#title` says what the block shows. Every block needs one.
 - `#after` plays the lab's steps first, up to and including that one. Without it, the block starts with a new lab.
 - `#without` leaves out one of those steps on one server, to show the mistake.
-- `#server` goes to another server, and `#wait` lets that many seconds pass.
+- `#server` goes to another server, `#wait` lets that many seconds pass, and `#enter` presses Enter. A prompt changes only after a command or Enter, as it does in a real terminal.
 - `#only` keeps the lines of the last command's output that have one of these words, with `|` between them. The page marks where lines are missing.
 
 Every command needs a doc map entry, which gives the block its icon. `apps/web/src/lessons/terminal-blocks.txt` has what all the blocks show. When a change to the simulator changes that file, read the text beside those blocks again.

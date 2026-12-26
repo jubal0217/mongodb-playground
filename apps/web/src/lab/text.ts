@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { contentPath } from '../content/files';
+import type { Scenario } from '@playground/scenarios';
+import { readContent } from '../content/files';
 import type { Inline, TextBlock as Block } from '../content/markdown';
 import { textBlocks, under } from '../content/markdown';
 
@@ -69,5 +69,15 @@ export function parseLabText(source: string, title: string, steps: readonly stri
   return text as LabText;
 }
 
-export const loadLabText = (id: string, title: string, steps: readonly string[]): LabText =>
-  parseLabText(readFileSync(contentPath('en/labs', `${id}.md`), 'utf8'), title, steps);
+export const loadLabText = ({ id, title, steps }: Scenario): LabText =>
+  parseLabText(
+    readContent('en/labs', `${id}.md`),
+    title,
+    steps.map((s) => s.id),
+  );
+
+/** How big a lab is, for the pages that lead to it. */
+export function sizeOf({ nodes, steps }: Scenario): string {
+  const needed = steps.filter((s) => !s.read && !s.optional).length;
+  return `${nodes.length === 1 ? '1 server' : `${nodes.length} servers`}, ${needed} steps`;
+}

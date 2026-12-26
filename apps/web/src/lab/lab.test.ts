@@ -6,13 +6,6 @@ import { rowOf } from './rows';
 import { script, stepInfos } from './steps';
 import { loadLabText, parseLabText } from './text';
 
-const textOf = (sc: (typeof scenarios)[number]) =>
-  loadLabText(
-    sc.id,
-    sc.title,
-    sc.steps.map((s) => s.id),
-  );
-
 describe('the text of a lab', () => {
   const FILE = `# Title
 
@@ -83,7 +76,7 @@ Because.
 
 describe('what the panel shows of a lab', () => {
   for (const sc of scenarios) {
-    const infos = stepInfos(sc, DOCMAP, textOf(sc));
+    const infos = stepInfos(sc, DOCMAP, loadLabText(sc));
 
     it(`${sc.id}: numbers the steps the lab needs, and only those`, () => {
       const needed = infos.filter((s) => s.number);
@@ -113,7 +106,7 @@ describe('what the panel shows of a lab', () => {
 
   it('says what the lab changed, and shows the docs’ own lines', () => {
     const [, rs] = scenarios;
-    const infos = stepInfos(rs!, DOCMAP, textOf(rs!));
+    const infos = stepInfos(rs!, DOCMAP, loadLabText(rs!));
     const source = (id: string) => infos.find((s) => s.id === id)!.sources[0]!;
     expect(source('replica-set-name')).toMatchObject({
       kind: 'official',

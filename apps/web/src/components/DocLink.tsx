@@ -13,8 +13,11 @@ export const DocLink = ({
   children: ReactNode;
 }) => (
   <a className="doc-link" href={href} target="_blank" rel="noopener">
-    <ProvIcon kind={kind} />
-    {'\u00a0'}
+    {/* Without this a line can end between the icon and the words. */}
+    <span className="nowrap">
+      <ProvIcon kind={kind} />
+      {'\u00a0'}
+    </span>
     {children}
     <span className="sr-only"> (opens in a new tab)</span>
   </a>
