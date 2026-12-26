@@ -75,7 +75,7 @@ Copy this list into your pull request and tick each item.
 - The doc map under `content/docmap/` is the single source for official commands, values and anchors. Lessons refer to it and do not repeat the text by hand.
 - When the docs conflict, show both pages in a Docs note and say which one the lab follows.
 - The text of a lab is in `content/en/labs/<lab>.md`: an instruction of one paragraph and a Why for each step, under the step's id. These files use only headings, paragraphs, lists and `code`, and the build stops when a step has no text.
-- A style guide for lesson text will be added with the first lessons.
+- Lessons are in `content/en/modules/<module>/`. `docs/content-style.md` says how to write one and what its file can have.
 
 ## Comments
 
@@ -126,7 +126,7 @@ Run these from the repository root before you push:
 | `pnpm docs-check`        | Doc map links and anchors, checked in a browser                    |
 | `pnpm check-attribution` | Commit messages and PR text for AI attribution                     |
 
-The playground has browser tests, which run on the built site: `pnpm build`, then `pnpm --filter @playground/web e2e`. They also fail when a page loads more JavaScript than its budget: 480 kB gzipped for the playground, 160 kB for every other page.
+The playground has browser tests, which run on the built site: `pnpm build`, then `pnpm --filter @playground/web e2e`. They also fail when a page loads more JavaScript than its budget: 480 kB gzipped for the playground, 160 kB for every other page. A link in a lesson that leads nowhere fails them too.
 
 `pnpm docs-check` and the browser tests need Chromium. Install it once with `pnpm --filter @playground/docs-check exec playwright install --with-deps chromium`.
 

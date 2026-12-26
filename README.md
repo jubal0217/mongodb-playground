@@ -12,7 +12,7 @@ An unofficial practice lab for MongoDB Community 9.0. You work through the insta
 
 ## Status
 
-Early. The playground has two labs: installing MongoDB on one server, and deploying a three-member replica set. The lessons around them come later.
+Early. The playground has two labs: installing MongoDB on one server, and deploying a three-member replica set. Four lessons explain what the labs set up.
 
 ## Run it
 
@@ -39,14 +39,14 @@ Other scripts, all run from the repository root:
 
 ## Repository layout
 
-| Path        | Contents                                         |
-| ----------- | ------------------------------------------------ |
-| `apps/web/` | The Next.js site, exported as static files       |
-| `packages/` | The simulator engine and the lab scenarios       |
-| `content/`  | The doc map and the text of the labs             |
-| `tools/`    | The docs check and the attribution check         |
-| `docs/`     | Decision records and project documents           |
-| `.github/`  | CI workflows, issue and PR templates, CODEOWNERS |
+| Path        | Contents                                          |
+| ----------- | ------------------------------------------------- |
+| `apps/web/` | The Next.js site, exported as static files        |
+| `packages/` | The simulator engine and the lab scenarios        |
+| `content/`  | The doc map, the lessons and the text of the labs |
+| `tools/`    | The docs check and the attribution check          |
+| `docs/`     | Decision records and project documents            |
+| `.github/`  | CI workflows, issue and PR templates, CODEOWNERS  |
 
 ## How progress is stored
 

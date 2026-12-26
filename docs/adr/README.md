@@ -15,5 +15,6 @@ Each file records one decision: the context, what we chose and what follows from
 | [0009](0009-rhel-9-8-lab-os.md)            | RHEL 9.8 as the lab operating system     |
 | [0010](0010-no-real-machine-recordings.md) | No recordings of a real RHEL machine     |
 | [0011](0011-progress-in-the-browser.md)    | Progress is saved in the browser only    |
+| [0012](0012-lessons-in-markdown.md)        | Lessons are plain Markdown               |
 
 To propose a change, open a pull request with a new record. Do not edit an accepted record, except to mark it superseded.
