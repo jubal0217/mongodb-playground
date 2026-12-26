@@ -414,7 +414,8 @@ a.prov {
   margin-top: calc(-1 * var(--space-lg));
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(20rem, 36vw, 27.5rem);
-  gap: var(--space-md) var(--space-xl);
+  /* A wider gap costs the terminal its 80 columns where the browser rounds characters up to 9px. */
+  gap: var(--space-md) var(--space-lg);
   align-items: start;
 }
 .play:has(> .lab-panel[hidden]) {

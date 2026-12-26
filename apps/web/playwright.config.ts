@@ -11,6 +11,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 800 },
+    // Rounds characters up to whole pixels, as some Linux desktops do. The terminal is narrowest then.
+    launchOptions: { args: ['--font-render-hinting=full'] },
   },
   webServer: {
     command: 'node e2e/serve.mjs',
