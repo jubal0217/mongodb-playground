@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { exec, prompt } from '../src';
+import { catchUp, exec, prompt } from '../src';
 import type { Playground } from '../src';
 import { PLAYGROUNDS, START } from './playgrounds';
 
@@ -173,6 +173,27 @@ describe('replica sets: a set of one', () => {
     const lines = ['mongosh --quiet', 'rs.initiate()', 'exit', 'sudo systemctl restart mongod'];
     for (const line of [...lines, 'mongosh --quiet', '']) pg = exec(pg, line).playground;
     expect(prompt(pg)).toBe('rs0 [direct: primary] test> ');
+  });
+});
+
+describe('replica sets: members named by IP address', () => {
+  it('has a primary and two secondaries, also after a restart, as recorded', () => {
+    const recorded = [...ref('initiate-by-address.txt').matchAll(/'(10\S+) ([A-Z]+)'/g)];
+    const members = recorded.map((m, k) => `{ _id: ${k}, host: "${m[1]}" }`).join(', ');
+    let pg = PLAYGROUNDS['three-servers-replset-ready']!();
+    const type = (line: string) => {
+      const r = exec(pg, line);
+      pg = r.playground;
+      return r.output.map((l) => l.text).join('\n');
+    };
+    type('mongosh --quiet');
+    expect(type(`rs.initiate( { _id: "rs0", members: [ ${members} ] } )`)).toContain('ok: 1');
+    pg = catchUp(pg, pg.start + pg.clock + 12);
+    const states = [...type('rs.status()').matchAll(/name: '(\S+)'|stateStr: '(\S+)'/g)];
+    expect(states.map((m) => m[1] ?? m[2])).toEqual(recorded.flatMap((m) => [m[1], m[2]]));
+    type('exit');
+    type('sudo systemctl restart mongod');
+    expect(type('systemctl status mongod')).toContain('active (running)');
   });
 });
 

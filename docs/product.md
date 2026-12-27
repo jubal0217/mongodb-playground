@@ -14,7 +14,7 @@ People learning to install and run MongoDB Community on Linux servers. They want
 
 ## Product Purpose
 
-mongodb-playground is an unofficial practice lab for MongoDB Community 9.0. A learner works through the install and deploy steps from the MongoDB documentation in a simulated terminal on simulated RHEL 9.8 servers. The first two labs install MongoDB on one server and deploy a three-member replica set. A lab is done when the servers are in the state the docs describe, checked from the lab's own state.
+mongodb-playground is an unofficial practice lab for MongoDB Community 9.0. A learner works through the install and deploy steps from the MongoDB documentation in a simulated terminal on simulated RHEL 9.8 servers. The first two labs install MongoDB on one server and deploy a three-member replica set. Each lab has a module with lessons, which explain what the steps set up. A lab is done when the servers are in the state the docs describe, checked from the lab's own state.
 
 ## Positioning
 
@@ -28,10 +28,10 @@ The site is a static export on Vercel. Learners use it in a desktop browser. Lab
 
 - The terminal is xterm.js with the lab's own line editor, history and Tab completion. Commands run against a simulator, not a real machine.
 - Laptops and desktops only. Nothing is designed, tested or reviewed at phone size.
-- English only. The text of the steps lives in content files. Step titles, hints and lab notes are in the code, next to the checks they belong to.
+- English only. The lessons and the text of the steps live in content files. Step titles, hints and lab notes are in the code, next to the checks they belong to.
 - Commands, file contents and config values a learner types are copied exactly from the MongoDB 9.0 docs. The text around them is our own.
 - Content in `content/` is under CC BY-NC-SA 3.0 US, and code under the MIT License.
-- Terms: a _lab_ is one guided exercise, and the _playground_ is the page you run labs on. _Scenario_ is the code's word for a lab and never appears on screen. A _step_ is one section of the docs. _Not in docs_ marks a command from another named source; _Lab only_ marks a deliberate shortcut and says what the docs recommend.
+- Terms: a _lab_ is one guided exercise, and the _playground_ is the page you run labs on. _Scenario_ is the code's word for a lab and never appears on screen. A _step_ is one section of the docs. A _lesson_ is a page to read, and a _module_ is a lab with its lessons. _Not in docs_ marks a command from another named source; _Lab only_ marks a deliberate shortcut and says what the docs recommend.
 
 ## Brand Commitments
 
@@ -44,7 +44,7 @@ The site is a static export on Vercel. Learners use it in a desktop browser. Lab
 
 - The doc map in `content/docmap/9.0/`: every command a step shows, with its page, anchor and the date it was last checked.
 - Recorded output from real MongoDB 9.0.9, mongosh 2.14.3 and RHEL 9.8 tools in `packages/sim-core/fixtures/reference/`, each with its source.
-- The install and replica set scenarios in `packages/scenarios/`.
+- The install and replica set scenarios in `packages/scenarios/`, and the four lessons in `content/en/modules/`, whose terminal output comes from them.
 - The project has no users yet, so it has no testimonials, usage numbers or reviews. Don't invent any.
 
 ## Product Principles

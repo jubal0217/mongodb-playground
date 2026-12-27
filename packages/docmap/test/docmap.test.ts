@@ -18,7 +18,7 @@ describe('9.0 doc map files', () => {
     const entries = loadDocmap('9.0');
     expect(entries.length).toBeGreaterThan(0);
     expect(new Set(entries.map((e) => e.file))).toEqual(
-      new Set(['install.yaml', 'replica-set.yaml']),
+      new Set(['install.yaml', 'lessons.yaml', 'replica-set.yaml']),
     );
   });
 

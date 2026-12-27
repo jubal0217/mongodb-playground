@@ -19,7 +19,7 @@
   section: Deploy a Self-Managed Replica Set › Hostnames
   kind: official
   notes: [use-hostnames-not-ips-since-5-0]
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-connectivity
   page: Deploy a Self-Managed Replica Set
@@ -27,7 +27,7 @@
   anchor: connectivity
   section: Deploy a Self-Managed Replica Set › Connectivity
   kind: official
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-name-resolution
   page: hosts(5) manual page
@@ -121,7 +121,7 @@
     command: "sudo sed -i 's/^#replication:/replication:\\n   replSetName: \"rs0\"/' /etc/mongod.conf"
     kind: extra
     source: lab-authored
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-reset-replsetname
   page: sed(1) manual page
@@ -146,7 +146,7 @@
     kind: extra
     source: lab-authored
   notes: [value-official-edit-not-in-docs]
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-reset-bindip
   page: sed(1) manual page
@@ -170,7 +170,7 @@
     command: sudo systemctl restart mongod
     kind: official
     source: systemctl instead of mongod --config on a package install
-  last_verified: 2026-12-06
+  last_verified: 2026-12-26
 
 - id: rs-test-connections
   page: Troubleshoot Replica Sets
@@ -183,7 +183,7 @@
     kind: official
     source: hostnames swapped in for m1/m2/m3
   notes: [test-both-directions]
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-connect-mongosh
   page: Deploy a Self-Managed Replica Set
@@ -193,7 +193,7 @@
   kind: official
   exact: |
     mongosh
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-initiate
   page: Deploy a Self-Managed Replica Set
@@ -206,7 +206,7 @@
     kind: official
     source: the docs' rs.initiate() example joined onto one line
   notes: [use-hostnames-not-ips-since-5-0]
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-add-member
   page: Add Members to a Self-Managed Replica Set
@@ -217,7 +217,7 @@
   exact: |
     rs.add( { host: "mongodb3.example.net:27017" } )
   notes: [for-a-set-initiated-without-all-three-members, runs-on-the-primary]
-  last_verified: 2026-12-24
+  last_verified: 2026-12-26
 
 - id: rs-view-config
   page: Deploy a Self-Managed Replica Set
@@ -227,7 +227,7 @@
   kind: official
   exact: |
     rs.conf()
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-ensure-primary
   page: Deploy a Self-Managed Replica Set
@@ -237,7 +237,7 @@
   kind: official
   exact: |
     rs.status()
-  last_verified: 2026-12-22
+  last_verified: 2026-12-26
 
 - id: rs-no-access-control
   page: Lab only
@@ -252,4 +252,4 @@
   anchor: -enable-access-control-and-enforce-authentication
   section: Security Checklist for Self-Managed Deployments › Enable Access Control and Enforce Authentication
   kind: official
-  last_verified: 2026-12-24
+  last_verified: 2026-12-26

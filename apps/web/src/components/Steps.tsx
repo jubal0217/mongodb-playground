@@ -169,7 +169,7 @@ function StepRow({
 }) {
   const done = step.servers.every((k) => guide.done[step.id]?.includes(k));
   const current = guide.next?.step === step.id;
-  const read = !step.number && !step.group;
+  const read = toRead(step);
   return (
     <li aria-current={current ? 'step' : undefined}>
       <button
@@ -200,7 +200,7 @@ function StepRow({
   );
 }
 
-/** Optional steps in a row, folded up until the learner wants them. */
+/** Optional steps, or several to read, in one row until the learner wants them. */
 function Group({
   steps,
   guide,
@@ -216,6 +216,7 @@ function Group({
   const [chosen, setChosen] = useState<{ shown: boolean; step: string } | null>(null);
   const folded = chosen && !chosen.shown && chosen.step === step;
   const shown = chosen?.shown || (inside && !folded);
+  const { group } = steps[0]!;
   const done = steps.filter((s) => guide.done[s.id]).length;
   return (
     <li>
@@ -229,10 +230,16 @@ function Group({
           {done === steps.length ? <CheckIcon /> : <Chevron />}
         </span>
         <span>
-          {steps[0]!.group} <span className="muted">(optional)</span>
+          {group ? (
+            <>
+              {group} <span className="muted">(optional)</span>
+            </>
+          ) : (
+            'Before you start'
+          )}
         </span>
         <span className="muted small">
-          {done} of {steps.length} done
+          {group ? `${done} of ${steps.length} done` : `${steps.length} to read`}
         </span>
       </button>
       {shown && (
@@ -250,16 +257,17 @@ const Chevron = () => (
   </svg>
 );
 
-/** Steps, with a list in place of each run of steps that share a group. */
+const toRead = (s: StepInfo) => !s.number && !s.group;
+
+/** Steps, with a list in place of each run of steps that share a group or are all to read. */
 function grouped(steps: readonly StepInfo[]): (StepInfo | StepInfo[])[] {
-  const parts: (StepInfo | StepInfo[])[] = [];
+  const runs: StepInfo[][] = [];
   for (const s of steps) {
-    const last = parts.at(-1);
-    if (!s.group) parts.push(s);
-    else if (Array.isArray(last) && last[0]!.group === s.group) last.push(s);
-    else parts.push([s]);
+    const last = runs.at(-1)?.[0];
+    if (last && !s.number && !last.number && last.group === s.group) runs.at(-1)!.push(s);
+    else runs.push([s]);
   }
-  return parts;
+  return runs.map((run) => (run[0]!.group || run.length > 1 ? run : run[0]!));
 }
 
 /**

@@ -1,0 +1,20 @@
+$ mongosh --quiet --eval 'try { printjson(rs.initiate({ _id: "rs0", members: [ { _id: 0, host: "10.0.0.10:27017" }, { _id: 1, host: "10.0.0.11:27017" }, { _id: 2, host: "10.0.0.12:27017" } ] })) } catch (e) { print(e.name + "[" + e.codeName + "]: " + e.message) }'
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1798294803, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1798294803, i: 1 })
+}
+$ mongosh --quiet --eval 'rs.status().members.map(m => m.name + " " + m.stateStr)'
+[
+  '10.0.0.10:27017 PRIMARY',
+  '10.0.0.11:27017 SECONDARY',
+  '10.0.0.12:27017 SECONDARY'
+]
+$ systemctl restart mongod; sleep 2; systemctl is-active mongod
+active

@@ -6,6 +6,8 @@ import type { StepInfo } from '../lab/steps';
 import type { GuideView } from '../terminal/guide';
 import { key } from '../terminal/place';
 import { CapIcon, CheckIcon } from './Icons';
+import type { LessonLink } from './LessonLinks';
+import { LessonLinks } from './LessonLinks';
 import { useCopy } from './useCopy';
 
 export interface SummaryText {
@@ -15,6 +17,7 @@ export interface SummaryText {
   /** Every command of the lab, to copy. */
   script: string;
   nextLab: { href: string; title: string } | null;
+  lessons: readonly LessonLink[];
 }
 
 interface Props {
@@ -96,6 +99,8 @@ export function Summary(props: Props) {
       >
         {copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Not copied' : 'Copy all commands'}
       </button>
+      <h3>Read about it</h3>
+      <LessonLinks lessons={text.lessons} />
       <h3>Docs you followed</h3>
       <ul className="summary-docs" role="list">
         {[...pages].map(([href, name]) => (

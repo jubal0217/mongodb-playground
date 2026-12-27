@@ -1,21 +1,19 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { scenarios } from '@playground/scenarios';
 import { ProvIcon } from '../components/ProvIcon';
 import { Blocks } from '../components/Words';
-import { loadLabText } from '../lab/text';
+import { loadLabText, sizeOf } from '../lab/text';
+import { lessonsFor } from '../lessons/lessons';
 import { siteConfig } from '../site.config';
 
 export default function HomePage() {
-  const labs = scenarios.map(({ id, title, nodes, steps }) => ({
-    id,
-    title,
-    servers: nodes.length === 1 ? '1 server' : `${nodes.length} servers`,
-    needed: steps.filter((s) => !s.read && !s.optional).length,
-    ...loadLabText(
-      id,
-      title,
-      steps.map((s) => s.id),
-    ),
+  const labs = scenarios.map((lab) => ({
+    id: lab.id,
+    title: lab.title,
+    size: sizeOf(lab),
+    goal: loadLabText(lab).goal,
+    lessons: lessonsFor(lab.id),
   }));
   return (
     <div className="stack">
@@ -23,12 +21,15 @@ export default function HomePage() {
         <h1 id="h-home">{siteConfig.name}</h1>
         <p className="tagline">{siteConfig.tagline}</p>
         <p className="lede">
-          Practice installing MongoDB 9.0 and deploying a replica set. You follow the official docs
+          Practise installing MongoDB 9.0 and deploying a replica set. You follow the official docs
           step by step in a simulated terminal.
         </p>
-        <div>
+        <div className="lesson-do">
           <Link className="btn" href={`/play/${labs[0]!.id}`}>
             Start the first lab
+          </Link>
+          <Link className="btn secondary" href="/modules">
+            Read the lessons
           </Link>
         </div>
       </section>
@@ -44,8 +45,15 @@ export default function HomePage() {
                 <Link href={`/play/${l.id}`}>{l.title}</Link>
               </h3>
               <Blocks blocks={l.goal} />
-              <p className="muted small">
-                {l.servers}, {l.needed} steps
+              <p className="muted small">{l.size}</p>
+              <p>
+                Read about it:{' '}
+                {l.lessons.map((lesson, k) => (
+                  <Fragment key={lesson.id}>
+                    {k > 0 && ', '}
+                    <Link href={lesson.href}>{lesson.title}</Link>
+                  </Fragment>
+                ))}
               </p>
             </li>
           ))}

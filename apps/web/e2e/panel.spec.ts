@@ -128,6 +128,7 @@ test('shows the summary when the learner is back at the steps', async ({ page })
 
 test('hint, typed in the terminal, shows the hint in the card too', async ({ page }) => {
   await open(page, 'install');
+  await page.getByRole('button', { name: /Before you start/ }).click();
   await page.getByRole('button', { name: /Check the platform/ }).click();
   await expect(card(page)).toContainText('x86_64');
   await expect(card(page).getByRole('button', { name: /^Go to the current step/ })).toBeVisible();
@@ -183,6 +184,8 @@ test('works with the keyboard alone', async ({ page }) => {
   await card(page).getByRole('button', { name: 'Need a hint?' }).focus();
   await page.keyboard.press('Enter');
   await expect(card(page).locator('.step-hint p')).toBeFocused();
+  await page.getByRole('button', { name: /Before you start/ }).focus();
+  await page.keyboard.press('Enter');
   await page.getByRole('button', { name: /Check the platform/ }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Check the platform' })).toBeFocused();
@@ -227,6 +230,13 @@ test('gives the terminal the whole width while it is hidden, in the next lab too
   await expect(page.getByText('Step 1 of 8:')).toBeVisible();
   await page.getByRole('button', { name: 'Show the steps' }).click();
   await expect(card(page)).toBeVisible();
+});
+
+test('has the first step in view down to its hint button', async ({ page }) => {
+  await open(page, 'install');
+  const panel = (await page.getByRole('region', { name: 'Lab panel' }).boundingBox())!;
+  const hint = (await card(page).getByRole('button', { name: 'Need a hint?' }).boundingBox())!;
+  expect(hint.y + hint.height).toBeLessThan(panel.y + panel.height);
 });
 
 test('keeps 80 columns beside the panel in a 1280 pixel window', async ({ page }) => {

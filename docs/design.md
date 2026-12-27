@@ -276,6 +276,8 @@ Each pair must reach its minimum ratio in light and in dark (the dark value of e
 | `official`            | `surface`        | 4.5     | Running light, PRIMARY label       |
 | `official`            | `panel`          | 4.5     | The same on a hovered server card  |
 | `official`            | `official-soft`  | 4.5     | Icon label on its tint             |
+| `official`            | `accent-soft`    | 3       | Docs icon in a Docs note           |
+| `official`            | `warn-soft`      | 3       | Docs icon in a Lab only note       |
 | `ok-ink`              | `ok-soft`        | 4.5     | Done label                         |
 | `ok`                  | `surface`        | 3       | Done tick                          |
 | `err`                 | `surface`        | 4.5     | Error text, failed light           |
@@ -341,6 +343,8 @@ The playground fills the window below the header. From the top: the lab picker w
 
 **The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
 
+A lesson is a column of sections with a Rule between them. Each has its text on the left, and beside it what the text is about: a quote, terminal output, a table, a note or a drawing. The right side is 47rem wide, enough for 80 columns of terminal output, and the text takes the rest. Below `split` the right side goes under the text.
+
 Spacing comes from one scale (`--space-3xs` 2px to `--space-4xl` 48px): tight inside a group, generous between groups, more space above a heading than below it. Columns stack below the `compact` breakpoint (720px). From `split` (960px) the playground's lab panel sits beside the terminal.
 
 Layers, from the bottom: the page, the sticky header (`--z-header`), the skip link when focused (`--z-skip`), tooltips and popovers (`--z-popover`), and the tour (`--z-tour`). Dialogs use the browser's top layer.
@@ -378,7 +382,7 @@ Label type in Pencil, with a 1px Rule border and 2px corners. It names a fixed p
 
 ### Provenance icon
 
-A 24px square with a 16px glyph and, where there is room, a label: MongoDB docs (a page, solid Forest border), Not in docs (a wrench, dashed Pencil border) and Lab only (a warning triangle, Caution Amber on its tint). A linked icon opens the docs section in a new tab and says so in its accessible name.
+A 24px square with a 16px glyph and, where there is room, a label: MongoDB docs (a page, solid Forest border), Not in docs (a wrench, dashed Pencil border) and Lab only (a warning triangle, Caution Amber on its tint). A linked icon opens the docs section in a new tab and says so in its accessible name. In a link with words, the icon is 18px and part of the link, so it doesn't push the lines of a paragraph apart.
 
 ### Note
 
@@ -418,7 +422,7 @@ A Sheet with a 1px Rule border and 2px corners. Its tabs are Steps, Notes and Ab
 
 ### Step list
 
-The Steps tab starts with "Step 3 of 11 on mongodb0", the percentage done and a 6px Signal Blue bar. Below it is one row a step: its number in a circle, or a Leaf Green tick once it is done. A step for every server has a small numbered square for each one, which turns into a tick where it is done. Steps to read have a book and no number, and the optional ones fold into one row.
+The Steps tab starts with "Step 3 of 11 on mongodb0", the percentage done and a 6px Signal Blue bar. Below it is one row a step: its number in a circle, or a Leaf Green tick once it is done. A step for every server has a small numbered square for each one, which turns into a tick where it is done. Steps to read have a book and no number. Several of them in a row fold into one, "Before you start", and so do the optional steps.
 
 One step is open at a time. The open card changes only when the learner asks: with a row, the Next step button, or `hint` in the terminal. When the terminal goes to another server, the card shows that server's commands.
 
@@ -432,7 +436,15 @@ A command row has its provenance icon and the command, as mono text on `term-bg`
 
 ### Docs note
 
-A callout where the docs disagree with themselves or hide a trap: a Signal Wash panel with a full 1px Signal Blue border, the label "Docs note" in Signal Ink, and the MongoDB docs icon on each quoted source.
+A callout where the docs disagree with themselves or hide a trap: a Signal Wash panel with a full 1px Signal Blue border, the label "Docs note" in Signal Ink, and the MongoDB docs icon on each quoted source. A Lab only note has the same shape on Caution tint, with the Lab only icon before its label.
+
+### Docs quote
+
+The docs' own text on Shelf, in the mono face. Its caption has the labelled MongoDB docs icon and the name of the file, and the credit line with the license is under it.
+
+### Terminal block
+
+What a terminal shows, in a lesson: the terminal's colours, corners and border, without its title bar. The caption says what to look at, on which server it was typed when there are several, and has the icons of the commands at its right end. A short dotted line in `term-dim` marks where lines are left out.
 
 ### Lab complete summary
 

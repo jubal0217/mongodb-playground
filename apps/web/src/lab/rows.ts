@@ -35,14 +35,20 @@ export function rowFrom(e: DocmapEntry, text: string): Row {
 /** The commands of an entry differ per server only in the member's name. */
 const plain = (text: string) => text.trim().replace(/mongodb\d\.example\.net/g, 'member');
 
+/** The doc map entry that has this command, whichever member it names. */
+export function entryOf(
+  docmap: ReadonlyMap<string, DocmapEntry>,
+  text: string,
+): DocmapEntry | undefined {
+  const wanted = plain(text);
+  return [...docmap.values()].find((e) => {
+    const own = e.method?.command ?? e.exact;
+    return own && (plain(own) === wanted || own.split('\n').some((l) => plain(l) === wanted));
+  });
+}
+
 /** A command a hint has, looked up in the doc map. */
 export function rowOf(docmap: ReadonlyMap<string, DocmapEntry>, text: string): Row {
-  const wanted = plain(text);
-  for (const e of docmap.values()) {
-    const own = e.method?.command ?? e.exact;
-    if (own && (plain(own) === wanted || own.split('\n').some((l) => plain(l) === wanted))) {
-      return rowFrom(e, text);
-    }
-  }
-  return { text, kind: 'extra', from: LAB_AUTHORED };
+  const e = entryOf(docmap, text);
+  return e ? rowFrom(e, text) : { text, kind: 'extra', from: LAB_AUTHORED };
 }

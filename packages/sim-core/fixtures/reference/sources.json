@@ -227,7 +227,7 @@
     ],
     "terminal": "80 columns, 24 rows, TERM=xterm-256color, LANG=C.UTF-8",
     "retrieved": "2026-12-20",
-    "notes": "Before the first session each server had an empty data directory, the shipped mongod.conf with replication.replSetName rs0 and bindIp localhost,<its hostname>, port 27017/tcp and the lab subnet in firewalld's internal zone, mongod running, and no ~/.mongodb. The sessions ran in this order: initiate-failures (mongodb1 changed between attempts by the recording script), golden-path, failover, step-down-freeze, reconfig-add-remove, lost-majority, member-unreachable, status-on-secondary, status-after-step-down. reconfig-add-remove added mongodb3.example.net, which no server answers to; it stayed in the config until member-unreachable removed it. The recorder logged a command on another server when it finished; the steps give its start, which for stopping or restarting a member is 15 s earlier (mongod's quiesce). replication-log-lines.txt has the replication lines mongod wrote to its log on those runs, one server per line. Election timer offsets measured: 0.90, 1.05 and 0.82 s. initiate-alone was recorded on 2026-12-24 on two of the same containers, with empty data directories again; the end of the session, with commands the lab doesn't run, is left out.",
+    "notes": "Before the first session each server had an empty data directory, the shipped mongod.conf with replication.replSetName rs0 and bindIp localhost,<its hostname>, port 27017/tcp and the lab subnet in firewalld's internal zone, mongod running, and no ~/.mongodb. The sessions ran in this order: initiate-failures (mongodb1 changed between attempts by the recording script), golden-path, failover, step-down-freeze, reconfig-add-remove, lost-majority, member-unreachable, status-on-secondary, status-after-step-down. reconfig-add-remove added mongodb3.example.net, which no server answers to; it stayed in the config until member-unreachable removed it. The recorder logged a command on another server when it finished; the steps give its start, which for stopping or restarting a member is 15 s earlier (mongod's quiesce). replication-log-lines.txt has the replication lines mongod wrote to its log on those runs, one server per line. Election timer offsets measured: 0.90, 1.05 and 0.82 s. initiate-alone was recorded on 2026-12-24 on two of the same containers, with empty data directories again; the end of the session, with commands the lab doesn't run, is left out. initiate-by-address was recorded on 2026-12-26 on the same three containers, with empty data directories again: commands run as root on mongodb0, the second one 12 s after the first, in the '$ command' form. It shows that mongod 9.0.9 accepts members named by IP address and starts again with them.",
     "files": [
       "failover.steps",
       "failover.txt",
@@ -235,6 +235,7 @@
       "golden-path.txt",
       "initiate-alone.steps",
       "initiate-alone.txt",
+      "initiate-by-address.txt",
       "initiate-failures.steps",
       "initiate-failures.txt",
       "lost-majority.steps",
