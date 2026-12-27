@@ -8,11 +8,11 @@ import type { SavedLab } from './saved';
 const NAME = 'mongodb-playground';
 const LABS = 'labs';
 const OWNERS = 'owners';
-/** Longer than any browser takes. A lab that waits for its storage never starts. */
-const TIMEOUT_MS = 3000;
+/** After this time without an answer, a lab starts without its saved copy, and says so. */
+export const TIMEOUT_MS = 3000;
 
 /** This tab, until it loads the site again. */
-const tab = crypto.randomUUID();
+const tab = Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join('');
 
 let opened: Promise<IDBDatabase> | null = null;
 
@@ -32,7 +32,13 @@ if (typeof window !== 'undefined') {
     away = new Promise((resolve) =>
       addEventListener('pageshow', () => ((away = null), resolve()), { once: true }),
     );
-    for (const tx of going) tx.abort();
+    for (const tx of going) {
+      try {
+        tx.abort();
+      } catch {
+        // It is being written already, and ends by itself.
+      }
+    }
     disconnect();
   });
 }
@@ -87,15 +93,13 @@ async function within<T>(
   return complete ? done.result : within(mode, work);
 }
 
-/** Makes this tab the lab's own, and gives the lab as it was saved. */
-export function claim(id: string): Promise<SavedLab | null> {
+/** Makes this tab the lab's own, and gives the lab as it was saved. Null when it has no copy. */
+export function claim(id: string): Promise<SavedLab | null | 'late'> {
   const lab = within<SavedLab | undefined>('readwrite', (labs, owners) => {
     owners.put(tab, id);
     return labs.get(id);
   });
-  const late = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error('the browser storage does not answer')), TIMEOUT_MS),
-  );
+  const late = new Promise<'late'>((resolve) => setTimeout(resolve, TIMEOUT_MS, 'late'));
   return Promise.race([lab, late]).then((saved) => saved ?? null);
 }
 

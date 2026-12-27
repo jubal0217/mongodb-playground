@@ -424,9 +424,9 @@ A secondary button that turns into a question in place, with "Start again" and "
 
 ### Saving
 
-One line in Small type before Reset says what became of saving the lab. "Saved in this browser" is in Pencil and shows after the first command. The others are in Ink, and a screen reader hears them: the browser has no room, the browser doesn't let the site keep data, or the lab has changed since the last visit and starts again. The line makes room for the question before a reset.
+One line in Small type before Reset says what became of saving the lab. "Saved in this browser" is in Pencil and shows after the first command. The others are in Ink, and a screen reader hears them: the browser has no room, the site can't use the browser's storage, the storage doesn't answer, or the lab has changed since the last visit and starts from the beginning. The line makes room for the question before a reset.
 
-A lab goes on in the tab that opened it last. In any other tab the terminal is empty but for one line and "Continue here", which has the focus. Until a saved lab is back, the server cards and the panel stay out of sight, so nobody reads the first step when they were at the fifth.
+A lab goes on in the tab that opened it last. In any other tab the terminal is empty but for one line and "Continue here". The line gets the focus if the terminal had it, and the button comes next with Tab: a space typed at that moment would press it. The button has the terminal's own colours, light on dark. There, and until a saved lab is back, the server cards and the panel stay out of sight, so nobody reads the first step when they were at the fifth.
 
 ### Server card
 

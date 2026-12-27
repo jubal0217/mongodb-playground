@@ -9,7 +9,7 @@ import type { SavedLab } from './saved';
 import { readable } from './saved';
 import type { LabView } from './session';
 import { LabSession, SCROLLBACK } from './session';
-import { owns, remove, store } from './storage';
+import { owns, remove, store, TIMEOUT_MS } from './storage';
 import type { Screen } from './view';
 
 /**
@@ -30,10 +30,14 @@ export interface LabPage {
 }
 
 /**
- * What became of saving the lab in the browser. `changed`: this version of the site can't read the
- * saved lab, and started a new one. `elsewhere`: another tab opened the lab, and it ended in this one.
+ * What became of saving the lab in the browser. `late`: the storage didn't answer, and a saved copy
+ * may be there. `slow`: it doesn't answer now. `changed`: this version of the site can't read the saved copy, and started a new
+ * lab. `elsewhere`: another tab opened the lab, and it ended in this one.
  */
-export type Saving = 'saved' | 'full' | 'blocked' | 'changed' | 'elsewhere';
+export type Saving = 'saved' | 'full' | 'blocked' | 'late' | 'slow' | 'changed' | 'elsewhere';
+
+/** How the saved copy was found when the page asked for it. */
+export type Found = SavedLab | null | 'blocked' | 'late';
 
 export interface Lab {
   /** Puts the lab on a page, as it was when it left the last one. */
@@ -168,10 +172,12 @@ export async function loadFont(): Promise<void> {
 }
 
 interface Running extends Lab {
+  /** Its saved copy could be read, or there was none. */
+  readonly saves: boolean;
   dispose(): void;
 }
 
-/** The labs opened since the site was loaded, by scenario. They live as long as the site is open. */
+/** The labs running in this tab, by scenario. */
 const running = new Map<string, Running>();
 
 /** Puts a lab that is running already on a page. */
@@ -182,13 +188,11 @@ export function attachLab(id: string, page: LabPage): Lab | null {
 }
 
 /** Starts a lab on a page: as it was saved, or from the beginning. */
-export function openLab(
-  id: string,
-  docmap: DocmapEntry[],
-  page: LabPage,
-  { saved, blocked }: { saved: SavedLab | null; blocked: boolean },
-): Lab {
-  const from = (lab: SavedLab | null) => start(id, docmap, page, lab, blocked);
+export function openLab(id: string, docmap: DocmapEntry[], page: LabPage, found: Found): Lab {
+  // Without an answer from the storage, nothing is saved over what may be there.
+  const unsaved = typeof found === 'string' ? found : null;
+  const saved = typeof found === 'string' ? null : found;
+  const from = (lab: SavedLab | null) => start(id, docmap, page, lab, unsaved);
   let lab: Running | null = null;
   try {
     lab = from(saved);
@@ -200,13 +204,16 @@ export function openLab(
     page.saving('changed');
   }
   running.set(id, lab);
-  if (!blocked) list(id, !!saved);
+  if (!unsaved) list(id, !!saved);
   return lab;
 }
 
 /** Ends a lab for good, so that opening it again starts it from the beginning. */
 export function resetLab(id: string): void {
+  const saves = running.get(id)?.saves;
   endLab(id);
+  // A copy that couldn't be read is not the lab the learner sees.
+  if (!saves) return;
   remove(id).catch(console.error);
   list(id, false);
 }
@@ -222,15 +229,12 @@ function endLab(id: string): void {
   running.delete(id);
 }
 
-/** Changes that come within this time of each other are saved at once. */
-const SAVE_AFTER_MS = 100;
-
 function start(
   id: string,
   docmap: DocmapEntry[],
   first: LabPage,
   saved: SavedLab | null,
-  blocked: boolean,
+  unsaved: 'blocked' | 'late' | null,
 ): Running {
   const scenario = scenarios.find((s) => s.id === id);
   if (!scenario) throw new Error(`no scenario "${id}"`);
@@ -246,29 +250,34 @@ function start(
       start: Math.floor(now()),
       seed: Math.floor(Math.random() * 2 ** 32),
     });
-  let saving: Saving | null = blocked ? 'blocked' : saved && 'saved';
+  let saving: Saving | null = unsaved ?? (saved && 'saved');
   const tell = (state: Saving) => {
+    if (state !== saving) page?.saving(state);
     saving = state;
-    page?.saving(state);
-    if (state === 'saved') list(id, true);
+    // The last save of a lab that was reset can end after the reset.
+    if (state === 'saved' && running.get(id) === lab) list(id, true);
   };
   let timer = 0;
+  /** Saves once, however many changes a key makes. */
   const saveSoon = () => {
-    if (!blocked) timer ||= window.setTimeout(save, SAVE_AFTER_MS);
+    if (!unsaved) timer ||= window.setTimeout(save);
   };
-  const save = (hurry = false) => {
+  const save = () => {
     clearTimeout(timer);
     timer = 0;
-    const lab = blocked ? null : session.save(hurry);
-    if (!lab) return;
-    store(id, lab).then(
-      (mine) => (mine ? tell('saved') : endHere()),
-      (e: unknown) => {
-        console.error(e);
-        const full = e instanceof DOMException && e.name === 'QuotaExceededError';
-        tell(full ? 'full' : 'blocked');
-      },
-    );
+    const copy = unsaved ? null : session.save();
+    if (!copy) return;
+    const slow = setTimeout(tell, TIMEOUT_MS, 'slow');
+    store(id, copy)
+      .finally(() => clearTimeout(slow))
+      .then(
+        (mine) => (mine ? tell('saved') : endHere()),
+        (e: unknown) => {
+          console.error(e);
+          const full = e instanceof DOMException && e.name === 'QuotaExceededError';
+          tell(full ? 'full' : 'blocked');
+        },
+      );
   };
   /** Another tab went on with this lab. */
   const endHere = () => {
@@ -278,12 +287,8 @@ function start(
     last?.saving('elsewhere');
   };
   const check = () => {
-    if (blocked || document.visibilityState === 'hidden') return;
+    if (unsaved || document.visibilityState === 'hidden') return;
     owns(id).then((mine) => mine || endHere(), console.error);
-  };
-  /** The page is closed or loaded again. What a command still prints counts, if there is time. */
-  const leave = (e: PageTransitionEvent) => {
-    if (!e.persisted) save(true);
   };
 
   const session: LabSession = new LabSession(
@@ -336,6 +341,7 @@ function start(
     matchMedia(q),
   );
   const lab: Running = {
+    saves: !unsaved,
     attach(next) {
       page = next;
       for (const w of windows) page.box.append(w.element);
@@ -344,7 +350,6 @@ function start(
       for (const q of queries) q.addEventListener('change', restyle);
       for (const type of ['focus', 'pageshow']) addEventListener(type, check);
       document.addEventListener('visibilitychange', check);
-      addEventListener('pagehide', leave);
       restyle();
       session.resume();
       if (saving) page.saving(saving);
@@ -356,7 +361,6 @@ function start(
       save();
       for (const type of ['focus', 'pageshow']) removeEventListener(type, check);
       document.removeEventListener('visibilitychange', check);
-      removeEventListener('pagehide', leave);
       resized.disconnect();
       themed.disconnect();
       for (const q of queries) q.removeEventListener('change', restyle);
@@ -376,6 +380,13 @@ function start(
       windows.clear();
     },
   };
-  lab.attach(first);
+  try {
+    lab.attach(first);
+  } catch (e) {
+    // Nothing of it stays to get in the way of a new lab.
+    unsaved = 'blocked';
+    lab.dispose();
+    throw e;
+  }
   return lab;
 }

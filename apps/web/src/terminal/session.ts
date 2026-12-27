@@ -141,10 +141,9 @@ export class LabSession {
 
   /**
    * The lab as it is now. Null while a command's output is still coming, and in a lab where
-   * nothing was run yet. With `now`, the output is all there at once.
+   * nothing was run yet.
    */
-  save(now = false): SavedLab | null {
-    if (now) this.finish?.();
+  save(): SavedLab | null {
     if (this.finish || !this.used) return null;
     const { pg, ahead, notes, fresh, guide } = this;
     const panes = [...this.panes].map(([server, pane]) => savedPane(server, pane));

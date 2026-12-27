@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import type { SavedLab } from '../src/terminal/saved';
 
 /** Labs that the browser keeps: a reload, another tab, a reset, and storage that doesn't work. */
 
@@ -67,20 +68,25 @@ test('a lab goes on in the tab that opened it last', async ({ page, context }) =
   await open(page);
   await run(page, 'echo first', 'first');
   await expect(saving(page)).toBeVisible();
-  await page.waitForTimeout(300);
 
   const other = await context.newPage();
   await open(other);
   await expect(screen(other)).toContainText('first');
   await run(other, 'echo second', 'second');
-  await other.waitForTimeout(300);
+  await expect(saving(other)).toBeVisible();
 
   // The first tab still has its own copy. What is run in it isn't saved over the other's.
-  await run(page, 'echo fork', 'fork');
+  await page.locator('.term-box').click();
+  await page.keyboard.type('echo fork');
+  await page.keyboard.press('Enter');
   const here = page.getByRole('button', { name: 'Continue here' });
-  await expect(here).toBeFocused();
   await expect(page.locator('.term-wait')).toContainText('You opened this lab in another tab');
+  // A key typed as the lab stops is lost. It doesn't press the button.
+  await expect(page.locator('.term-wait')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(here).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reset' })).toBeDisabled();
+  await expect(page.locator('.lab-panel')).toBeHidden();
   await here.press('Enter');
   await expect(screen(page)).toContainText('second');
   await expect(screen(page)).not.toContainText('fork');
@@ -88,6 +94,24 @@ test('a lab goes on in the tab that opened it last', async ({ page, context }) =
 
   await other.evaluate(() => dispatchEvent(new Event('focus')));
   await expect(other.getByRole('button', { name: 'Continue here' })).toBeVisible();
+});
+
+test('the question before a reset goes away when another tab takes the lab', async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await run(page, 'echo first', 'first');
+  await page.getByRole('button', { name: 'Reset' }).click();
+  const other = await context.newPage();
+  await open(other);
+  await run(other, 'echo second', 'second');
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button', { name: 'Continue here' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start again' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Continue here' }).click();
+  await expect(screen(page)).toContainText('second');
+  await expect(page.getByRole('button', { name: 'Start again' })).toHaveCount(0);
 });
 
 test('a lab left for another page is the one that comes back', async ({ page }) => {
@@ -124,9 +148,28 @@ test('the lab works when the browser blocks its storage', async ({ page }) => {
     }),
   );
   await open(page);
-  await expect(saving(page)).toHaveText("Not saved: this browser doesn't let the site keep data.");
+  await expect(saving(page)).toHaveText("Not saved: the site can't use this browser's storage.");
   await expect(page.getByRole('log')).toContainText('Not saved');
   await run(page, 'echo one', 'one');
+});
+
+test('a saved lab is still there after the storage did not answer', async ({ page, context }) => {
+  await open(page);
+  await run(page, 'echo one', 'one');
+  await expect(saving(page)).toBeVisible();
+  await page.close();
+  const stuck = await context.newPage();
+  await stuck.addInitScript(() => {
+    IDBFactory.prototype.open = () => ({}) as IDBOpenDBRequest;
+  });
+  await open(stuck);
+  await expect(saving(stuck)).toHaveText(/^Not saved: the browser's storage didn't answer/);
+  await run(stuck, 'echo two', 'two');
+  await stuck.close();
+  const again = await context.newPage();
+  await open(again);
+  await expect(screen(again)).toContainText('one');
+  await expect(screen(again)).not.toContainText('two');
 });
 
 test('the lab says when the browser has no room for it, and saves again once it has', async ({
@@ -158,31 +201,74 @@ test('the lab says when the browser has no room for it, and saves again once it 
   await expect(saving(page)).toHaveText('Saved in this browser');
 });
 
-test('a saved lab this version can’t read starts again', async ({ page }) => {
+test('the lab says when the storage stops answering', async ({ page, context }) => {
   await open(page);
   await run(page, 'echo one', 'one');
-  await expect(saving(page)).toBeVisible();
+  await expect(saving(page)).toHaveText('Saved in this browser');
+  // Another page keeps the database to itself.
+  const busy = await context.newPage();
+  await busy.goto('/about');
+  await busy.evaluate(
+    () =>
+      new Promise((resolve) => {
+        indexedDB.open('mongodb-playground').onsuccess = (e) => {
+          const labs = (e.target as IDBOpenDBRequest).result
+            .transaction('labs', 'readwrite')
+            .objectStore('labs');
+          const again = () => (labs.get('install').onsuccess = again);
+          again();
+          resolve(null);
+        };
+      }),
+  );
+  await run(page, 'echo two', 'two');
+  await expect(saving(page)).toHaveText("Not saved yet: the browser's storage doesn't answer.");
+  await busy.close();
+  await expect(saving(page)).toHaveText('Saved in this browser');
+  await page.reload();
+  await expect(screen(page)).toContainText('two');
+});
+
+/** Changes the saved replica set lab, in a page that doesn't have it open. */
+async function edit(page: Page, change: object) {
   await page.goto('/about');
   await page.evaluate(
-    () =>
+    (change) =>
       new Promise((resolve) => {
         indexedDB.open('mongodb-playground').onsuccess = (e) => {
           const db = (e.target as IDBOpenDBRequest).result;
           const tx = db.transaction('labs', 'readwrite');
           const labs = tx.objectStore('labs');
-          labs.get('install').onsuccess = (got) => {
-            const lab = (got.target as IDBRequest<{ format: number }>).result;
-            labs.put({ ...lab, format: 0 }, 'install');
+          labs.get('replica-set').onsuccess = (got) => {
+            const lab = (got.target as IDBRequest<SavedLab>).result;
+            labs.put({ ...lab, ...change, pg: { ...lab.pg, ...change } }, 'replica-set');
           };
           tx.oncomplete = () => (db.close(), resolve(null));
         };
       }),
+    change,
   );
-  await open(page);
-  await expect(saving(page)).toHaveText(
-    'This lab has changed since you were here, so it starts again.',
-  );
-  await expect(screen(page)).not.toContainText('one');
-  await run(page, 'echo two', 'two');
-  await expect(saving(page)).toHaveText('Saved in this browser');
-});
+}
+
+for (const [what, change] of [
+  ['of another format', { format: 0 }],
+  // It fails only once the lab's clock runs.
+  ['that is damaged', { replsets: { rs0: { name: 'rs0', primary: 7, settled: 0 } } }],
+] as const) {
+  test(`a saved lab ${what} starts from the beginning`, async ({ page }) => {
+    await open(page, 'replica-set');
+    await run(page, 'echo one', 'one');
+    await expect(saving(page)).toBeVisible();
+    await edit(page, change);
+    await open(page, 'replica-set');
+    const says = 'This lab has changed since you were here, so it starts from the beginning.';
+    await expect(saving(page)).toHaveText(says);
+    await expect(screen(page)).not.toContainText('one');
+    await page.waitForTimeout(300);
+    await expect(saving(page)).toHaveText(says);
+    await run(page, 'echo two', 'two');
+    await expect(saving(page)).toHaveText('Saved in this browser');
+    await page.reload();
+    await expect(screen(page)).toContainText('two');
+  });
+}

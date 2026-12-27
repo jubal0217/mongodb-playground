@@ -473,8 +473,8 @@ button.prov {
 .lab {
   display: contents;
 }
-/* A saved lab is on its way, and until then these show the lab as it starts. */
-[data-saved] .lab[data-guess] :is(.cards, .strip, .lab-panel) {
+/* A saved lab isn't here yet, or another tab has it. These would show another state of it. */
+[data-saved] .lab[data-guess] :is(.cards, .strip, .lab-panel, .term-help) {
   visibility: hidden;
 }
 .small {
@@ -707,8 +707,21 @@ button.prov {
 .term-wait {
   color: var(--term-dim);
 }
+/* The terminal around it draws the ring. */
+.term-wait:focus {
+  outline: none;
+}
 .term-wait .btn {
   margin-top: var(--space-md);
+  background: var(--term-fg);
+  border-color: var(--term-fg);
+  color: var(--term-bg);
+}
+.term-wait .btn:hover {
+  background: var(--term-cmd);
+}
+.term-wait .btn:focus-visible {
+  outline-color: var(--term-focus);
 }
 .term-title .term-aside {
   margin-left: auto;

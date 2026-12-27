@@ -63,7 +63,7 @@ export function Lab(props: Props) {
   const [said, setSaid] = useState<{ n: number; text: string }[]>([]);
   const [ringing, setRinging] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
-  const goOnHere = useRef<HTMLButtonElement>(null);
+  const held = useRef<HTMLDivElement>(null);
   /** Counts the times the lab was started again, or went on in this tab. */
   const [round, setRound] = useState(0);
 
@@ -96,20 +96,17 @@ export function Lab(props: Props) {
     const load = async () => {
       // A tab opened in the background leaves the lab to the one in view.
       await inView();
-      const saved = claim(scenario).then(
-        (saved) => ({ saved, blocked: false }),
-        (e: unknown) => {
-          console.error(e);
-          return { saved: null, blocked: true };
-        },
-      );
+      const found = claim(scenario).catch((e: unknown) => {
+        console.error(e);
+        return 'blocked' as const;
+      });
       if (!loaded) {
         const start = await import('../terminal/start');
         await start.loadFont();
         loaded = start;
       }
-      const from = await saved;
-      if (!gone) show(loaded.openLab(scenario, docmap, page, from));
+      const lab = await found;
+      if (!gone) show(loaded.openLab(scenario, docmap, page, lab));
     };
     let frame = 0;
     const running = loaded?.attachLab(scenario, page);
@@ -139,14 +136,15 @@ export function Lab(props: Props) {
 
   const elsewhere = saving === 'elsewhere';
   useEffect(() => {
-    // The terminal took the focus with it.
-    if (elsewhere && document.activeElement === document.body) goOnHere.current?.focus();
+    // The terminal took the focus with it. The button doesn't get it: a space typed at this moment
+    // would press it, and take the lab from the other tab.
+    if (elsewhere && document.activeElement === document.body) held.current?.focus();
   }, [elsewhere]);
 
   const ready = state === 'ready' && !elsewhere;
   // Until a saved lab is back, `view` is the lab as it starts. In the built page too, before React
-  // knows the settings.
-  const known = useHydrated() && (state !== 'loading' || !saved.includes(scenario));
+  // knows the settings. Once another tab has the lab, `view` is out of date.
+  const known = useHydrated() && !elsewhere && (state !== 'loading' || !saved.includes(scenario));
   const names = servers.map((s) => s.name);
   const here = view.at === null ? null : servers[view.at]!;
   const guide = view.guide!;
@@ -183,6 +181,8 @@ export function Lab(props: Props) {
           <p className={`saving small ${saving === 'saved' ? 'muted' : ''}`}>{SAVING[saving]}</p>
         )}
         <ResetLab
+          // Its question goes away with the lab.
+          key={ready ? 'on' : 'off'}
           disabled={!ready}
           onReset={() => {
             lab.current = null;
@@ -273,10 +273,9 @@ export function Lab(props: Props) {
             </p>
           )}
           {elsewhere && (
-            <div className="term-wait">
+            <div className="term-wait" ref={held} tabIndex={-1}>
               <p>{SAVING.elsewhere}</p>
               <button
-                ref={goOnHere}
                 type="button"
                 className="btn small-btn"
                 onClick={() => {
@@ -374,8 +373,10 @@ export function Lab(props: Props) {
 const SAVING: Record<Saving, string> = {
   saved: 'Saved in this browser',
   full: 'Not saved: this browser has no room left for the lab.',
-  blocked: "Not saved: this browser doesn't let the site keep data.",
-  changed: 'This lab has changed since you were here, so it starts again.',
+  blocked: "Not saved: the site can't use this browser's storage.",
+  late: "Not saved: the browser's storage didn't answer. Reload the page to try again.",
+  slow: "Not saved yet: the browser's storage doesn't answer.",
+  changed: 'This lab has changed since you were here, so it starts from the beginning.',
   elsewhere: 'You opened this lab in another tab, so it stopped here.',
 };
 
