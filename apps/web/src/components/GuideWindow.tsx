@@ -47,11 +47,11 @@ export function GuideWindow() {
           </div>
 
           <section aria-labelledby="h-guide-icons">
-            <h3 id="h-guide-icons">The three icons</h3>
+            <h3 id="h-guide-icons">The icons and boxes</h3>
             <IconKey />
             <p>
-              In the replica set lab, most steps have the boxes 0, 1 and 2, one for each server. A
-              box gets a tick when the step is done there.
+              In the replica set lab, most steps have three boxes: 0 for mongodb0, 1 for mongodb1
+              and 2 for mongodb2. A box turns into a tick when the step is done on that server.
             </p>
           </section>
 
@@ -62,7 +62,8 @@ export function GuideWindow() {
                 Type this word to see the current step&apos;s hint.
               </Keys>
               <Keys name={<kbd>Tab</kbd>}>
-                Completes a command or a path. Press it twice to see the choices.
+                Completes a command or a path at the server&apos;s prompt. Press it twice to see the
+                choices.
               </Keys>
               <Keys
                 name={
@@ -73,7 +74,7 @@ export function GuideWindow() {
               >
                 Goes through the commands you typed before.
               </Keys>
-              <Keys name={<kbd>Ctrl+C</kbd>}>Stops a command, or drops the line you typed.</Keys>
+              <Keys name={<kbd>Ctrl+C</kbd>}>Drops the line you typed, or cancels a question.</Keys>
               <Keys name={<kbd>Ctrl+L</kbd>}>Clears the screen.</Keys>
               <Keys name={<kbd>Space</kbd>}>Shows the rest of a slow command&apos;s output.</Keys>
               <Keys
@@ -105,16 +106,16 @@ export function GuideWindow() {
               ))}
             </fieldset>
             <Switch on={lessMotion} set={(lessMotion) => change({ lessMotion })}>
-              Reduce motion{' '}
-              <span className="muted os-still">(this computer already asks for it)</span>
+              Reduce motion <span className="muted">(output then shows at once too)</span>
+              <span className="os-still">This computer already asks for it.</span>
             </Switch>
             <Switch on={atOnce} set={(atOnce) => change({ atOnce })}>
               Show terminal output at once
             </Switch>
             <Switch on={iconNames} set={(iconNames) => change({ iconNames })}>
-              Show the icons&apos; names in steps
+              Show the names beside the icons
             </Switch>
-            <p className="muted small">They are kept in this browser.</p>
+            <p className="muted small">Your settings stay in this browser.</p>
           </section>
 
           <button

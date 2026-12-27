@@ -28,12 +28,12 @@ const STOPS: Stop[] = [
     text: (
       <>
         <p>
-          Each card is a simulated server with Red Hat Enterprise Linux, and shows the state of
-          MongoDB on it. Nothing you do here can break a real machine.
+          Each card is a simulated server that runs Red Hat Enterprise Linux. It shows the state of
+          MongoDB there. Nothing you do here can break a real machine.
         </p>
         <p>
-          The terminal is on the server marked <b>Your session</b>. When a lab has several servers,
-          select a card to go to that server.
+          What you type runs on the server marked <b>Your session</b>. When a lab has several
+          servers, select a card to go to that server.
         </p>
       </>
     ),
@@ -61,11 +61,11 @@ const STOPS: Stop[] = [
     title: 'Where a command comes from',
     text: (
       <>
-        <p>Every command has one of three icons:</p>
+        <p>Each step and command has an icon that says where it comes from:</p>
         <IconKey brief />
         <p>
-          Point at an icon to see its source. The <b>Guide</b> at the top of every page has this
-          list too.
+          In a step, point at an icon to see its source. The <b>Guide</b> at the top of every page
+          explains the icons too.
         </p>
       </>
     ),

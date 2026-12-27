@@ -114,12 +114,12 @@
       {
         "name": "dur-3",
         "value": "250ms",
-        "purpose": "Tab underline, progress bar, tour dim."
+        "purpose": "Tab underline, progress bar, tour card."
       },
       {
         "name": "dur-4",
         "value": "300ms",
-        "purpose": "Panel hide and show, tour spotlight move."
+        "purpose": "The tour's ring moving to the next part."
       },
       {
         "name": "ease-std",
@@ -169,8 +169,7 @@
     "zIndex": {
       "header": 40,
       "skip": 60,
-      "popover": 70,
-      "tour": 80
+      "popover": 70
     }
   },
   "components": [
@@ -202,8 +201,8 @@
       "name": "Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "A state or a kind, such as PRIMARY.",
-      "html": "<span class=\"ds-chip\">PRIMARY</span>",
+      "description": "A state or a kind, such as SECONDARY.",
+      "html": "<span class=\"ds-chip\">SECONDARY</span>",
       "css": ".ds-chip{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:2px;color:var(--muted);font:600 0.75rem/1 var(--f-display);letter-spacing:0.07em;text-transform:uppercase}"
     },
     {

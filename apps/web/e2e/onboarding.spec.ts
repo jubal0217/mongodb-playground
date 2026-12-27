@@ -212,7 +212,7 @@ test.describe('the Guide', () => {
     const name = page.locator('.step-card .cmd .prov .lbl').first();
     await expect(name).toBeHidden();
     await button(page, 'Guide').click();
-    await guide(page).getByLabel("Show the icons' names in steps").check();
+    await guide(page).getByLabel('Show the names beside the icons').check();
     await page.keyboard.press('Escape');
     await expect(name).toBeVisible();
     const panel = page.locator('.lab-tab:not([hidden])');
@@ -323,7 +323,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(tip(page)).toBeVisible();
       await expectNoViolations(page);
       await button(page, 'Guide').click();
-      await expect(guide(page)).toContainText('this computer already asks for it');
+      await expect(guide(page)).toContainText('This computer already asks for it.');
       await expectNoViolations(page);
       await guide(page).getByRole('button', { name: 'Take the tour' }).click();
       for (const next of ['Next', 'Next', 'Go to the terminal']) {

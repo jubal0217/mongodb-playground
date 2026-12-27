@@ -26,9 +26,9 @@ export default function PrivacyPage() {
           doesn&apos;t save your labs yet, so reloading or closing the page deletes them.
         </p>
         <p>
-          The browser keeps your settings from the Guide, and remembers whether you have seen the
-          offer of the tour and the tip about notes. Clearing this site&apos;s data in the browser
-          deletes them.
+          The browser keeps your settings from the Guide. It also remembers your answer to the offer
+          of the tour, and that you no longer need the message about the Notes tab. Clearing this
+          site&apos;s data in the browser deletes all of this.
         </p>
       </section>
     </article>

@@ -10,12 +10,12 @@ const MEANINGS: { kind: ProvKind; brief: string; full: string }[] = [
   {
     kind: 'extra',
     brief: 'From another source, or written for this lab.',
-    full: "It comes from another source, such as Red Hat's documentation or a man page, or it is written for this lab. The step's Why says which.",
+    full: "It comes from another source, such as a man page or firewalld's documentation, or it is written for this lab. Point at the icon to see which.",
   },
   {
     kind: 'lab',
     brief: "Different from the docs' advice on purpose. Don't copy it to a real server.",
-    full: 'The lab does this differently from the docs, on purpose. The step says what the docs recommend, so you know what to do on a real server.',
+    full: "The lab goes against the docs' advice here, on purpose. The text beside it says what the docs recommend, so you know what to do on a real server.",
   },
 ];
 

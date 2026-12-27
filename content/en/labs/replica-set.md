@@ -19,6 +19,7 @@ Set up one server completely before you go to the next. No step needs the other 
 
 - The servers come with MongoDB installed and firewalld running. Red Hat's cloud image leaves firewalld out.
 - Slow commands show their output in three seconds or less. The lab's own clock still moves on by the time the command would take.
+- Ctrl+C doesn't stop a command that runs. It shows the rest of its output.
 - Text editors such as vi don't work in the lab yet. Files are changed with `printf`, `tee` and `sed`.
 - Output follows the real tools. Some numbers in it, such as times, sizes and process IDs, are made up.
 - A lab exists only while this page is open. Reloading or closing the page ends it.

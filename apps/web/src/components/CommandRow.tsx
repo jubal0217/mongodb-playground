@@ -51,8 +51,8 @@ const SPLIT = /(?<=\\n|[^/:]\/(?!\/)|,)/;
 const NEWLINE = /(?<=\\n)/;
 
 /**
- * A command that wraps at its spaces, and in a long word only after a slash, a comma or a \n. The
- * browser alone would also break a flag after its dashes.
+ * A command that wraps at its spaces and after a \n, and in a long word also after a slash or a
+ * comma. The browser alone would break a flag after its dashes too.
  */
 const Breakable = ({ text }: { text: string }) =>
   text.split(/(\s+)/).map((word, k) =>

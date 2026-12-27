@@ -319,7 +319,7 @@ Each pair must reach its minimum ratio in light and in dark (the dark value of e
 
 **Mono Font:** Atkinson Hyperlegible Mono, for the terminal, commands and file contents, and nothing else.
 
-All three are open fonts served from the site itself. Each page preloads the ones it starts with, so its text doesn't move when they arrive.
+All three are open fonts served from the site itself. Each page preloads the main ones it starts with, so its text hardly moves when they arrive.
 
 ### Hierarchy
 
@@ -347,7 +347,7 @@ A lesson is a column of sections with a Rule between them. Each has its text on 
 
 Spacing comes from one scale (`--space-3xs` 2px to `--space-4xl` 48px): tight inside a group, generous between groups, more space above a heading than below it. Columns stack below the `compact` breakpoint (720px). From `split` (960px) the playground's lab panel sits beside the terminal.
 
-Layers, from the bottom: the page, the sticky header (`--z-header`), the skip link when focused (`--z-skip`), tooltips and popovers (`--z-popover`), and the tour (`--z-tour`). Dialogs use the browser's top layer.
+Layers, from the bottom: the page, the sticky header (`--z-header`), the skip link when focused (`--z-skip`), and tooltips and popovers (`--z-popover`). Dialogs and the tour use the browser's top layer.
 
 ## Elevation & Depth
 
@@ -382,7 +382,7 @@ Title type in Ink, 2px corners. Hover fills it with Shelf. The current page has 
 
 ### Chip
 
-Label type in Pencil, with a 1px Rule border and 2px corners. It names a state or a kind, such as PRIMARY on a server card or Mistake on a note.
+Label type in Pencil, with a 1px Rule border and 2px corners. It names a state or a kind, such as SECONDARY on a server card or Mistake on a note.
 
 ### Provenance icon
 
@@ -390,7 +390,7 @@ A 24px square with a 16px glyph and, where there is room, a label: MongoDB docs 
 
 ### Icon tip
 
-The name of a provenance icon in bold, with its source under it, on Ink with Paper text, 4px corners and the Tip shadow. It shows above the icon for whoever points at it, reaches it with the keyboard or taps it, and goes away with Esc. The mouse can move onto it. The icon's accessible name has the same words, so a screen reader doesn't read the tip. An icon in a link with words shows only its name. "Show the icons' names in steps" in the Guide puts the names beside the icons instead; a command then goes under its icon.
+The name of a provenance icon in bold, with its source under it, on Ink with Paper text, 4px corners and the Tip shadow. It shows above the icon for whoever points at it or reaches it with the keyboard, and goes away with Esc. A tap shows it too, unless the icon is a link. The mouse can move onto it. The icon's accessible name has the same words, so a screen reader doesn't read the tip. An icon in a link with words shows only its name. "Show the names beside the icons" in the Guide does that in the steps and above a lesson's terminal blocks; a command then goes under its icon.
 
 ### Note
 
@@ -404,7 +404,7 @@ xterm.js on `term-bg` with 6px corners, a 1px `term-line` border so its edge sho
 
 The Notes tab has what the lab says about a command, newest first. These remarks never appear in the terminal. Each note starts with a chip, Mistake or Tip, and the server's name when there is more than one. A 1px Rule separates the notes. After a mistake, the open step shows the note's first sentence on Caution tint with a "View note" link, until the next command.
 
-The first time a mistake arrives while the learner is on another tab, a Signal Wash line under the tabs says what Notes is for and points at the tab. OK or opening Notes ends it for good.
+The first time a mistake arrives while the learner is on another tab, a Signal Wash line under the tabs says what Notes is for and points at the tab. OK or opening Notes ends it for good, in every lab.
 
 ### Transcript
 
@@ -426,13 +426,13 @@ The running light is MongoDB green, a failed one Fault Red, and the off light Of
 
 ### Lab panel
 
-A Sheet with a 1px Rule border and 2px corners. Its tabs are Steps, Notes and About, following the WAI-ARIA tabs pattern. The current tab has a Signal Blue underline that slides to it, and Notes shows a pill with the number of new mistakes. Each tab scrolls by itself. Nothing changes the tab for the learner.
+A Sheet with a 1px Rule border and 2px corners. Its tabs are Steps, Notes and About, following the WAI-ARIA tabs pattern. The current tab has a Signal Blue underline that slides to it, and Notes shows a pill with the number of new mistakes. Each tab scrolls by itself. Only the tour changes the tab, and it puts the learner's own back.
 
 "Hide" gives the terminal the whole width. One line above it then names the current step, with "Show the steps" at its end. The panel stays hidden in the next lab too.
 
 ### Step list
 
-The Steps tab starts with "Step 3 of 11 on mongodb0", the percentage done and a 6px Signal Blue bar. Below it is one row a step: its number in a circle, or a Leaf Green tick once it is done. A step for every server has a small numbered square for each one, which turns into a tick where it is done. Steps to read have a book and no number. Several of them in a row fold into one, "Before you start", and so do the optional steps.
+The Steps tab starts with "Step 3 of 11 on mongodb0", the percentage done and a 6px Signal Blue bar. Below it is one row a step: its number in a circle, or a Leaf Green tick once it is done. A step for every server has a small numbered box for each one, which turns into a tick where it is done. Steps to read have a book and no number. Several of them in a row fold into one, "Before you start", and so do the optional steps.
 
 One step is open at a time. The open card changes only when the learner asks: with a row, the Next step button, or `hint` in the terminal. When the terminal goes to another server, the card shows that server's commands.
 
@@ -442,7 +442,7 @@ The open step reaches from edge to edge of the panel, on Paper between two 1px R
 
 "First:" says what has to happen before the step's commands, without being asked: go to another server, leave or start mongosh, or answer the question the terminal waits on. It is a line in the card, not a box inside it.
 
-A command row has its provenance icon and the command, as mono text on `term-bg` with a 1px `term-line` border and a copy button. A long command wraps at its spaces with the continuation indented, and a word too long for a line after a slash, a comma or a `\n`. A flag never breaks. The command a hint points at gets a dashed Signal Blue outline and a visible "Hint" label. When a mistake needs other commands than the step's, they show under the hint in place of the step's.
+A command row has its provenance icon and the command, as mono text on `term-bg` with a 1px `term-line` border and a copy button. A long command wraps at its spaces and after a `\n`, with the continuation indented. A word too long for a line also breaks after a slash or a comma. A flag never breaks. The command a hint points at gets a dashed Signal Blue outline and a visible "Hint" label. When a mistake needs other commands than the step's, they show under the hint in place of the step's.
 
 ### Docs note
 
@@ -466,7 +466,7 @@ Next Step Green with white Title text, 6px corners, and a steady ring behind a 1
 
 ### Guide
 
-A dialog that the button in the header opens on every page. Its left column says what the three icons and the numbered boxes mean. The right one has the terminal's keys and the settings: colours (same as the computer, light or dark), reduce motion, show terminal output at once, and show the icons' names in steps. A change counts at once, also in the site's other tabs, and stays in the browser. "Take the tour" is at the end. Esc, the cross or a click beside the dialog closes it.
+A dialog that the button in the header opens on every page. Its left column says what the three icons and the boxes 0, 1 and 2 mean. The right one has the terminal's keys and the settings: colours (same as the computer, light or dark), reduce motion, show terminal output at once, and show the names beside the icons. Reduce motion, from here or from the computer, shows output at once too. A change counts at once, also in the site's other tabs, and stays in the browser. "Take the tour" is at the end. Esc, the cross or a click beside the dialog closes it.
 
 ### Offer of the tour
 
@@ -474,9 +474,9 @@ One line on Signal Wash under the header, on every page: "New here?", "Take the 
 
 ### Tour
 
-Three stops in the lab that is open, or in the first lab when it starts on another page: the server cards, the lab panel, and a command with its icon. The page is dimmed and out of reach. A Signal Blue ring marks the part, and the card sits beside it, leaving that part in view: under the server cards, and at the left of the other two. In a window too narrow for that the card goes under or above the part. Nothing moves on by itself. Esc, the cross or a click outside the card ends it.
+Three stops in the lab that is open, or in the first lab when it starts on another page: the server cards, the lab panel, and a command with its icon. The page is dimmed and out of reach. A Signal Blue ring marks the part, and the card sits beside it, leaving that part in view: under the server cards, and at the left of the other two. In a window too narrow for that the card goes under or above the part, and in a small one it can cover some of it. Nothing moves on by itself. Esc, the cross or a click outside the card ends it.
 
-At each stop the focus goes to the card's heading. When the tour ends, it returns to the button that started it, or goes to the terminal when that button is gone. The tour shows the panel's Steps tab, and afterwards the panel is as the learner left it.
+At each stop the focus goes to the card's heading. "Go to the terminal" puts it in the terminal. When the learner leaves the tour earlier, it returns to the Guide button if the tour started there, and otherwise goes to the terminal. The tour shows the panel's Steps tab, and afterwards the panel is as the learner left it.
 
 ### Dialogs
 

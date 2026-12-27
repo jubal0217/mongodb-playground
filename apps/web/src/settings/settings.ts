@@ -9,7 +9,7 @@ export interface Settings {
   iconNames: boolean;
   /** The tour is still to be offered, was refused, or was started. */
   tour: 'new' | 'skipped' | 'done';
-  /** The learner has had a note in view, and needs no tip about the Notes tab. */
+  /** The learner needs no message about the Notes tab: they had a note in view, or said OK. */
   knowsNotes: boolean;
 }
 
