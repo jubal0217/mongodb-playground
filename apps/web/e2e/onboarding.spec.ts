@@ -462,3 +462,15 @@ test('shows the whole transcript', async ({ page }) => {
   expect(await text.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
   expect(await text.evaluate((el) => getComputedStyle(el).flexBasis)).toBe('auto');
 });
+
+test('has an icon for the browser tab', async ({ page, request }) => {
+  await page.goto('/');
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    const href = await page.locator(`link[rel="${rel}"]`).getAttribute('href');
+    const response = await request.get(href!);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()['content-type']).toMatch(/^image\//);
+  }
+  // Browsers also ask for it here by themselves.
+  expect((await request.get('/favicon.ico')).ok()).toBe(true);
+});

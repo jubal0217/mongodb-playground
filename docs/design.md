@@ -376,6 +376,10 @@ A dark block with light text (Ink on Paper, reversed), Title type, 2px corners, 
 
 The site's name in Barlow at subtitle size, the nav links, and the Guide button at the right end, on Sheet with a 1px Rule under it. The name has no label beside it: the home page's tagline, the About page and the footer say the project is unofficial.
 
+### Tab icon
+
+Three server units on a `term-bg` square: two in Sheet and the lowest in the dark theme's Session Amber, for the server you are on. `favicon.ico` has it at 16, 32 and 48px, each drawn on its own pixel grid so that its edges stay sharp, and `apple-icon.png` at 180px without rounded corners, because the system rounds them.
+
 ### Nav link
 
 Title type in Ink, 2px corners. Hover fills it with Shelf. The current page has the Shelf fill and a 2px Signal Blue underline under its text, as well as `aria-current`.
