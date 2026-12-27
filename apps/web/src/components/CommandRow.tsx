@@ -47,6 +47,8 @@ export function CommandRow({ row, marked, onCopy }: Props) {
 /** A word this long doesn't fit on a line of the panel, so it can also break where SPLIT says. */
 const LONG = 40;
 const SPLIT = /(?<=\\n|[^/:]\/(?!\/)|,)/;
+/** Where the command itself writes a new line, it can break in a short word too. */
+const NEWLINE = /(?<=\\n)/;
 
 /**
  * A command that wraps at its spaces, and in a long word only after a slash, a comma or a \n. The
@@ -56,7 +58,7 @@ const Breakable = ({ text }: { text: string }) =>
   text.split(/(\s+)/).map((word, k) =>
     /[-/]/.test(word) ? (
       <Fragment key={k}>
-        {(word.length > LONG ? word.split(SPLIT) : [word]).map((part, i) => (
+        {word.split(word.length > LONG ? SPLIT : NEWLINE).map((part, i) => (
           <span key={i} className="cmd-word">
             {part}
           </span>

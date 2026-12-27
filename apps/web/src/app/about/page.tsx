@@ -36,7 +36,11 @@ export default function AboutPage() {
         <h2>The three icons</h2>
         <p>A small icon next to each step and command tells you where it comes from.</p>
         <IconKey />
-        <p>Each icon has a different shape, so you do not need to tell the colours apart.</p>
+        <p>
+          Each icon has a different shape, so you do not need to tell the colours apart. Point at an
+          icon in a lab, or reach it with the keyboard, to see its name and source. The Guide at the
+          top of every page has this list too.
+        </p>
       </section>
 
       <section>

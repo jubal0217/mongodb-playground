@@ -211,7 +211,7 @@ It must not look like MongoDB's own site. No Slate Blue, no Spring Green fields,
 
 ## Colors
 
-The palette is mostly warm neutral, with one blue for interaction, MongoDB green for provenance, and a small set of state colours. Every colour has a light value, and the dark theme's value carries the same name with `-dark` added (`bg` and `bg-dark`); a colour with no `-dark` twin stays the same in both themes.
+The palette is mostly warm neutral, with one blue for interaction, MongoDB green for provenance, and a small set of state colours. Every colour has a light value, and the dark theme's value carries the same name with `-dark` added (`bg` and `bg-dark`); a colour with no `-dark` twin stays the same in both themes. The site follows the computer's light or dark setting until the learner picks one in the Guide.
 
 ### Primary
 
@@ -339,7 +339,7 @@ All three are open fonts served from the site itself.
 
 Content sits in one centred column up to 1240px wide with 16px gutters. Reading text stops at `--measure` (50ch). The site is designed for laptop and desktop windows; nothing is designed or tested at phone size. At 400% zoom a laptop window is 320 CSS pixels wide, so every page still reflows to one column without sideways scrolling, and the header stops being sticky in short or narrow windows. That reflow is the only narrow layout: there are no phone-only controls.
 
-The playground fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab panel beside it, both the same height. The picker shows the lab's name, so the page title is there for screen readers only. The panel takes 36% of the window's width, from 320px up to 440px. In a 1280×800 window that leaves the terminal at least 80 columns and 24 rows, and the open step fits in the panel down to its Next step button. Below `split` (960px) the panel goes under the terminal and grows with its content.
+The playground fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab panel beside it, both the same height. The picker shows the lab's name, so the page title is there for screen readers only. The panel takes 36% of the window's width, from 320px up to 440px. In a 1280×800 window that leaves the terminal at least 80 columns and 24 rows, and the open step fits in the panel down to its Next step button. While the offer of the tour shows, the terminal and the panel give up 18px, and the first step still shows its hint button. Below `split` (960px) the panel goes under the terminal and grows with its content.
 
 **The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
 
@@ -366,11 +366,15 @@ Corners are nearly square: `sm` (2px) for buttons, chips, nav items and provenan
 
 ### Motion
 
-Motion only marks a change: 100 to 300ms, nothing over 400ms, from the `--dur-*` and `--ease-*` tokens (values in `.impeccable/design.json`). Moves use the standard curve and entrances the decelerating one. Three effects run longer, each once and then stop: the Next step ring's halo (three pulses within 3.75s), the hint outline flashing twice, and the lab-complete burst. Under reduced motion the durations drop to zero, and each component keeps its end state: the Next step ring shows steady, the progress bar jumps to its new width, and the summary appears without sliding.
+Motion only marks a change: 100 to 300ms, nothing over 400ms, from the `--dur-*` and `--ease-*` tokens (values in `.impeccable/design.json`). Moves use the standard curve and entrances the decelerating one. Three effects run longer, each once and then stop: the Next step ring's halo (three pulses within 3.75s), the hint outline flashing twice, and the lab-complete burst. Under reduced motion, which the computer or the Guide can ask for, the durations drop to zero, and each component keeps its end state: the Next step ring shows steady, the progress bar jumps to its new width, and the summary appears without sliding.
 
 ### Button
 
 A dark block with light text (Ink on Paper, reversed), Title type, 2px corners, 40px tall. Hover lightens it to Pencil. The secondary button is Paper with an Ink label and a Rule Strong outline. Focus shows the standard ring.
+
+### Header
+
+The site's name in Barlow at subtitle size, the nav links, and the Guide button at the right end, on Sheet with a 1px Rule under it. The name has no label beside it: the home page's tagline, the About page and the footer say the project is unofficial.
 
 ### Nav link
 
@@ -382,7 +386,11 @@ Label type in Pencil, with a 1px Rule border and 2px corners. It names a state o
 
 ### Provenance icon
 
-A 24px square with a 16px glyph and, where there is room, a label: MongoDB docs (a page, solid Forest border), Not in docs (a wrench, dashed Pencil border) and Lab only (a warning triangle, Caution Amber on its tint). A linked icon opens the docs section in a new tab and says so in its accessible name. In a link with words, the icon is 18px and part of the link, so it doesn't push the lines of a paragraph apart.
+A 24px square with a 16px glyph and, where there is room, a label: MongoDB docs (a page, solid Forest border), Not in docs (a wrench, dashed Pencil border) and Lab only (a warning triangle, Caution Amber on its tint). A linked icon opens the docs section in a new tab and says so in its accessible name. An icon that has a source but no page to link to is a button. In a link with words, the icon is 18px and part of the link, so it doesn't push the lines of a paragraph apart.
+
+### Icon tip
+
+The name of a provenance icon in bold, with its source under it, on Ink with Paper text, 4px corners and the Tip shadow. It shows above the icon for whoever points at it, reaches it with the keyboard or taps it, and goes away with Esc. The mouse can move onto it. The icon's accessible name has the same words, so a screen reader doesn't read the tip. An icon in a link with words shows only its name. "Show the icons' names in steps" in the Guide puts the names beside the icons instead; a command then goes under its icon.
 
 ### Note
 
@@ -395,6 +403,8 @@ xterm.js on `term-bg` with 6px corners, a 1px `term-line` border so its edge sho
 ### Notes
 
 The Notes tab has what the lab says about a command, newest first. These remarks never appear in the terminal. Each note starts with a chip, Mistake or Tip, and the server's name when there is more than one. A 1px Rule separates the notes. After a mistake, the open step shows the note's first sentence on Caution tint with a "View note" link, until the next command.
+
+The first time a mistake arrives while the learner is on another tab, a Signal Wash line under the tabs says what Notes is for and points at the tab. OK or opening Notes ends it for good.
 
 ### Transcript
 
@@ -454,9 +464,23 @@ A Sheet card with the Float shadow and Ink text, above the step list. It says wh
 
 Next Step Green with white Title text, 6px corners, and a steady ring behind a 1px gap. When it appears, a halo grows from the ring three times and stops.
 
-### Dialog and tour card
+### Guide
 
-The native modal dialog and the tour card are Sheet panels with the Float shadow and 6px corners. Close buttons use an SVG cross from the icon set, not a typed ×. The tour's spotlight ring is Signal Blue, and its card sits beside the part it explains, leaving that part in view.
+A dialog that the button in the header opens on every page. Its left column says what the three icons and the numbered boxes mean. The right one has the terminal's keys and the settings: colours (same as the computer, light or dark), reduce motion, show terminal output at once, and show the icons' names in steps. A change counts at once, also in the site's other tabs, and stays in the browser. "Take the tour" is at the end. Esc, the cross or a click beside the dialog closes it.
+
+### Offer of the tour
+
+One line on Signal Wash under the header, on every page: "New here?", "Take the tour" and "Not now". It never covers anything, and doesn't come back after either button. After "Not now", each lesson has a line that offers the tour again.
+
+### Tour
+
+Three stops in the lab that is open, or in the first lab when it starts on another page: the server cards, the lab panel, and a command with its icon. The page is dimmed and out of reach. A Signal Blue ring marks the part, and the card sits beside it, leaving that part in view: under the server cards, and at the left of the other two. In a window too narrow for that the card goes under or above the part. Nothing moves on by itself. Esc, the cross or a click outside the card ends it.
+
+At each stop the focus goes to the card's heading. When the tour ends, it returns to the button that started it, or goes to the terminal when that button is gone. The tour shows the panel's Steps tab, and afterwards the panel is as the learner left it.
+
+### Dialogs
+
+The native modal dialogs and the tour card are Sheet panels with the Float shadow and 6px corners. Close buttons use an SVG cross from the icon set, not a typed ×.
 
 ## Do's and Don'ts
 

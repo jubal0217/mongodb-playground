@@ -25,6 +25,11 @@ export default function PrivacyPage() {
           Your labs run in the page you have open. Nothing you type is sent to a server. The site
           doesn&apos;t save your labs yet, so reloading or closing the page deletes them.
         </p>
+        <p>
+          The browser keeps your settings from the Guide, and remembers whether you have seen the
+          offer of the tour and the tip about notes. Clearing this site&apos;s data in the browser
+          deletes them.
+        </p>
       </section>
     </article>
   );

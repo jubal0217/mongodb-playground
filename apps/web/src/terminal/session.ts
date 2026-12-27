@@ -60,8 +60,8 @@ export interface Page {
   later(ms: number, fn: () => void): () => void;
   /** Real time, in seconds since 1970. */
   now(): number;
-  /** The reader asked for less motion, so output isn't paced. */
-  still(): boolean;
+  /** The learner asked for output at once, or for less motion. */
+  atOnce(): boolean;
 }
 
 /** One terminal window: its screen, and the line typed at the bottom of it. */
@@ -423,7 +423,7 @@ export class LabSession {
     const ends = result.partial ? result.output.length - 1 : result.output.length;
     const lines = result.output.slice(0, ends);
     const times = pace(result);
-    const last = this.page.still() ? 0 : times.at(-1)!;
+    const last = this.page.atOnce() ? 0 : times.at(-1)!;
     let shown = 0;
     const print = (count: number) => {
       const next = lines.slice(shown, count);

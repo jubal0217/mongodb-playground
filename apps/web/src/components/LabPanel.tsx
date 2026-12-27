@@ -21,14 +21,18 @@ interface Props {
   complete: boolean;
   hidden: boolean;
   hideButton: Ref<HTMLButtonElement>;
+  /** Says once what the Notes tab is for. */
+  notesTip: boolean;
   children: Record<Tab, ReactNode>;
   onTab(tab: Tab): void;
   onHide(): void;
+  onKnowsNotes(byMouse: boolean): void;
 }
 
 /** Steps, Notes and About beside the terminal: the tabs of the WAI-ARIA Authoring Practices. */
 export function LabPanel(props: Props) {
-  const { tab, unseen, complete, hidden, hideButton, children, onTab, onHide } = props;
+  const { tab, unseen, complete, hidden, hideButton, notesTip, children } = props;
+  const { onTab, onHide, onKnowsNotes } = props;
   const tabs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const onKeyDown = (e: KeyboardEvent) => {
     const at = TABS.findIndex((t) => t.id === tab);
@@ -85,6 +89,24 @@ export function LabPanel(props: Props) {
           Hide
         </button>
       </div>
+      {notesTip && (
+        <div className="notes-tip">
+          <p>
+            <b>Notes</b> explains a command that went wrong.
+          </p>
+          <button
+            type="button"
+            className="btn secondary small-btn"
+            onClick={(e) => {
+              // The button goes away with the tip.
+              tabs.current[tab]!.focus();
+              onKnowsNotes(e.detail > 0);
+            }}
+          >
+            OK
+          </button>
+        </div>
+      )}
       {TABS.map(({ id }) => (
         <div
           key={id}

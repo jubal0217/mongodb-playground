@@ -8,7 +8,7 @@ import { Guide } from './guide';
 
 function start(sc: Scenario) {
   const pg = sc.start(DOCMAP, { start: START });
-  const l = lab({ pg, still: true, guide: new Guide(sc, ENTRIES, pg) });
+  const l = lab({ pg, atOnce: true, guide: new Guide(sc, ENTRIES, pg) });
   const guide = () => l.view().guide!;
   /** Types what the hint of the open card has, the command that comes first included. */
   const follow = () => {

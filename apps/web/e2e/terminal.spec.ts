@@ -247,7 +247,7 @@ test('starts a lab again, after asking', async ({ page }) => {
 
 test('has a link that skips to the terminal', async ({ page }) => {
   await open(page, 'install');
-  await page.getByRole('navigation').getByRole('link').last().focus();
+  await page.getByRole('button', { name: 'Not now' }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to the terminal' })).toBeFocused();
   await page.keyboard.press('Enter');

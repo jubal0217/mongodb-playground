@@ -22,7 +22,7 @@ The steps follow the official 9.0 pages in their order, and every step links to 
 
 ## Operating Context
 
-The site is a static export on Vercel. Learners use it in a desktop browser. Lab state stays in the page, and a reload starts the lab again. The site has no accounts and sends nothing to a server.
+The site is a static export on Vercel. Learners use it in a desktop browser. Lab state stays in the page, and a reload starts the lab again. The settings in the Guide, and whether the tour was offered, stay in the browser's storage. The site has no accounts and sends nothing to a server.
 
 ## Capabilities and Constraints
 
@@ -57,4 +57,4 @@ The site is a static export on Vercel. Learners use it in a desktop browser. Lab
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA. Everything works from the keyboard. Each command's output is announced once to screen readers, and a Transcript shows the session as plain text, because xterm.js's own screen reader mode reads output twice. The operating system's reduce-motion setting turns animation off.
+WCAG 2.2 AA. Everything works from the keyboard. Each command's output is announced once to screen readers, and a Transcript shows the session as plain text, because xterm.js's own screen reader mode reads output twice. The operating system's reduce-motion setting turns animation off, and so does the Guide's. The tour, the Guide and the icon tips work with the mouse, the keyboard and touch.

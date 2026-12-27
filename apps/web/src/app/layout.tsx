@@ -9,7 +9,11 @@ import '@fontsource/barlow-semi-condensed/600.css';
 import '@fontsource/barlow-semi-condensed/700.css';
 import '../styles/globals.css';
 import { Footer } from '../components/Footer';
+import { GuideWindow } from '../components/GuideWindow';
 import { Nav } from '../components/Nav';
+import { Tip } from '../components/Tip';
+import { TourProvider, Welcome } from '../components/tour';
+import { early } from '../settings/settings';
 import { siteConfig } from '../site.config';
 
 export const metadata: Metadata = {
@@ -19,23 +23,32 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The script in the head adds the learner's settings to this element before React sees it.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: early() }} />
+      </head>
       <body>
         <a className="skip" href="#main">
           Skip to main content
         </a>
-        <header className="rail">
-          <div className="wrap rail-in">
-            <Link className="brand" href="/">
-              <b>{siteConfig.name}</b>
-            </Link>
-            <Nav />
-          </div>
-        </header>
-        <main className="wrap" id="main">
-          {children}
-        </main>
+        <TourProvider>
+          <header className="rail">
+            <div className="wrap rail-in">
+              <Link className="brand" href="/">
+                {siteConfig.name}
+              </Link>
+              <Nav />
+              <GuideWindow />
+            </div>
+          </header>
+          <Welcome />
+          <main className="wrap" id="main" tabIndex={-1}>
+            {children}
+          </main>
+        </TourProvider>
         <Footer />
+        <Tip />
       </body>
     </html>
   );

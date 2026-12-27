@@ -50,32 +50,35 @@ function Glyph({ kind }: { kind: ProvKind }): ReactElement {
   );
 }
 
+/**
+ * Where a command comes from. Alone, the icon has a tip with its name and source (see Tip), and
+ * without a page to link to it is a button, so that the keyboard and a tap reach the tip too.
+ */
 export function ProvIcon({ kind, section, href, showLabel = false }: ProvIconProps) {
   const name = provNames[kind];
-  const className = `prov prov-${kind}${showLabel ? ' with-label' : ''}`;
-  const content = (
-    <>
-      <Glyph kind={kind} />
-      {showLabel ? <span className="lbl">{name}</span> : null}
-    </>
-  );
   const described = section ? `${name}: ${section}` : name;
+  const common = {
+    className: `prov prov-${kind}${showLabel ? ' with-label' : ''}`,
+    'data-tip': showLabel && !section ? undefined : name,
+    'data-source': section,
+    children: (
+      <>
+        <Glyph kind={kind} />
+        <span className="lbl">{name}</span>
+      </>
+    ),
+  };
   if (href) {
     return (
       <a
-        className={className}
+        {...common}
         href={href}
         target="_blank"
         rel="noopener"
         aria-label={`${described} (opens in a new tab)`}
-      >
-        {content}
-      </a>
+      />
     );
   }
-  return (
-    <span className={className} role="img" aria-label={described}>
-      {content}
-    </span>
-  );
+  if (section) return <button {...common} type="button" aria-label={described} />;
+  return <span {...common} role="img" aria-label={described} />;
 }
