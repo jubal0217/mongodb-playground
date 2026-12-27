@@ -4,6 +4,7 @@ import { loadDocmap } from '@playground/docmap';
 import type { Playground } from '@playground/sim-core';
 import { createPlayground } from '@playground/sim-core';
 import type { Guide } from './guide';
+import type { SavedLab } from './saved';
 import type { LabView, Page } from './session';
 import { LabSession } from './session';
 import type { Screen } from './view';
@@ -79,7 +80,16 @@ export class FakeScreen implements Screen {
 
 /** A page with fake terminals and a clock the test moves. */
 export function lab(
-  opts: { guide?: Guide; atOnce?: boolean; servers?: number; width?: number; pg?: Playground } = {},
+  opts: {
+    guide?: Guide;
+    atOnce?: boolean;
+    servers?: number;
+    width?: number;
+    pg?: Playground;
+    saved?: SavedLab;
+    /** Seconds since START. */
+    now?: number;
+  } = {},
 ) {
   const screens: FakeScreen[] = [];
   let shown!: FakeScreen;
@@ -87,7 +97,7 @@ export function lab(
   let bells = 0;
   let closed = 0;
   let timers: { at: number; fn: () => void }[] = [];
-  let clock = 0;
+  let clock = (opts.now ?? 0) * 1000;
   const said: string[] = [];
   const page: Page = {
     open: () => (screens.push(new FakeScreen(opts.width)), screens.at(-1)!),
@@ -105,6 +115,7 @@ export function lab(
     atOnce: () => opts.atOnce ?? false,
   };
   const pg =
+    opts.saved?.pg ??
     opts.pg ??
     createPlayground({
       servers: Array.from({ length: opts.servers ?? 1 }, (_, k) => ({
@@ -115,7 +126,7 @@ export function lab(
       at: 0,
       start: START,
     });
-  const session = new LabSession(pg, page, opts.guide);
+  const session = new LabSession(pg, page, opts.guide, opts.saved);
   return {
     session,
     said,
@@ -130,6 +141,7 @@ export function lab(
         next.fn();
       }
     },
+    now: () => clock / 1000,
     screen: () => shown.text(),
     last: () => shown.text().at(-1),
     view: () => view,

@@ -17,8 +17,10 @@ import type { Key, KeyName } from './keys';
 import { decode } from './keys';
 import { pace } from './pacer';
 import { busyCards, cardsOf } from './status';
+import type { SavedLab, SavedPane } from './saved';
+import { FORMAT } from './saved';
 import type { Screen } from './view';
-import { ASK_ABOVE, columnsOf, LineView } from './view';
+import { ASK_ABOVE, columnsOf, dimText, LineView, typedText, uncoloured } from './view';
 
 export interface LabNote {
   id: number;
@@ -71,7 +73,7 @@ interface Pane {
   view: LineView;
   /** What the line starts with: output that has no newline yet (a question), then the prompt. */
   lead: string;
-  /** Everything shown, for the Transcript. */
+  /** Everything shown, with its colours. */
   lines: string[];
 }
 
@@ -79,8 +81,9 @@ interface Pane {
 const TICK_MS = 1000;
 /** Lines of output a screen reader hears. The Transcript has the rest. */
 const SPOKEN = 20;
-const DIM = '\x1b[90m';
-const PLAIN = '\x1b[0m';
+/** Lines a terminal keeps, on the screen and saved. */
+export const SCROLLBACK = 5000;
+const CUT = dimText('(Earlier lines were not saved.)');
 /** Keys that only hurry the output along. A real answer or command can follow them. */
 const HURRY: readonly KeyName[] = ['enter', 'interrupt', 'escape', 'unknown'];
 
@@ -88,8 +91,12 @@ const HURRY: readonly KeyName[] = ['enter', 'interrupt', 'escape', 'unknown'];
 export class LabSession {
   private pane: Pane;
   private readonly panes = new Map<number, Pane>();
+  /** The terminals of a saved lab that the learner hasn't come back to yet, by server. */
+  private readonly unopened = new Map<number, SavedPane>();
   private notes: LabNote[] = [];
   private fresh: number | null = null;
+  /** The learner has run something, so there is something to save. */
+  private used = false;
   /** Output still being shown: call it to show the rest at once. */
   private finish: (() => void) | null = null;
   /** Calls off the next step of that output. */
@@ -114,12 +121,43 @@ export class LabSession {
     private pg: Playground,
     private readonly page: Page,
     private readonly guide: Guide | null = null,
+    /** The lab `pg` is from, if it was saved. */
+    saved: SavedLab | null = null,
   ) {
     this.cards = cardsOf(pg);
-    this.pane = this.newPane();
+    if (saved) {
+      this.used = true;
+      this.ahead = saved.ahead;
+      this.notes = saved.notes;
+      this.fresh = saved.fresh;
+      for (const p of saved.panes)
+        if (p.server !== null && p.server !== pg.at) this.unopened.set(p.server, p);
+    }
+    this.pane = this.newPane(saved?.panes.find((p) => p.server === pg.at));
     if (pg.at !== null) this.panes.set(pg.at, this.pane);
     page.show(this.pane.screen);
     this.changed();
+  }
+
+  /**
+   * The lab as it is now. Null while a command's output is still coming, and in a lab where
+   * nothing was run yet. With `now`, the output is all there at once.
+   */
+  save(now = false): SavedLab | null {
+    if (now) this.finish?.();
+    if (this.finish || !this.used) return null;
+    const { pg, ahead, notes, fresh, guide } = this;
+    const panes = [...this.panes].map(([server, pane]) => savedPane(server, pane));
+    if (pg.at === null) panes.push(savedPane(null, this.pane));
+    return {
+      format: FORMAT,
+      pg,
+      ahead,
+      panes: [...panes, ...this.unopened.values()],
+      notes,
+      fresh,
+      guide: guide?.save() ?? null,
+    };
   }
 
   /** The lab is on the page: its clock runs, and the page gets what it shows. */
@@ -182,7 +220,7 @@ export class LabSession {
   /** The terminal in view as plain text, up to the line being typed. */
   transcript(): string {
     this.finish?.();
-    return [...this.pane.lines, this.pane.lead].join('\n').trimEnd();
+    return uncoloured([...this.pane.lines, this.pane.lead].join('\n')).trimEnd();
   }
 
   /** Opens another server's terminal. False while something waits for an answer in this one. */
@@ -197,7 +235,8 @@ export class LabSession {
     if (this.pg.at === null) this.page.close(pane.screen);
     this.pg = next;
     this.guide?.update(next);
-    this.pane = this.panes.get(server) ?? this.newPane();
+    this.pane = this.panes.get(server) ?? this.newPane(this.unopened.get(server));
+    this.unopened.delete(server);
     this.panes.set(server, this.pane);
     this.page.show(this.pane.screen);
     this.changed();
@@ -321,13 +360,14 @@ export class LabSession {
 
   private enter(): void {
     const { pane, secret, unfinished } = this;
+    this.used = true;
     pane.view.close();
     const typed = pane.editor.take();
     pane.screen.write('\r\n');
-    pane.lines.push(...(pane.lead + (secret ? '' : typed)).split('\n'));
+    pane.lines.push(...(pane.lead + (secret ? '' : typedText(typed))).split('\n'));
     if (this.guide && typed.trim() === 'hint' && !secret && !unfinished) return this.hint();
     if (!this.pg.ask) this.guide?.typed(typed, unfinished);
-    this.show(exec(this.pg, typed, this.now()), '');
+    this.show(exec(this.pg, typed, this.now()));
   }
 
   /** The prompt is for the next line of a command that isn't finished. */
@@ -345,8 +385,8 @@ export class LabSession {
     const lines = this.guide!.ask();
     // The first line is prose, so it wraps between words. The others are commands to copy.
     const [text, ...commands] = lines;
-    const shown = [...wrapped(text!, pane.screen.columns()), ...commands];
-    pane.screen.write(shown.map((line) => drawn({ kind: 'info', text: line })).join(''));
+    const shown = [...wrapped(text!, pane.screen.columns()), ...commands].map(dimText);
+    pane.screen.write(shown.map((line) => `${line}\r\n`).join(''));
     pane.lines.push(...shown);
     pane.view.open(pane.lead);
     this.changed();
@@ -356,9 +396,10 @@ export class LabSession {
   /** Ctrl+C and Ctrl+D: what they print goes on right after the line. */
   private signal(send: (typed: boolean) => ExecResult): void {
     const { pane, secret } = this;
+    this.used = true;
     pane.view.close();
     const typed = pane.editor.take();
-    this.show(send(typed !== ''), pane.lead + (secret ? '' : typed));
+    this.show(send(typed !== ''), pane.lead, secret ? '' : typed);
   }
 
   private tab(again: boolean): void {
@@ -409,12 +450,13 @@ export class LabSession {
   }
 
   /**
-   * Prints what a line led to, in its own time, then the next prompt. `row` is what the screen's
-   * last row holds already.
+   * Prints what a line led to, in its own time, then the next prompt. The screen's last row holds
+   * `lead` and `typed` already.
    */
-  private show(result: ExecResult, row: string): void {
+  private show(result: ExecResult, lead = '', typed = ''): void {
     const { pane, pg: from } = this;
     this.pg = result.playground;
+    let row = lead + typed;
     if (result.clear) {
       pane.screen.write('\x1b[H\x1b[2J\x1b[3J');
       pane.lines.length = 0;
@@ -427,7 +469,7 @@ export class LabSession {
     let shown = 0;
     const print = (count: number) => {
       const next = lines.slice(shown, count);
-      if (next.length) pane.screen.write(next.map(drawn).join(''));
+      if (next.length) pane.screen.write(next.map((l) => `${drawn(l)}\r\n`).join(''));
       shown += next.length;
     };
     this.finish = () => {
@@ -436,8 +478,11 @@ export class LabSession {
       this.busy = null;
       this.ahead = Math.max(this.ahead, this.pg.start + this.pg.clock - this.page.now());
       print(ends);
-      if (lines.length) pane.lines.push(...(row + lines.map((l) => l.text).join('\n')).split('\n'));
-      if (lines.length) row = '';
+      if (lines.length) {
+        const before = row && lead + typedText(typed);
+        pane.lines.push(...(before + lines.map(drawn).join('\n')).split('\n'));
+        row = '';
+      }
       const open = row + (result.output[ends]?.text ?? '');
       this.arrive(from.at);
       pane.lead = open + prompt(this.pg);
@@ -465,6 +510,7 @@ export class LabSession {
     if (from !== null && this.panes.get(from) === this.pane) this.panes.delete(from);
     if (at === null) return;
     // sshd's new login closes the terminal that was open there.
+    this.unopened.delete(at);
     const old = this.panes.get(at);
     this.panes.set(at, this.pane);
     if (old && old !== this.pane) this.page.close(old.screen);
@@ -489,16 +535,17 @@ export class LabSession {
     this.page.announce(said.join('\n') || prompt(this.pg));
   }
 
-  private newPane(): Pane {
+  private newPane(saved?: SavedPane): Pane {
     const screen = this.page.open();
     const editor = new LineEditor(() => {
       const host = currentHost(this.pg);
       return this.pg.ask ? [] : (host.mongosh ?? host.shell).history;
     });
-    const pane: Pane = { screen, editor, view: new LineView(screen), lead: '', lines: [] };
-    pane.lead = prompt(this.pg);
-    pane.view.open(pane.lead);
-    return pane;
+    const view = new LineView(screen);
+    const { lead, lines } = saved ?? { lead: prompt(this.pg), lines: [] };
+    if (lines.length) screen.write(lines.map((l) => `${l}\r\n`).join(''));
+    view.open(lead);
+    return { screen, editor, view, lead, lines: [...lines] };
   }
 
   private changed(): void {
@@ -524,5 +571,9 @@ function wrapped(text: string, columns: number): string[] {
 }
 
 /** The lab's own remarks are dim, and everything a program prints is plain. */
-const drawn = (line: Pick<Line, 'kind' | 'text'>): string =>
-  (line.kind === 'info' ? `${DIM}${line.text}${PLAIN}` : line.text) + '\r\n';
+const drawn = ({ kind, text }: Line): string => (kind === 'info' ? dimText(text) : text);
+
+function savedPane(server: number | null, { lead, lines }: Pane): SavedPane {
+  const kept = lines.length > SCROLLBACK ? [CUT, ...lines.slice(1 - SCROLLBACK)] : [...lines];
+  return { server, lead, lines: kept };
+}

@@ -46,6 +46,18 @@ export interface GuideView {
   summary: 'new' | 'open' | 'closed' | null;
 }
 
+/** What a guide can't read from the servers. */
+export interface SavedGuide {
+  open: Place;
+  hinted: string | null;
+  commands: number;
+  line: string;
+  lines: string[];
+  did: Record<string, string>;
+  built: Built | null;
+  summary: GuideView['summary'];
+}
+
 /** Follows a learner through a scenario's steps. The card that is open changes only when asked. */
 export class Guide {
   private readonly docmap: ReadonlyMap<string, DocmapEntry>;
@@ -55,8 +67,8 @@ export class Guide {
   private hinted: string | null = null;
   private commands = 0;
   private line = '';
-  private readonly lines: string[] = [];
-  private readonly did: Record<string, string> = {};
+  private lines: string[] = [];
+  private did: Record<string, string> = {};
   private built: Built | null = null;
   private summary: GuideView['summary'] = null;
 
@@ -64,10 +76,34 @@ export class Guide {
     private readonly sc: Scenario,
     docmap: readonly DocmapEntry[],
     private pg: Playground,
+    saved: SavedGuide | null = null,
   ) {
     this.docmap = new Map(docmap.map((e) => [e.id, e]));
-    this.goals = goals(sc, pg);
-    this.open = nextGoal(sc, pg, {}, this.goals)!;
+    if (saved) {
+      this.hinted = saved.hinted;
+      this.commands = saved.commands;
+      this.line = saved.line;
+      this.lines = [...saved.lines];
+      this.did = { ...saved.did };
+      this.built = saved.built;
+      this.summary = saved.summary;
+    }
+    this.goals = this.goalsNow();
+    const open = this.goals.find((g) => saved && key(g) === key(saved.open));
+    const { step, server } = open ?? nextGoal(sc, pg, {}, this.goals) ?? this.goals[0]!;
+    this.open = { step, server };
+  }
+
+  save(): SavedGuide {
+    const { open, hinted, commands, line, lines, did, built, summary } = this;
+    return { open, hinted, commands, line, lines: [...lines], did: { ...did }, built, summary };
+  }
+
+  private goalsNow(): Goal[] {
+    const all = goals(this.sc, this.pg);
+    // A finished lab stays finished, whatever the learner tries out in it.
+    if (this.built) for (const g of all) if (!g.optional && g.status === 'todo') g.status = 'done';
+    return all;
   }
 
   /** A command was typed at a prompt, or with `more` the next line of one that isn't finished. */
@@ -86,10 +122,7 @@ export class Guide {
   update(pg: Playground, waited = false): string[] {
     const { pg: from, goals: before } = this;
     this.pg = pg;
-    this.goals = goals(this.sc, pg);
-    // A finished lab stays finished, whatever the learner tries out in it.
-    if (this.built)
-      for (const g of this.goals) if (!g.optional && g.status === 'todo') g.status = 'done';
+    this.goals = this.goalsNow();
     // The card's commands name its server, so it follows the terminal to another one.
     if (pg.at !== from.at && pg.at !== null && this.serversOf(this.open.step).includes(pg.at)) {
       this.show({ step: this.open.step, server: pg.at });
