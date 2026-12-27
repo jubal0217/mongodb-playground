@@ -202,8 +202,8 @@
       "name": "Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "A fixed property, such as Unofficial.",
-      "html": "<span class=\"ds-chip\">Unofficial</span>",
+      "description": "A state or a kind, such as PRIMARY.",
+      "html": "<span class=\"ds-chip\">PRIMARY</span>",
       "css": ".ds-chip{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:2px;color:var(--muted);font:600 0.75rem/1 var(--f-display);letter-spacing:0.07em;text-transform:uppercase}"
     },
     {

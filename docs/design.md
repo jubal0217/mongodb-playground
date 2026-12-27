@@ -378,7 +378,7 @@ Title type in Ink, 2px corners. Hover fills it with Shelf. The current page has 
 
 ### Chip
 
-Label type in Pencil, with a 1px Rule border and 2px corners. It names a fixed property, such as "Unofficial" next to the site name.
+Label type in Pencil, with a 1px Rule border and 2px corners. It names a state or a kind, such as PRIMARY on a server card or Mistake on a note.
 
 ### Provenance icon
 
@@ -398,7 +398,7 @@ The Notes tab has what the lab says about a command, newest first. These remarks
 
 ### Transcript
 
-A dialog with the terminal's text as plain mono text on `term-bg`, to read, search or copy. Sheet background, 6px corners and the Float shadow.
+A dialog with the terminal's text as plain mono text on `term-bg`, to read, search or copy. It is as tall as its text, up to the height of the window. Sheet background, 6px corners and the Float shadow.
 
 ### Lab picker
 

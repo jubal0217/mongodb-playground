@@ -28,7 +28,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="wrap rail-in">
             <Link className="brand" href="/">
               <b>{siteConfig.name}</b>
-              <span className="chip">Unofficial</span>
             </Link>
             <Nav />
           </div>

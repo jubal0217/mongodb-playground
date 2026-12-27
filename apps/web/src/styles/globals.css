@@ -225,10 +225,6 @@ a.prov {
   text-decoration: none;
   color: var(--fg);
 }
-.brand .chip {
-  color: var(--fg);
-  border-color: var(--line-strong);
-}
 .brand b {
   font-family: var(--f-display);
   font-size: var(--text-subtitle);
@@ -1545,7 +1541,8 @@ table.exhibit {
   opacity: 0.5;
 }
 .transcript pre {
-  flex: 1;
+  /* As tall as its text. With `flex: 1` Safari starts from a height of 0 and keeps it. */
+  flex: 0 1 auto;
   min-height: 0;
   margin: 0;
   overflow: auto;
