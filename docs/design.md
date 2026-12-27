@@ -420,7 +420,13 @@ A select-only combobox that names the lab you are in: Title type on Sheet, a 1px
 
 ### Reset
 
-A secondary button that turns into a question in place, with "Start again" and "Cancel". Cancel has the focus first, and Esc cancels.
+A secondary button that turns into a question in place, with "Start again" and "Cancel". Cancel has the focus first, and Esc cancels. Starting again deletes the lab's saved copy too.
+
+### Saving
+
+One line in Small type before Reset says what became of saving the lab. "Saved in this browser" is in Pencil and shows after the first command. The others are in Ink, and a screen reader hears them: the browser has no room, the browser doesn't let the site keep data, or the lab has changed since the last visit and starts again. The line makes room for the question before a reset.
+
+A lab goes on in the tab that opened it last. In any other tab the terminal is empty but for one line and "Continue here", which has the focus. Until a saved lab is back, the server cards and the panel stay out of sight, so nobody reads the first step when they were at the fifth.
 
 ### Server card
 

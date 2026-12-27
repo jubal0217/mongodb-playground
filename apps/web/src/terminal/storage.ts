@@ -16,6 +16,27 @@ const tab = crypto.randomUUID();
 
 let opened: Promise<IDBDatabase> | null = null;
 
+/** The transactions that aren't done yet. */
+const going = new Set<IDBTransaction>();
+/** While the browser keeps the page for its Back button: resolves when the page is shown again. */
+let away: Promise<void> | null = null;
+
+/**
+ * Safari stops a page it keeps in the middle of a transaction, and no other page of the site can
+ * use the database until that one is done. So it is called off, and tried again if the learner
+ * comes back.
+ */
+if (typeof window !== 'undefined') {
+  addEventListener('pagehide', (e) => {
+    if (!e.persisted) return;
+    away = new Promise((resolve) =>
+      addEventListener('pageshow', () => ((away = null), resolve()), { once: true }),
+    );
+    for (const tx of going) tx.abort();
+    disconnect();
+  });
+}
+
 function connect(): Promise<IDBDatabase> {
   opened ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(NAME, 1);
@@ -38,7 +59,7 @@ function connect(): Promise<IDBDatabase> {
 }
 
 /** Closes the database once its transactions are done. The next one opens it again. */
-export function disconnect(): void {
+function disconnect(): void {
   opened?.then(
     (db) => db.close(),
     () => {},
@@ -51,13 +72,19 @@ async function within<T>(
   mode: IDBTransactionMode,
   work: (labs: IDBObjectStore, owners: IDBObjectStore) => { result: T },
 ): Promise<T> {
+  await away;
   const db = await connect();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([LABS, OWNERS], mode);
-    const done = work(tx.objectStore(LABS), tx.objectStore(OWNERS));
-    tx.oncomplete = () => resolve(done.result);
-    tx.onabort = () => reject(tx.error);
-  });
+  // The page can have been left since.
+  if (away) return within(mode, work);
+  const tx = db.transaction([LABS, OWNERS], mode);
+  const done = work(tx.objectStore(LABS), tx.objectStore(OWNERS));
+  going.add(tx);
+  const complete = await new Promise<boolean>((resolve, reject) => {
+    tx.oncomplete = () => resolve(true);
+    // Without an error, it was called off above.
+    tx.onabort = () => (tx.error ? reject(tx.error) : resolve(false));
+  }).finally(() => going.delete(tx));
+  return complete ? done.result : within(mode, work);
 }
 
 /** Makes this tab the lab's own, and gives the lab as it was saved. */

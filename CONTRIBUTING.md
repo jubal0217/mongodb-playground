@@ -76,6 +76,7 @@ Copy this list into your pull request and tick each item.
 - When the docs conflict, show both pages in a Docs note and say which one the lab follows.
 - The text of a lab is in `content/en/labs/<lab>.md`: an instruction of one paragraph and a Why for each step, under the step's id. These files use only headings, paragraphs, lists and `code`, and the build stops when a step has no text.
 - Lessons are in `content/en/modules/<module>/`. `docs/content-style.md` says how to write one and what its file can have.
+- Learners' browsers hold saved labs. Every version of the site has to go on with the ones in `apps/web/src/terminal/fixtures/`, or raise `SCHEMA_VERSION` (the servers) or `FORMAT` (the rest of a lab) so that the lab says it starts again. A new format needs a saved lab of its own there.
 
 ## Comments
 

@@ -50,7 +50,7 @@ Other scripts, all run from the repository root:
 
 ## How progress is stored
 
-A lab runs in the page you have open. There are no accounts and nothing is sent to a server. For now, reloading the page starts the lab again. Your settings stay in the browser. Saving your progress in the browser comes later, with a Progress page to move it to another device.
+A lab runs in the page you have open, and the browser saves it after each command. You can close the page and go on another day. There are no accounts and nothing is sent to a server. Safari deletes what a site saved when you haven't used the site for seven days. A way to move your labs to another computer comes later.
 
 ## Licenses
 

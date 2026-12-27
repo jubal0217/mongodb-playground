@@ -9,7 +9,7 @@ import type { SavedLab } from './saved';
 import { readable } from './saved';
 import type { LabView } from './session';
 import { LabSession, SCROLLBACK } from './session';
-import { disconnect, owns, remove, store } from './storage';
+import { owns, remove, store } from './storage';
 import type { Screen } from './view';
 
 /**
@@ -281,10 +281,9 @@ function start(
     if (blocked || document.visibilityState === 'hidden') return;
     owns(id).then((mine) => mine || endHere(), console.error);
   };
-  // The page is closed, or kept for the Back button: as it can't be with the database open.
-  const leave = () => {
-    save(true);
-    disconnect();
+  /** The page is closed or loaded again. What a command still prints counts, if there is time. */
+  const leave = (e: PageTransitionEvent) => {
+    if (!e.persisted) save(true);
   };
 
   const session: LabSession = new LabSession(
