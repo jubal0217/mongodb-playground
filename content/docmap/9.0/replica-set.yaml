@@ -240,8 +240,8 @@
   last_verified: 2026-12-26
 
 - id: rs-no-access-control
-  page: Lab only
-  section: Lab only › No access control
+  page: No access control
+  section: No access control
   kind: lab
   notes: [tutorial-runs-without-access-control, module-5-turns-it-on]
   last_verified: 2026-12-06

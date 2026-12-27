@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { Crumbs } from '../../../../components/Crumbs';
 import { DocLink } from '../../../../components/DocLink';
 import { ExhibitView } from '../../../../components/Exhibits';
+import { Preload } from '../../../../components/Preload';
+import { NewHere } from '../../../../components/tour';
 import { Blocks } from '../../../../components/Words';
 import { linkOf, sectionOf } from '../../../../lab/rows';
 import { modules } from '../../../../lessons/lessons';
@@ -34,6 +36,7 @@ export default async function LessonPage(props: Props) {
   const next = of.lessons[of.lessons.indexOf(lesson) + 1];
   return (
     <article className="lesson">
+      <Preload fonts={['mono']} />
       <header className="lesson-top">
         <div className="page-head">
           <Crumbs
@@ -45,6 +48,7 @@ export default async function LessonPage(props: Props) {
           />
           <h1>{title}</h1>
           <Blocks blocks={intro} />
+          <NewHere />
         </div>
         <div className="lesson-facts">
           <nav aria-labelledby="h-toc">

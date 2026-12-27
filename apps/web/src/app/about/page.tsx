@@ -13,9 +13,9 @@ export default function AboutPage() {
 
       <section>
         <p className="lede">
-          <span className="nowrap">{siteConfig.name}</span> is a practice lab for MongoDB Community
-          9.0. You work on simulated servers that run Red Hat Enterprise Linux (RHEL) 9.8, in a
-          terminal in your browser.
+          <span className="nowrap">{siteConfig.name}</span> is an unofficial practice lab for
+          MongoDB Community 9.0. You work on simulated servers that run Red Hat Enterprise Linux
+          (RHEL) 9.8, in a terminal in your browser.
         </p>
         <p>
           Nothing here touches a real machine. You can type a wrong command, see what happens and
@@ -36,7 +36,11 @@ export default function AboutPage() {
         <h2>The three icons</h2>
         <p>A small icon next to each step and command tells you where it comes from.</p>
         <IconKey />
-        <p>Each icon has a different shape, so you do not need to tell the colours apart.</p>
+        <p>
+          Each icon has a different shape, so you do not need to tell the colours apart. Point at an
+          icon in a lab, or reach it with the keyboard, to see its name and source. The Guide at the
+          top of every page has this list too.
+        </p>
       </section>
 
       <section>

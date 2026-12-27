@@ -13,7 +13,12 @@ export function Transcript({ text, onClose }: { text: string | null; onClose: ()
   }, [text]);
 
   return (
-    <dialog ref={dialog} className="transcript" aria-labelledby="h-transcript" onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className="dialog transcript"
+      aria-labelledby="h-transcript"
+      onClose={onClose}
+    >
       <h2 id="h-transcript">Transcript</h2>
       {/* The keyboard scrolls it only when it takes the focus. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}

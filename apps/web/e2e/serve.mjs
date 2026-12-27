@@ -8,7 +8,9 @@ const { headers } = JSON.parse(readFileSync(join(web, 'vercel.json'), 'utf8')).h
 const TYPES = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
   '.js': 'text/javascript',
+  '.png': 'image/png',
   '.txt': 'text/plain',
   '.woff2': 'font/woff2',
 };

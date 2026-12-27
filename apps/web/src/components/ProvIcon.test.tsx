@@ -25,11 +25,18 @@ describe('ProvIcon', () => {
     });
   }
 
-  it('shows the visible label only when asked', () => {
-    expect(renderToStaticMarkup(<ProvIcon kind="lab" />)).not.toContain('class="lbl"');
-    expect(renderToStaticMarkup(<ProvIcon kind="lab" showLabel />)).toContain(
-      '<span class="lbl">Lab only</span>',
-    );
+  it('is a button when it has a source without a page, so that its tip can be reached', () => {
+    const html = renderToStaticMarkup(<ProvIcon kind="extra" section="man 1 dnf" />);
+    expect(html).toMatch(/^<button /);
+    expect(html).toContain('aria-label="Not in docs: man 1 dnf"');
+    expect(html).toContain('data-tip="Not in docs"');
+    expect(html).toContain('data-source="man 1 dnf"');
+  });
+
+  it('has no tip where its name is next to it', () => {
+    const html = renderToStaticMarkup(<ProvIcon kind="lab" showLabel />);
+    expect(html).toContain('with-label');
+    expect(html).not.toContain('data-tip');
   });
 
   it('uses a different shape per kind', () => {

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import type { StepInfo } from '../lab/steps';
+import { change, useSettings } from '../settings/store';
 import type { LabView } from '../terminal/session';
 import type { Lab as Running, LabPage } from '../terminal/start';
 import type { Tab } from './LabPanel';
@@ -14,6 +15,8 @@ import type { ServerName } from './ServerCards';
 import { ServerCards } from './ServerCards';
 import { progressOf, Steps } from './Steps';
 import type { SummaryText } from './Summary';
+import { useTour } from './tour';
+import { TourWindow } from './TourWindow';
 import { Transcript } from './Transcript';
 
 interface Props {
@@ -42,8 +45,13 @@ export function Lab(props: Props) {
   const box = useRef<HTMLDivElement>(null);
   const lab = useRef<Running>(null);
   const [view, setView] = useState(start);
-  const [tab, setTab] = useState<Tab>('steps');
-  const [hidden, setHidden] = useState(keepsHidden);
+  const tour = useTour();
+  const [openTab, setTab] = useState<Tab>('steps');
+  const [isHidden, setHidden] = useState(keepsHidden);
+  // The tour is about the panel and its steps. After it, the panel is again as the learner left it.
+  const tab = tour.on ? 'steps' : openTab;
+  const hidden = isHidden && !tour.on;
+  const { knowsNotes } = useSettings();
   /** The note "View note" leads to. */
   const [toNote, setToNote] = useState<number | null>(null);
   const showButton = useRef<HTMLButtonElement>(null);
@@ -74,7 +82,8 @@ export function Lab(props: Props) {
     const open = ({ openLab }: NonNullable<typeof loaded>) => {
       lab.current = openLab(scenario, docmap, page);
       setState('ready');
-      if (round) lab.current.focus();
+      // The learner may have gone to the terminal before there was one.
+      if (round || document.activeElement?.id === 'terminal') lab.current.focus();
     };
     const load = async () => {
       const start = await import('../terminal/start');
@@ -117,12 +126,14 @@ export function Lab(props: Props) {
   const stepsShown = tab === 'steps' && !hidden;
 
   useEffect(() => {
-    if (notesShown) lab.current?.sawNotes();
-  }, [notesShown, view.notes]);
+    if (!notesShown) return;
+    lab.current?.sawNotes();
+    if (view.notes.length && !knowsNotes) change({ knowsNotes: true });
+  }, [notesShown, view.notes, knowsNotes]);
 
   useEffect(() => {
-    if (stepsShown && guide.summary === 'new') lab.current?.showSummary(true);
-  }, [stepsShown, guide.summary]);
+    if (stepsShown && !tour.on && guide.summary === 'new') lab.current?.showSummary(true);
+  }, [stepsShown, tour.on, guide.summary]);
 
   const hide = (yes: boolean) => {
     keepsHidden = yes;
@@ -245,6 +256,11 @@ export function Lab(props: Props) {
         complete={guide.summary === 'new'}
         hidden={hidden}
         hideButton={hideButton}
+        notesTip={unseen.length > 0 && !notesShown && !knowsNotes}
+        onKnowsNotes={(byMouse) => {
+          change({ knowsNotes: true });
+          toTerminal(byMouse);
+        }}
         onTab={(to) => {
           setTab(to);
           setToNote(null);
@@ -299,6 +315,7 @@ export function Lab(props: Props) {
         }}
       </LabPanel>
       <Transcript text={transcript} onClose={() => setTranscript(null)} />
+      {tour.on && <TourWindow onEnd={tour.end} />}
     </>
   );
 }

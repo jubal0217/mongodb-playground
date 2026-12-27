@@ -314,7 +314,8 @@ describe('the lessons', () => {
     for (const { where, exhibit: x } of shown) {
       if (x.kind === 'docs') expect(html(x), where).toContain(`aria-label="${labels.official}: `);
       if (x.kind === 'note') {
-        expect(html(x).split(x.label), where).toHaveLength(x.label === 'Lab only' ? 3 : 2);
+        expect(html(x), where).toContain(`${x.label}</p>`);
+        expect(html(x).includes('aria-label="Lab only"'), where).toBe(x.label === 'Lab only');
       }
       if (x.kind !== 'terminal') continue;
       const { rows, server } = x.terminal;

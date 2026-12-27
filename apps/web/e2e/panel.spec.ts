@@ -120,6 +120,11 @@ test('shows the summary when the learner is back at the steps', async ({ page })
   await run(page, 'db.runCommand( { serverStatus: 1, none: 1, mem: 1 } )');
   await expect(tab(page, /^Steps/)).toHaveAccessibleName('Steps lab complete');
   await expect(page.getByRole('heading', { name: 'Lab complete' })).toBeHidden();
+  // The tour shows the steps, but the learner looks at the tour.
+  await page.getByRole('button', { name: 'Take the tour' }).click();
+  await expect(page.locator('dialog.tour')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tab(page, /^Steps/)).toHaveAccessibleName('Steps lab complete');
   await tab(page, /^Steps/).click();
   await expect(page.getByRole('heading', { name: 'Lab complete' })).toBeInViewport();
   await tab(page, /^Notes/).click();

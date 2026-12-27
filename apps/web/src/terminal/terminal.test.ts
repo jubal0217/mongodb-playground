@@ -352,8 +352,8 @@ describe('the lab at the terminal', () => {
     expect(l.said).toHaveLength(3);
   });
 
-  it('does not pace for someone who asked for less motion', () => {
-    const l = lab({ still: true });
+  it('does not pace for someone who asked for it at once', () => {
+    const l = lab({ atOnce: true });
     l.type('sleep 60; echo c');
     expect(l.screen().slice(-2)).toEqual(['c', P]);
   });

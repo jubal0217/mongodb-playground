@@ -3,6 +3,7 @@ import type { ITheme } from '@xterm/xterm';
 import { Terminal } from '@xterm/xterm';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import { scenarios } from '@playground/scenarios';
+import { settings } from '../settings/store';
 import { Guide } from './guide';
 import type { LabView } from './session';
 import { LabSession } from './session';
@@ -108,7 +109,7 @@ function keyFilter(term: Terminal): (e: KeyboardEvent) => boolean {
   };
 }
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => settings().lessMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Font and colours from the design tokens (docs/design.md, "Terminal"). */
 function look(): { theme: ITheme; fontFamily: string; fontSize: number } {
@@ -224,7 +225,7 @@ function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
         return () => clearTimeout(timer);
       },
       now,
-      still,
+      atOnce: () => still() || settings().atOnce,
     },
     new Guide(scenario, docmap, playground),
   );
@@ -242,7 +243,7 @@ function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
       page = next;
       for (const w of windows) page.box.append(w.element);
       resized.observe(page.box);
-      themed.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+      themed.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-motion'] });
       for (const q of queries) q.addEventListener('change', restyle);
       restyle();
       session.resume();

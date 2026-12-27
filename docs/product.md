@@ -22,7 +22,7 @@ The steps follow the official 9.0 pages in their order, and every step links to 
 
 ## Operating Context
 
-The site is a static export on Vercel. Learners use it in a desktop browser. Lab state stays in the page, and a reload starts the lab again. The site has no accounts and sends nothing to a server.
+The site is a static export on Vercel. Learners use it in a desktop browser. Lab state stays in the page, and a reload starts the lab again. The settings in the Guide, the answer to the offer of the tour, and whether the message about the Notes tab is still needed stay in the browser's storage. The site has no accounts and sends nothing to a server.
 
 ## Capabilities and Constraints
 
@@ -35,7 +35,7 @@ The site is a static export on Vercel. Learners use it in a desktop browser. Lab
 
 ## Brand Commitments
 
-- The name is mongodb-playground. The word "unofficial" always appears near it, and our name stays larger than any MongoDB mark.
+- The name is mongodb-playground. The home page's tagline, the About page and the footer of every page say that the project is unofficial, and our name stays larger than any MongoDB mark.
 - "MongoDB®" at first mention. Taglines say "an unofficial practice lab for MongoDB Community", never "MongoDB Lab" or "MongoDB Training".
 - MongoDB green only as an accent (ADR 0005). The site has no leaf shape, no MongoDB fonts and no LeafyGreen components, and must not look like MongoDB's own docs.
 - The footer notice says the project isn't produced, sponsored or endorsed by MongoDB, Inc., and names Red Hat's trademarks.
@@ -52,9 +52,9 @@ The site is a static export on Vercel. Learners use it in a desktop browser. Lab
 1. The docs lead. Steps follow the official pages, and the lab says plainly where it differs.
 2. Show the source. Every command carries its provenance icon and a link.
 3. The terminal tells the truth. Output follows the real tools; anything without a source is marked illustrative.
-4. Unofficial, and visibly so, on every page.
+4. Unofficial, and every page says so.
 5. Nothing leaves the browser.
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA. Everything works from the keyboard. Each command's output is announced once to screen readers, and a Transcript shows the session as plain text, because xterm.js's own screen reader mode reads output twice. The operating system's reduce-motion setting turns animation off.
+WCAG 2.2 AA. Everything works from the keyboard. Each command's output is announced once to screen readers, and a Transcript shows the session as plain text, because xterm.js's own screen reader mode reads output twice. The operating system's reduce-motion setting turns animation off, and so does the Guide's. The tour and the Guide work with the mouse, the keyboard and touch. The icon tips do too, except that a tap on a linked icon opens its page.

@@ -79,7 +79,7 @@ export class FakeScreen implements Screen {
 
 /** A page with fake terminals and a clock the test moves. */
 export function lab(
-  opts: { guide?: Guide; still?: boolean; servers?: number; width?: number; pg?: Playground } = {},
+  opts: { guide?: Guide; atOnce?: boolean; servers?: number; width?: number; pg?: Playground } = {},
 ) {
   const screens: FakeScreen[] = [];
   let shown!: FakeScreen;
@@ -102,7 +102,7 @@ export function lab(
       return () => void (timers = timers.filter((t) => t !== timer));
     },
     now: () => START + clock / 1000,
-    still: () => opts.still ?? false,
+    atOnce: () => opts.atOnce ?? false,
   };
   const pg =
     opts.pg ??

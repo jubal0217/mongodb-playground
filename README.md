@@ -50,7 +50,7 @@ Other scripts, all run from the repository root:
 
 ## How progress is stored
 
-A lab runs in the page you have open. There are no accounts and nothing is sent to a server. For now, reloading the page starts the lab again. Saving your progress in the browser comes later, with a Progress page to move it to another device.
+A lab runs in the page you have open. There are no accounts and nothing is sent to a server. For now, reloading the page starts the lab again. Your settings stay in the browser. Saving your progress in the browser comes later, with a Progress page to move it to another device.
 
 ## Licenses
 

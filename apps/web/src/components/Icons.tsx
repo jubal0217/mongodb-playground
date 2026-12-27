@@ -23,6 +23,11 @@ export const CheckIcon = () => (
     <path d="M3 8.6l3.2 3.2L13 5" strokeWidth="2" />
   </Icon>
 );
+export const CloseIcon = () => (
+  <Icon>
+    <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+  </Icon>
+);
 export const CopyIcon = () => (
   <Icon>
     <path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3" />
