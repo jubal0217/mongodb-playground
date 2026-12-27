@@ -1,3 +1,10 @@
+/** How far a lab is. */
+export interface Progress {
+  /** The number of the step to do next. Null once the lab is complete. */
+  step: number | null;
+  percent: number;
+}
+
 /** What the learner chose in the Guide, and what the site has already shown them. */
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
@@ -11,8 +18,11 @@ export interface Settings {
   tour: 'new' | 'skipped' | 'done';
   /** The learner needs no message about the Notes tab: they had a note in view, or said OK. */
   knowsNotes: boolean;
-  /** The labs with a saved copy, by their id. The copies are in the browser's database. */
-  saved: string[];
+  /**
+   * How far the labs with a saved copy are, by their id, the one saved last at the end. The copies
+   * are in the browser's database.
+   */
+  saved: Record<string, Progress | 'unknown'>;
 }
 
 export const DEFAULTS: Settings = {
@@ -22,7 +32,7 @@ export const DEFAULTS: Settings = {
   iconNames: false,
   tour: 'new',
   knowsNotes: false,
-  saved: [],
+  saved: {},
 };
 
 /** Their name in the browser's storage. */
@@ -41,7 +51,7 @@ export function mark({ theme, lessMotion, iconNames, tour, saved }: Partial<Sett
   put('motion', lessMotion ? 'reduce' : false);
   put('icons', iconNames ? 'named' : false);
   put('tour', tour ?? 'new');
-  put('saved', saved?.length ? 'yes' : false);
+  put('saved', Object.keys(saved ?? {}).length ? 'yes' : false);
 }
 
 /** A script for the page's head, so that the page is drawn with the settings from the start. */

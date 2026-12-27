@@ -3,13 +3,15 @@ import type { ITheme } from '@xterm/xterm';
 import { Terminal } from '@xterm/xterm';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import { scenarios } from '@playground/scenarios';
-import { change, settings } from '../settings/store';
+import type { Progress } from '../settings/settings';
+import { settings } from '../settings/store';
 import { Guide } from './guide';
+import { endLab, list, running } from './running';
 import type { SavedLab } from './saved';
 import { readable } from './saved';
 import type { LabView } from './session';
 import { LabSession, SCROLLBACK } from './session';
-import { owns, remove, store, TIMEOUT_MS } from './storage';
+import { owns, store, TIMEOUT_MS } from './storage';
 import type { Screen } from './view';
 
 /**
@@ -31,8 +33,9 @@ export interface LabPage {
 
 /**
  * What became of saving the lab in the browser. `late`: the storage didn't answer, and a saved copy
- * may be there. `slow`: it doesn't answer now. `changed`: this version of the site can't read the saved copy, and started a new
- * lab. `elsewhere`: another tab opened the lab, and it ended in this one.
+ * may be there. `slow`: it doesn't answer now. `changed`: this version of the site can't read the
+ * saved copy, and started a new lab. `elsewhere`: another tab opened or reset the lab, and it ended
+ * in this one.
  */
 export type Saving = 'saved' | 'full' | 'blocked' | 'late' | 'slow' | 'changed' | 'elsewhere';
 
@@ -171,14 +174,12 @@ export async function loadFont(): Promise<void> {
   await document.fonts.load(`${fontSize}px ${fontFamily}`);
 }
 
-interface Running extends Lab {
+export interface Running extends Lab {
   /** Its saved copy could be read, or there was none. */
   readonly saves: boolean;
+  progress(): Progress;
   dispose(): void;
 }
-
-/** The labs running in this tab, by scenario. */
-const running = new Map<string, Running>();
 
 /** Puts a lab that is running already on a page. */
 export function attachLab(id: string, page: LabPage): Lab | null {
@@ -204,29 +205,8 @@ export function openLab(id: string, docmap: DocmapEntry[], page: LabPage, found:
     page.saving('changed');
   }
   running.set(id, lab);
-  if (!unsaved) list(id, !!saved);
+  if (!unsaved) list(id, saved && lab.progress());
   return lab;
-}
-
-/** Ends a lab for good, so that opening it again starts it from the beginning. */
-export function resetLab(id: string): void {
-  const saves = running.get(id)?.saves;
-  endLab(id);
-  // A copy that couldn't be read is not the lab the learner sees.
-  if (!saves) return;
-  remove(id).catch(console.error);
-  list(id, false);
-}
-
-/** Keeps the settings' list of saved labs, which a page can read before it is drawn. */
-function list(id: string, saved: boolean): void {
-  const others = settings().saved.filter((s) => s !== id);
-  if (settings().saved.includes(id) !== saved) change({ saved: saved ? [...others, id] : others });
-}
-
-function endLab(id: string): void {
-  running.get(id)?.dispose();
-  running.delete(id);
 }
 
 function start(
@@ -254,8 +234,6 @@ function start(
   const tell = (state: Saving) => {
     if (state !== saving) page?.saving(state);
     saving = state;
-    // The last save of a lab that was reset can end after the reset.
-    if (state === 'saved' && running.get(id) === lab) list(id, true);
   };
   let timer = 0;
   /** Saves once, however many changes a key makes. */
@@ -267,11 +245,17 @@ function start(
     timer = 0;
     const copy = unsaved ? null : session.save();
     if (!copy) return;
+    const reached = progress();
     const slow = setTimeout(tell, TIMEOUT_MS, 'slow');
     store(id, copy)
       .finally(() => clearTimeout(slow))
       .then(
-        (mine) => (mine ? tell('saved') : endHere()),
+        (mine) => {
+          if (!mine) return endHere();
+          tell('saved');
+          // The last save of a lab that was reset can end after the reset.
+          if (running.get(id) === lab) list(id, reached);
+        },
         (e: unknown) => {
           console.error(e);
           const full = e instanceof DOMException && e.name === 'QuotaExceededError';
@@ -279,7 +263,7 @@ function start(
         },
       );
   };
-  /** Another tab went on with this lab. */
+  /** Another tab opened or reset this lab. */
   const endHere = () => {
     if (running.get(id) !== lab) return;
     const last = page;
@@ -291,6 +275,11 @@ function start(
     owns(id).then((mine) => mine || endHere(), console.error);
   };
 
+  const guide = new Guide(scenario, docmap, playground, saved?.guide);
+  const progress = (): Progress => {
+    const { step, percent } = guide.progress();
+    return { step, percent };
+  };
   const session: LabSession = new LabSession(
     playground,
     {
@@ -328,7 +317,7 @@ function start(
       now,
       atOnce: () => still() || settings().atOnce,
     },
-    new Guide(scenario, docmap, playground, saved?.guide),
+    guide,
     saved,
   );
 
@@ -342,6 +331,7 @@ function start(
   );
   const lab: Running = {
     saves: !unsaved,
+    progress,
     attach(next) {
       page = next;
       for (const w of windows) page.box.append(w.element);

@@ -334,6 +334,14 @@ button.prov {
 .site-footer p {
   max-width: var(--measure);
 }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
 .prose {
   display: grid;
@@ -439,6 +447,37 @@ button.prov {
 }
 .labs p {
   max-width: var(--measure);
+}
+/* How far a lab is, and the way back to it. */
+.lab-at {
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  margin-top: var(--space-2xs);
+}
+.lab-at .progress-bar {
+  max-width: 26rem;
+}
+.lab-at > b {
+  font-family: var(--f-display);
+  font-size: var(--text-title);
+  letter-spacing: 0.02em;
+}
+.lab-at .lesson-do {
+  min-height: 40px;
+  margin-top: var(--space-2xs);
+}
+/* The question before a reset takes the place of both buttons, so nothing below it moves. */
+.lab-at .lesson-do:has(.confirm) > a {
+  display: none;
+}
+.reached {
+  margin-left: var(--space-xs);
+  color: var(--fg);
+}
+/* The built page doesn't know the saved labs. What it says of them waits for React. */
+[data-saved] .guess {
+  visibility: hidden;
 }
 .keys {
   display: grid;

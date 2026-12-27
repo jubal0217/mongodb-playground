@@ -40,6 +40,7 @@ describe('the steps beside the terminal', () => {
     l.said.length = 0;
     l.type(`${REPO} > /dev/null`);
     expect(l.guide().done).toEqual({ 'configure-repository': [0] });
+    expect(l.guide().progress).toEqual({ step: 2, count: 8, percent: 12 });
     expect(l.guide().next).toEqual({ step: 'install-mongodb', server: 0 });
     expect(l.guide().open.step).toBe('configure-repository');
     expect(l.said).toEqual(['Step done: Configure the repository.']);

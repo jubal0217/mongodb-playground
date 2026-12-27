@@ -125,5 +125,9 @@ export const owns = async (id: string): Promise<boolean> =>
 // A lab has no owner after the learner deleted the site's data.
 const isMine = (owner: string | undefined) => owner === undefined || owner === tab;
 
+/** Deletes a lab's saved copy. A tab that has the lab open can't save it again. */
 export const remove = (id: string): Promise<undefined> =>
-  within('readwrite', (labs) => labs.delete(id));
+  within('readwrite', (labs, owners) => {
+    owners.put(tab, id);
+    return labs.delete(id);
+  });

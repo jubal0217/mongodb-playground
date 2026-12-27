@@ -34,19 +34,11 @@ const boxOf = (list: HTMLElement) => list.closest<HTMLElement>('[role="tabpanel"
 /** Where the summary is. */
 const scrollToTop = (list: HTMLElement) => boxOf(list).scrollTo({ top: 0, behavior: 'instant' });
 
-/** How far the lab is: each step counts once for each of its servers. */
-export function progressOf(steps: readonly StepInfo[], { done, next }: GuideView) {
-  const needed = steps.filter((s) => s.number);
-  const all = needed.reduce((sum, s) => sum + s.servers.length, 0);
-  const ready = needed.reduce((sum, s) => sum + (done[s.id]?.length ?? 0), 0);
-  const step = next && steps.find((s) => s.id === next.step)!;
-  return { percent: Math.floor((100 * ready) / all), count: needed.length, step };
-}
-
 export function Steps(props: Props) {
   const { steps, servers, guide, note, visible, summary, actions } = props;
   const { open, next, hinted } = guide;
-  const { percent, count, step: now } = progressOf(steps, guide);
+  const { percent, count } = guide.progress;
+  const now = next && steps.find((s) => s.id === next.step)!;
   const list = useRef<HTMLOListElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const hintText = useRef<HTMLParagraphElement>(null);

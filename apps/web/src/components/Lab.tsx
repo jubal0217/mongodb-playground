@@ -2,23 +2,25 @@
 
 import '@xterm/xterm/css/xterm.css';
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import type { StepInfo } from '../lab/steps';
 import { change, useSettings } from '../settings/store';
 import type { LabView } from '../terminal/session';
 import type { Lab as Running, LabPage, Saving } from '../terminal/start';
+import { resetLab } from '../terminal/running';
 import { claim } from '../terminal/storage';
 import type { Tab } from './LabPanel';
 import { LabPanel, Notes } from './LabPanel';
 import { ResetLab } from './ResetLab';
 import type { ServerName } from './ServerCards';
 import { ServerCards } from './ServerCards';
-import { progressOf, Steps } from './Steps';
+import { Steps } from './Steps';
 import type { SummaryText } from './Summary';
 import { useTour } from './tour';
 import { TourWindow } from './TourWindow';
 import { Transcript } from './Transcript';
+import { useHydrated } from './useHydrated';
 
 interface Props {
   scenario: string;
@@ -144,11 +146,12 @@ export function Lab(props: Props) {
   const ready = state === 'ready' && !elsewhere;
   // Until a saved lab is back, `view` is the lab as it starts. In the built page too, before React
   // knows the settings. Once another tab has the lab, `view` is out of date.
-  const known = useHydrated() && !elsewhere && (state !== 'loading' || !saved.includes(scenario));
+  const known = useHydrated() && !elsewhere && (state !== 'loading' || !saved[scenario]);
   const names = servers.map((s) => s.name);
   const here = view.at === null ? null : servers[view.at]!;
   const guide = view.guide!;
-  const { step: now, count } = progressOf(steps, guide);
+  const { count } = guide.progress;
+  const now = guide.next && steps.find((s) => s.id === guide.next!.step)!;
   const unseen = view.notes.filter((n) => n.kind === 'mistake' && !n.seen);
   const notesShown = tab === 'notes' && !hidden;
   const stepsShown = tab === 'steps' && !hidden;
@@ -183,10 +186,12 @@ export function Lab(props: Props) {
         <ResetLab
           // Its question goes away with the lab.
           key={ready ? 'on' : 'off'}
+          question="Start this lab again? What you did in it is lost."
+          yes="Start again"
           disabled={!ready}
           onReset={() => {
             lab.current = null;
-            loaded?.resetLab(scenario);
+            resetLab(scenario);
             setSaving(null);
             setSaid([]);
             announce('The lab started again.');
@@ -377,17 +382,8 @@ const SAVING: Record<Saving, string> = {
   late: "Not saved: the browser's storage didn't answer. Reload the page to try again.",
   slow: "Not saved yet: the browser's storage doesn't answer.",
   changed: 'This lab has changed since you were here, so it starts from the beginning.',
-  elsewhere: 'You opened this lab in another tab, so it stopped here.',
+  elsewhere: 'You opened or reset this lab in another tab, so it stopped here.',
 };
-
-const never = () => () => {};
-/** False in the built page, and while React takes it over. */
-const useHydrated = () =>
-  useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
 
 const inView = () =>
   new Promise<void>((resolve) => {

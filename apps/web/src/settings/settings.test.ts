@@ -64,6 +64,16 @@ describe('the settings', () => {
     expect(settings().theme).toBe('system');
   });
 
+  it('say how far the saved labs are, also of those the first version only named', async () => {
+    const page = browser(JSON.stringify({ saved: ['install'] }));
+    head();
+    expect(page.dataset).toEqual({ tour: 'new', saved: 'yes' });
+    const { change, settings } = await store();
+    expect(settings().saved).toEqual({ install: 'unknown' });
+    change({ saved: {} });
+    expect(page.dataset).toEqual({ tour: 'new' });
+  });
+
   it('last as long as the page when storage is blocked', async () => {
     const page = browser(null, true);
     const { change, settings } = await store();

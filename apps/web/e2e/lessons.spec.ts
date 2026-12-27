@@ -54,10 +54,10 @@ test('a terminal block has room for 80 columns', async ({ page }) => {
 
 test('every link inside the site leads somewhere', async ({ page, request }) => {
   const seen = new Map<string, string>();
-  for (const path of ['/', ...PAGES]) {
+  for (const path of ['/', '/play', ...PAGES]) {
     await page.goto(path);
     const links = await page
-      .locator('main a[href]')
+      .locator('a[href]')
       .evaluateAll((all) =>
         all.map((a) => a.getAttribute('href')!).filter((href) => /^[/#]/.test(href)),
       );

@@ -6,10 +6,8 @@ import { usePathname } from 'next/navigation';
 const links = [
   { href: '/', label: 'Home' },
   { href: '/modules', label: 'Modules' },
-  { href: '/play/install', label: 'Playground' },
+  { href: '/play', label: 'Playground' },
   { href: '/about/', label: 'About' },
-  { href: '/licensing/', label: 'Licensing' },
-  { href: '/privacy/', label: 'Privacy' },
 ];
 
 export function Nav() {

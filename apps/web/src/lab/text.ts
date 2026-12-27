@@ -77,7 +77,9 @@ export const loadLabText = ({ id, title, steps }: Scenario): LabText =>
   );
 
 /** How big a lab is, for the pages that lead to it. */
-export function sizeOf({ nodes, steps }: Scenario): string {
-  const needed = steps.filter((s) => !s.read && !s.optional).length;
-  return `${nodes.length === 1 ? '1 server' : `${nodes.length} servers`}, ${needed} steps`;
-}
+export const sizeOf = (sc: Scenario): string =>
+  `${sc.nodes.length === 1 ? '1 server' : `${sc.nodes.length} servers`}, ${stepsOf(sc)} steps`;
+
+/** How many steps a lab needs. */
+export const stepsOf = ({ steps }: Scenario): number =>
+  steps.filter((s) => !s.read && !s.optional).length;

@@ -9,7 +9,11 @@ const listeners = new Set<() => void>();
 
 function read(): Settings {
   try {
-    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as object) };
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+    // On 27 December 2026 the site kept only the labs' ids.
+    if (Array.isArray(stored?.saved))
+      stored.saved = Object.fromEntries(stored.saved.map((id: string) => [id, 'unknown']));
+    return { ...DEFAULTS, ...stored };
   } catch {
     // The browser blocks storage, or the text there isn't ours.
     return DEFAULTS;

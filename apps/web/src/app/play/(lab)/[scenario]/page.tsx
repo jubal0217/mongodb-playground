@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import { scenarios } from '@playground/scenarios';
-import { AboutLab } from '../../../components/AboutLab';
-import { Lab } from '../../../components/Lab';
-import { Blocks, Words } from '../../../components/Words';
-import { script, stepInfos } from '../../../lab/steps';
-import { docmap as loadDocs } from '../../../content/docmap';
-import { loadLabText } from '../../../lab/text';
-import { lessonsFor } from '../../../lessons/lessons';
-import { Guide } from '../../../terminal/guide';
-import { cardsOf } from '../../../terminal/status';
+import { AboutLab } from '../../../../components/AboutLab';
+import { Lab } from '../../../../components/Lab';
+import { Blocks, Words } from '../../../../components/Words';
+import { script, stepInfos } from '../../../../lab/steps';
+import { docmap as loadDocs } from '../../../../content/docmap';
+import { loadLabText } from '../../../../lab/text';
+import { lessonsFor } from '../../../../lessons/lessons';
+import { Guide } from '../../../../terminal/guide';
+import { cardsOf } from '../../../../terminal/status';
 
 interface Props {
   params: Promise<{ scenario: string }>;

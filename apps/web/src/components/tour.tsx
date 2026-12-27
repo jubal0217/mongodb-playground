@@ -23,7 +23,7 @@ const Context = createContext<TourState>({
 
 export const useTour = () => useContext(Context);
 
-const isLab = (path: string) => path.startsWith('/play/');
+const isLab = (path: string) => /^\/play\/./.test(path);
 
 /** The tour runs in the lab that is open. From any other page it opens the first lab. */
 export function TourProvider({ children }: { children: ReactNode }) {

@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import Link from 'next/link';
 import { footerNotice, footerRedHat, siteConfig } from '../site.config';
 
 // The name has a hyphen, and a line break after it reads as two words.
@@ -24,9 +25,17 @@ export function Footer() {
         </p>
         <div>
           <p>{keepName(footerRedHat)}</p>
-          <p>
-            <a href={siteConfig.repository}>Source code on GitHub</a>
-          </p>
+          <ul className="footer-links" role="list">
+            <li>
+              <a href={siteConfig.repository}>Source code on GitHub</a>
+            </li>
+            <li>
+              <Link href="/licensing">Licensing</Link>
+            </li>
+            <li>
+              <Link href="/privacy">Privacy</Link>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>

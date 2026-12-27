@@ -121,6 +121,7 @@ test('a lab left for another page is the one that comes back', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/About/);
   await page.reload();
   await page.getByRole('link', { name: 'Playground', exact: true }).click();
+  await page.getByRole('link', { name: /^Continue\s+Install/ }).click();
   await expect(screen(page)).toContainText('one');
 });
 

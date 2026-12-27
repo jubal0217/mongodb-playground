@@ -92,7 +92,8 @@ test.describe('the tour', () => {
     await expect(tour(page)).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
-    await page.getByRole('navigation').getByRole('link', { name: 'Playground' }).click();
+    await page.getByRole('link', { name: 'Playground', exact: true }).click();
+    await page.getByRole('link', { name: /^Start\s+Install/ }).click();
     await expect(page.locator('.cards')).toBeVisible();
     await expect(tour(page)).toHaveCount(0);
   });
@@ -202,10 +203,10 @@ test.describe('with a slow connection', () => {
     await page.goto('/about');
     await button(page, 'Take the tour').click();
     const nav = page.getByRole('navigation');
-    await nav.getByRole('link', { name: 'Privacy' }).click();
-    await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
-    go();
     await nav.getByRole('link', { name: 'Playground' }).click();
+    await expect(page.getByRole('heading', { name: 'Your labs' })).toBeVisible();
+    go();
+    await page.getByRole('link', { name: /^Start\s+Install/ }).click();
     await expect(page.locator('.cards')).toBeVisible();
     await expect(tour(page)).toHaveCount(0);
     await expect(button(page, 'Take the tour')).toBeVisible();
