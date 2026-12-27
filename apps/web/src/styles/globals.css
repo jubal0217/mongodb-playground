@@ -467,8 +467,15 @@ button.prov {
   gap: var(--space-md) var(--space-lg);
   align-items: start;
 }
-.play:has(> .lab-panel[hidden]) {
+.play:has(.lab-panel[hidden]) {
   grid-template-columns: minmax(0, 1fr);
+}
+.lab {
+  display: contents;
+}
+/* A saved lab isn't here yet, or another tab has it. These would show another state of it. */
+[data-saved] .lab[data-guess] :is(.cards, .strip, .lab-panel, .term-help) {
+  visibility: hidden;
 }
 .small {
   font-size: var(--text-body-small);
@@ -559,6 +566,9 @@ button.prov {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
+}
+.lab-do:has(.confirm) .saving {
+  display: none;
 }
 .cards {
   grid-column: 1 / -1;
@@ -696,6 +706,22 @@ button.prov {
 .term-title span,
 .term-wait {
   color: var(--term-dim);
+}
+/* The terminal around it draws the ring. */
+.term-wait:focus {
+  outline: none;
+}
+.term-wait .btn {
+  margin-top: var(--space-md);
+  background: var(--term-fg);
+  border-color: var(--term-fg);
+  color: var(--term-bg);
+}
+.term-wait .btn:hover {
+  background: var(--term-cmd);
+}
+.term-wait .btn:focus-visible {
+  outline-color: var(--term-focus);
 }
 .term-title .term-aside {
   margin-left: auto;

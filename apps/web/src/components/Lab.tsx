@@ -2,12 +2,13 @@
 
 import '@xterm/xterm/css/xterm.css';
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import type { StepInfo } from '../lab/steps';
 import { change, useSettings } from '../settings/store';
 import type { LabView } from '../terminal/session';
-import type { Lab as Running, LabPage } from '../terminal/start';
+import type { Lab as Running, LabPage, Saving } from '../terminal/start';
+import { claim } from '../terminal/storage';
 import type { Tab } from './LabPanel';
 import { LabPanel, Notes } from './LabPanel';
 import { ResetLab } from './ResetLab';
@@ -51,17 +52,19 @@ export function Lab(props: Props) {
   // The tour is about the panel and its steps. After it, the panel is again as the learner left it.
   const tab = tour.on ? 'steps' : openTab;
   const hidden = isHidden && !tour.on;
-  const { knowsNotes } = useSettings();
+  const { knowsNotes, saved } = useSettings();
   /** The note "View note" leads to. */
   const [toNote, setToNote] = useState<number | null>(null);
   const showButton = useRef<HTMLButtonElement>(null);
   const hideButton = useRef<HTMLButtonElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [saving, setSaving] = useState<Saving | null>(null);
   // One paragraph a message: a screen reader says each as it is added, two at once included.
   const [said, setSaid] = useState<{ n: number; text: string }[]>([]);
   const [ringing, setRinging] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
-  /** Counts the times the lab was started again. */
+  const held = useRef<HTMLDivElement>(null);
+  /** Counts the times the lab was started again, or went on in this tab. */
   const [round, setRound] = useState(0);
 
   const messages = useRef(0);
@@ -78,21 +81,36 @@ export function Lab(props: Props) {
       changed: setView,
       announce,
       bell: () => setRinging(true),
+      saving(now) {
+        setSaving(now);
+        if (now !== 'saved') announce(SAVING[now]);
+        if (now === 'elsewhere') lab.current = null;
+      },
     };
-    const open = ({ openLab }: NonNullable<typeof loaded>) => {
-      lab.current = openLab(scenario, docmap, page);
+    const show = (running: Running) => {
+      lab.current = running;
       setState('ready');
       // The learner may have gone to the terminal before there was one.
-      if (round || document.activeElement?.id === 'terminal') lab.current.focus();
+      if (round || document.activeElement?.id === 'terminal') running.focus();
     };
     const load = async () => {
-      const start = await import('../terminal/start');
-      await start.loadFont();
-      loaded = start;
-      if (!gone) open(start);
+      // A tab opened in the background leaves the lab to the one in view.
+      await inView();
+      const found = claim(scenario).catch((e: unknown) => {
+        console.error(e);
+        return 'blocked' as const;
+      });
+      if (!loaded) {
+        const start = await import('../terminal/start');
+        await start.loadFont();
+        loaded = start;
+      }
+      const lab = await found;
+      if (!gone) show(loaded.openLab(scenario, docmap, page, lab));
     };
     let frame = 0;
-    if (loaded) open(loaded);
+    const running = loaded?.attachLab(scenario, page);
+    if (running) show(running);
     else {
       // The page paints first. Then the terminal and the simulator load.
       frame = requestAnimationFrame(() => {
@@ -116,7 +134,17 @@ export function Lab(props: Props) {
     return () => clearTimeout(timer);
   }, [ringing]);
 
-  const ready = state === 'ready';
+  const elsewhere = saving === 'elsewhere';
+  useEffect(() => {
+    // The terminal took the focus with it. The button doesn't get it: a space typed at this moment
+    // would press it, and take the lab from the other tab.
+    if (elsewhere && document.activeElement === document.body) held.current?.focus();
+  }, [elsewhere]);
+
+  const ready = state === 'ready' && !elsewhere;
+  // Until a saved lab is back, `view` is the lab as it starts. In the built page too, before React
+  // knows the settings. Once another tab has the lab, `view` is out of date.
+  const known = useHydrated() && !elsewhere && (state !== 'loading' || !saved.includes(scenario));
   const names = servers.map((s) => s.name);
   const here = view.at === null ? null : servers[view.at]!;
   const guide = view.guide!;
@@ -146,14 +174,20 @@ export function Lab(props: Props) {
     if (byMouse) lab.current?.focus();
   };
   return (
-    <>
+    <div className="lab" data-guess={!known || undefined}>
       <h1 className="sr-only">{title}</h1>
       <div className="lab-do">
+        {saving && !elsewhere && (
+          <p className={`saving small ${saving === 'saved' ? 'muted' : ''}`}>{SAVING[saving]}</p>
+        )}
         <ResetLab
+          // Its question goes away with the lab.
+          key={ready ? 'on' : 'off'}
           disabled={!ready}
           onReset={() => {
             lab.current = null;
-            loaded?.endLab(scenario);
+            loaded?.resetLab(scenario);
+            setSaving(null);
             setSaid([]);
             announce('The lab started again.');
             setRound(round + 1);
@@ -238,6 +272,22 @@ export function Lab(props: Props) {
               The terminal didn&apos;t load. Reload the page to try again.
             </p>
           )}
+          {elsewhere && (
+            <div className="term-wait" ref={held} tabIndex={-1}>
+              <p>{SAVING.elsewhere}</p>
+              <button
+                type="button"
+                className="btn small-btn"
+                onClick={() => {
+                  setSaving(null);
+                  setState('loading');
+                  setRound(round + 1);
+                }}
+              >
+                Continue here
+              </button>
+            </div>
+          )}
         </div>
       </section>
       <p className="muted small term-help">
@@ -316,9 +366,34 @@ export function Lab(props: Props) {
       </LabPanel>
       <Transcript text={transcript} onClose={() => setTranscript(null)} />
       {tour.on && <TourWindow onEnd={tour.end} />}
-    </>
+    </div>
   );
 }
+
+const SAVING: Record<Saving, string> = {
+  saved: 'Saved in this browser',
+  full: 'Not saved: this browser has no room left for the lab.',
+  blocked: "Not saved: the site can't use this browser's storage.",
+  late: "Not saved: the browser's storage didn't answer. Reload the page to try again.",
+  slow: "Not saved yet: the browser's storage doesn't answer.",
+  changed: 'This lab has changed since you were here, so it starts from the beginning.',
+  elsewhere: 'You opened this lab in another tab, so it stopped here.',
+};
+
+const never = () => () => {};
+/** False in the built page, and while React takes it over. */
+const useHydrated = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+
+const inView = () =>
+  new Promise<void>((resolve) => {
+    if (document.visibilityState !== 'hidden') resolve();
+    else document.addEventListener('visibilitychange', () => resolve(), { once: true });
+  });
 
 /** A step's card for someone who can't see it, when the focus goes to the terminal instead. */
 const spoken = ({ number, title, spoken: say }: StepInfo, count: number): string =>

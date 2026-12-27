@@ -8,7 +8,20 @@ export interface Screen {
 
 /** What you type is brighter than what the server prints (`term-cmd` in docs/design.md). */
 const TYPED = '\x1b[97m';
+const DIM = '\x1b[90m';
 const PLAIN = '\x1b[0m';
+
+const colour = (code: string) => (text: string) =>
+  text
+    .split('\n')
+    .map((line) => line && code + line + PLAIN)
+    .join('\n');
+export const typedText = colour(TYPED);
+/** The lab's own remarks. */
+export const dimText = colour(DIM);
+/** Text without the codes that colour it. */
+// eslint-disable-next-line no-control-regex
+export const uncoloured = (text: string) => text.replace(/\x1b\[[\d;]*m/g, '');
 const TAB_STOP = 8;
 
 /** Columns a character takes: two for East Asian wide ones and emoji, none for combining marks. */

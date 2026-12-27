@@ -14,7 +14,7 @@ The steps follow the docs' install page for Linux from top to bottom, with its y
 - Ctrl+C doesn't stop a command that runs. It shows the rest of its output.
 - Text editors such as vi don't work in the lab yet. Files are written with `printf`, `tee` and `sed`.
 - Output follows the real tools. Some numbers in it, such as times, sizes and process IDs, are made up.
-- A lab exists only while this page is open. Reloading or closing the page ends it.
+- The browser saves the lab after each command. If you close or reload the page while a command still shows its output, that command isn't saved.
 
 ## Built
 

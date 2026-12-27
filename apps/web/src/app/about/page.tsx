@@ -46,8 +46,9 @@ export default function AboutPage() {
       <section>
         <h2>Your labs</h2>
         <p>
-          A lab lives in the page you have open, and nothing is sent to a server. You can visit
-          other pages of this site and come back to it. Reloading the page starts the lab again.
+          Your browser saves a lab after each command, and nothing is sent to a server. You can
+          close the page and continue another day. The lab&apos;s servers keep running while you are
+          away, as real ones would.
         </p>
       </section>
 
