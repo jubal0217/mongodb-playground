@@ -252,8 +252,8 @@ async function edit(page: Page, change: object) {
 
 for (const [what, change] of [
   ['of another format', { format: 0 }],
-  // It fails only once the lab's clock runs.
-  ['that is damaged', { replsets: { rs0: { name: 'rs0', primary: 7, settled: 0 } } }],
+  // It fails when the lab catches up with the clock, after the terminal is there.
+  ['that is damaged', { start: 0, replsets: { rs0: { name: 'rs0', primary: 7, settled: 0 } } }],
 ] as const) {
   test(`a saved lab ${what} starts from the beginning`, async ({ page }) => {
     await open(page, 'replica-set');
