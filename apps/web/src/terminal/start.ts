@@ -3,10 +3,13 @@ import type { ITheme } from '@xterm/xterm';
 import { Terminal } from '@xterm/xterm';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import { scenarios } from '@playground/scenarios';
-import { settings } from '../settings/store';
+import { change, settings } from '../settings/store';
 import { Guide } from './guide';
+import type { SavedLab } from './saved';
+import { readable } from './saved';
 import type { LabView } from './session';
-import { LabSession } from './session';
+import { LabSession, SCROLLBACK } from './session';
+import { disconnect, owns, remove, store } from './storage';
 import type { Screen } from './view';
 
 /**
@@ -23,7 +26,14 @@ export interface LabPage {
   changed(view: LabView): void;
   announce(text: string): void;
   bell(): void;
+  saving(state: Saving): void;
 }
+
+/**
+ * What became of saving the lab in the browser. `changed`: this version of the site can't read the
+ * saved lab, and started a new one. `elsewhere`: another tab opened the lab, and it ended in this one.
+ */
+export type Saving = 'saved' | 'full' | 'blocked' | 'changed' | 'elsewhere';
 
 export interface Lab {
   /** Puts the lab on a page, as it was when it left the last one. */
@@ -40,7 +50,6 @@ export interface Lab {
   focus(): void;
 }
 
-const SCROLLBACK = 5000;
 /** xterm.js multiplies the font's own height, 1.26em for our mono font. This makes 1.3em. */
 const LINE_HEIGHT = 1.03;
 const SCROLLBAR_PX = 10;
@@ -165,32 +174,119 @@ interface Running extends Lab {
 /** The labs opened since the site was loaded, by scenario. They live as long as the site is open. */
 const running = new Map<string, Running>();
 
-/** Opens a lab on a page: the one that is running already, or a new one. */
-export function openLab(id: string, docmap: DocmapEntry[], page: LabPage): Lab {
-  let lab = running.get(id);
-  if (lab) lab.attach(page);
-  else running.set(id, (lab = start(id, docmap, page)));
+/** Puts a lab that is running already on a page. */
+export function attachLab(id: string, page: LabPage): Lab | null {
+  const lab = running.get(id);
+  lab?.attach(page);
+  return lab ?? null;
+}
+
+/** Starts a lab on a page: as it was saved, or from the beginning. */
+export function openLab(
+  id: string,
+  docmap: DocmapEntry[],
+  page: LabPage,
+  { saved, blocked }: { saved: SavedLab | null; blocked: boolean },
+): Lab {
+  const from = (lab: SavedLab | null) => start(id, docmap, page, lab, blocked);
+  let lab: Running | null = null;
+  try {
+    lab = from(saved);
+  } catch (e) {
+    if (!saved) throw e;
+    console.error(e);
+    for (const w of page.box.querySelectorAll('.term-window')) w.remove();
+    lab = from(null);
+    page.saving('changed');
+  }
+  running.set(id, lab);
+  if (!blocked) list(id, !!saved);
   return lab;
 }
 
-/** Ends a lab, so that opening it again starts it from the beginning. */
-export function endLab(id: string): void {
+/** Ends a lab for good, so that opening it again starts it from the beginning. */
+export function resetLab(id: string): void {
+  endLab(id);
+  remove(id).catch(console.error);
+  list(id, false);
+}
+
+/** Keeps the settings' list of saved labs, which a page can read before it is drawn. */
+function list(id: string, saved: boolean): void {
+  const others = settings().saved.filter((s) => s !== id);
+  if (settings().saved.includes(id) !== saved) change({ saved: saved ? [...others, id] : others });
+}
+
+function endLab(id: string): void {
   running.get(id)?.dispose();
   running.delete(id);
 }
 
-function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
+/** Changes that come within this time of each other are saved at once. */
+const SAVE_AFTER_MS = 100;
+
+function start(
+  id: string,
+  docmap: DocmapEntry[],
+  first: LabPage,
+  saved: SavedLab | null,
+  blocked: boolean,
+): Running {
   const scenario = scenarios.find((s) => s.id === id);
   if (!scenario) throw new Error(`no scenario "${id}"`);
+  if (saved && !readable(saved, scenario)) throw new Error('saved by another version of the site');
 
   let page: LabPage | null = first;
   const now = () => Date.now() / 1000;
   const windows = new Set<Window>();
   let current: Window | null = null;
-  const playground = scenario.start(new Map(docmap.map((e) => [e.id, e])), {
-    start: Math.floor(now()),
-    seed: Math.floor(Math.random() * 2 ** 32),
-  });
+  const playground =
+    saved?.pg ??
+    scenario.start(new Map(docmap.map((e) => [e.id, e])), {
+      start: Math.floor(now()),
+      seed: Math.floor(Math.random() * 2 ** 32),
+    });
+  let saving: Saving | null = blocked ? 'blocked' : saved && 'saved';
+  const tell = (state: Saving) => {
+    saving = state;
+    page?.saving(state);
+    if (state === 'saved') list(id, true);
+  };
+  let timer = 0;
+  const saveSoon = () => {
+    if (!blocked) timer ||= window.setTimeout(save, SAVE_AFTER_MS);
+  };
+  const save = (hurry = false) => {
+    clearTimeout(timer);
+    timer = 0;
+    const lab = blocked ? null : session.save(hurry);
+    if (!lab) return;
+    store(id, lab).then(
+      (mine) => (mine ? tell('saved') : endHere()),
+      (e: unknown) => {
+        console.error(e);
+        const full = e instanceof DOMException && e.name === 'QuotaExceededError';
+        tell(full ? 'full' : 'blocked');
+      },
+    );
+  };
+  /** Another tab went on with this lab. */
+  const endHere = () => {
+    if (running.get(id) !== lab) return;
+    const last = page;
+    endLab(id);
+    last?.saving('elsewhere');
+  };
+  const check = () => {
+    if (blocked || document.visibilityState === 'hidden') return;
+    owns(id).then((mine) => mine || endHere(), console.error);
+  };
+  // The page is closed, or kept for the Back button: as it can't be with the database open.
+  const leave = () => {
+    save(true);
+    disconnect();
+  };
+
   const session: LabSession = new LabSession(
     playground,
     {
@@ -217,6 +313,7 @@ function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
       changed(view) {
         if (page) current?.term.textarea?.setAttribute('aria-label', page.label(view.at));
         page?.changed(view);
+        saveSoon();
       },
       announce: (text) => page?.announce(text),
       bell: () => page?.bell(),
@@ -227,7 +324,8 @@ function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
       now,
       atOnce: () => still() || settings().atOnce,
     },
-    new Guide(scenario, docmap, playground),
+    new Guide(scenario, docmap, playground, saved?.guide),
+    saved,
   );
 
   const restyle = () => {
@@ -245,12 +343,21 @@ function start(id: string, docmap: DocmapEntry[], first: LabPage): Running {
       resized.observe(page.box);
       themed.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-motion'] });
       for (const q of queries) q.addEventListener('change', restyle);
+      for (const type of ['focus', 'pageshow']) addEventListener(type, check);
+      document.addEventListener('visibilitychange', check);
+      addEventListener('pagehide', leave);
       restyle();
       session.resume();
+      if (saving) page.saving(saving);
+      check();
     },
     detach() {
       page = null;
       session.pause();
+      save();
+      for (const type of ['focus', 'pageshow']) removeEventListener(type, check);
+      document.removeEventListener('visibilitychange', check);
+      removeEventListener('pagehide', leave);
       resized.disconnect();
       themed.disconnect();
       for (const q of queries) q.removeEventListener('change', restyle);
