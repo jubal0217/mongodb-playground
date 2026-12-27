@@ -46,7 +46,8 @@ export default function HomePage() {
               </h3>
               <Blocks blocks={l.goal} />
               <p className="muted small">
-                {l.size} <StepReached lab={l.id} steps={l.steps} />
+                {l.size}
+                <StepReached lab={l.id} steps={l.steps} />
               </p>
               <p>
                 Read about it:{' '}

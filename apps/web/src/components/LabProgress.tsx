@@ -9,34 +9,44 @@ import { deleteLab } from '../terminal/running';
 import { ResetLab } from './ResetLab';
 import { useHydrated } from './useHydrated';
 
-/** What the pages outside the playground say of the learner's own labs. */
+/** What the pages outside a lab say of the learner's own labs. */
 
 /** Undefined for a lab without a saved copy. */
 function useProgress(lab: string): Progress | 'unknown' | undefined {
-  return useSettings().saved[lab];
+  return useSettings().labs[lab];
 }
 
 /** Hides a guess of the built page until the browser's own data is known. */
 const useGuess = () => (useHydrated() ? '' : 'guess');
 
-/** "Step 5 of 8" on a lab that was started. */
+/** "Step 5 of 8" after the size of a lab that was started. */
 export function StepReached({ lab, steps }: { lab: string; steps: number }) {
   const at = useProgress(lab);
-  return at && <b className="reached">{words(at, steps)}</b>;
+  return (
+    at && (
+      <>
+        . <b className="reached">{words(at, steps)}</b>
+      </>
+    )
+  );
 }
 
 const words = (at: Progress | 'unknown', steps: number) =>
-  at === 'unknown' ? 'Started' : at.step === null ? 'Complete' : `Step ${at.step} of ${steps}`;
+  at === 'unknown'
+    ? 'Started'
+    : at.step === null
+      ? 'Complete'
+      : `Step ${at.step} of ${steps}${at.server ? ` on ${at.server}` : ''}`;
 
 /** The home page's first button: to the lab used last, or to the next one to start. */
 export function GoOn({ labs }: { labs: { id: string; title: string }[] }) {
-  const { saved } = useSettings();
+  const known = useSettings().labs;
   const guess = useGuess();
-  const last = Object.entries(saved)
+  const last = Object.entries(known)
     .filter(([, at]) => at === 'unknown' || at.step !== null)
     .map(([id]) => labs.find((l) => l.id === id))
     .findLast(Boolean);
-  const next = labs.findIndex(({ id }) => !saved[id]);
+  const next = labs.findIndex(({ id }) => !known[id]);
   const [href, text] = last
     ? [`/play/${last.id}`, `Continue: ${last.title}`]
     : next >= 0
@@ -78,7 +88,7 @@ export function LabItem({ id, title, goal, size, steps }: LabInfo) {
         <div className="lesson-do">
           <Link ref={open} className="btn small-btn" href={`/play/${id}`}>
             {!at ? 'Start' : step === null ? 'Open' : 'Continue'}
-            <span className="sr-only"> {title}</span>
+            <span className="sr-only">: {title}</span>
           </Link>
           {at && (
             <ResetLab

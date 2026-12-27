@@ -178,8 +178,10 @@ export class Guide {
     const all = this.goals.filter((g) => needed.some((s) => s.id === g.step));
     const next = nextGoal(this.sc, this.pg, {}, this.goals);
     const done = all.filter((g) => g.status === 'done').length;
+    const many = !!next && this.serversOf(next.step).length > 1;
     return {
       step: next && needed.findIndex((s) => s.id === next.step) + 1,
+      ...(many && { server: this.pg.servers[next.server]!.name }),
       count: needed.length,
       percent: Math.floor((100 * done) / all.length),
     };

@@ -64,15 +64,30 @@ describe('the settings', () => {
     expect(settings().theme).toBe('system');
   });
 
-  it('say how far the saved labs are, also of those the first version only named', async () => {
-    const page = browser(JSON.stringify({ saved: ['install'] }));
+  it('know the labs that the first version only named, and leave its list behind', async () => {
+    const page = browser(JSON.stringify({ saved: ['install', 'replica-set'] }));
     head();
     expect(page.dataset).toEqual({ tour: 'new', saved: 'yes' });
     const { change, settings } = await store();
-    expect(settings().saved).toEqual({ install: 'unknown' });
-    change({ saved: {} });
+    expect(settings().labs).toEqual({ install: 'unknown', 'replica-set': 'unknown' });
+    change({ labs: { install: { step: 2, percent: 12 } } });
+    expect(JSON.parse(page.kept.get(KEY)!)).not.toHaveProperty('saved');
+    vi.resetModules();
+    expect((await store()).settings().labs).toEqual({ install: { step: 2, percent: 12 } });
+    change({ labs: {} });
     expect(page.dataset).toEqual({ tour: 'new' });
   });
+
+  it.each([null, 5, 'abc', [null], { install: null }, { install: 5 }, { install: { step: 2 } }])(
+    'leave out what is not about a lab: %j',
+    async (labs) => {
+      browser(JSON.stringify({ theme: 'dark', labs, saved: 5 }));
+      head();
+      const { settings } = await store();
+      expect(settings().labs).toEqual({});
+      expect(settings().theme).toBe('dark');
+    },
+  );
 
   it('last as long as the page when storage is blocked', async () => {
     const page = browser(null, true);

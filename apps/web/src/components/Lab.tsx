@@ -54,7 +54,7 @@ export function Lab(props: Props) {
   // The tour is about the panel and its steps. After it, the panel is again as the learner left it.
   const tab = tour.on ? 'steps' : openTab;
   const hidden = isHidden && !tour.on;
-  const { knowsNotes, saved } = useSettings();
+  const { knowsNotes, labs } = useSettings();
   /** The note "View note" leads to. */
   const [toNote, setToNote] = useState<number | null>(null);
   const showButton = useRef<HTMLButtonElement>(null);
@@ -66,8 +66,15 @@ export function Lab(props: Props) {
   const [ringing, setRinging] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
   const held = useRef<HTMLDivElement>(null);
-  /** Counts the times the lab was started again, or went on in this tab. */
+  /** Counts the times the lab was opened again on this page. */
   const [round, setRound] = useState(0);
+  /** The learner asked for the lab here, and types next. */
+  const typesNext = useRef(false);
+  const openAgain = () => {
+    setSaving(null);
+    setState('loading');
+    setRound((n) => n + 1);
+  };
 
   const messages = useRef(0);
   const announce = (text: string) => {
@@ -88,12 +95,17 @@ export function Lab(props: Props) {
         if (now !== 'saved') announce(SAVING[now]);
         if (now === 'elsewhere') lab.current = null;
       },
+      outdated() {
+        lab.current = null;
+        openAgain();
+      },
     };
     const show = (running: Running) => {
       lab.current = running;
       setState('ready');
       // The learner may have gone to the terminal before there was one.
-      if (round || document.activeElement?.id === 'terminal') running.focus();
+      if (typesNext.current || document.activeElement?.id === 'terminal') running.focus();
+      typesNext.current = false;
     };
     const load = async () => {
       // A tab opened in the background leaves the lab to the one in view.
@@ -145,8 +157,8 @@ export function Lab(props: Props) {
 
   const ready = state === 'ready' && !elsewhere;
   // Until a saved lab is back, `view` is the lab as it starts. In the built page too, before React
-  // knows the settings. Once another tab has the lab, `view` is out of date.
-  const known = useHydrated() && !elsewhere && (state !== 'loading' || !saved[scenario]);
+  // knows the settings.
+  const known = useHydrated() && (state !== 'loading' || !labs[scenario]);
   const names = servers.map((s) => s.name);
   const here = view.at === null ? null : servers[view.at]!;
   const guide = view.guide!;
@@ -177,7 +189,7 @@ export function Lab(props: Props) {
     if (byMouse) lab.current?.focus();
   };
   return (
-    <div className="lab" data-guess={!known || undefined}>
+    <div className="lab" data-guess={elsewhere ? 'elsewhere' : !known || undefined}>
       <h1 className="sr-only">{title}</h1>
       <div className="lab-do">
         {saving && !elsewhere && (
@@ -192,10 +204,10 @@ export function Lab(props: Props) {
           onReset={() => {
             lab.current = null;
             resetLab(scenario);
-            setSaving(null);
             setSaid([]);
             announce('The lab started again.');
-            setRound(round + 1);
+            typesNext.current = true;
+            openAgain();
           }}
         />
         <button
@@ -284,9 +296,8 @@ export function Lab(props: Props) {
                 type="button"
                 className="btn small-btn"
                 onClick={() => {
-                  setSaving(null);
-                  setState('loading');
-                  setRound(round + 1);
+                  typesNext.current = true;
+                  openAgain();
                 }}
               >
                 Continue here

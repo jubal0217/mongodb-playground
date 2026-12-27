@@ -22,7 +22,7 @@ The steps follow the official 9.0 pages in their order, and every step links to 
 
 ## Operating Context
 
-The site is a static export on Vercel. Learners use it in a desktop browser. The browser saves a lab after each command, and a reload brings it back. Its servers keep running in between, as real ones would. The Playground page lists the labs with the step each one is at, and the home page leads back to the one used last. The settings in the Guide, the answer to the offer of the tour, and whether the message about the Notes tab is still needed stay in the browser's storage too. The site has no accounts and sends nothing to a server.
+The site is a static export on Vercel. Learners use it in a desktop browser. The browser saves a lab after each command, and a reload brings it back. Its servers keep running in between, as real ones would. The Playground page lists the labs with the step each one is at, and the home page leads back to the unfinished one used last. The settings in the Guide, the answer to the offer of the tour, and whether the message about the Notes tab is still needed stay in the browser's storage too. The site has no accounts and sends nothing to a server.
 
 ## Capabilities and Constraints
 
@@ -31,7 +31,7 @@ The site is a static export on Vercel. Learners use it in a desktop browser. The
 - English only. The lessons and the text of the steps live in content files. Step titles, hints and lab notes are in the code, next to the checks they belong to.
 - Commands, file contents and config values a learner types are copied exactly from the MongoDB 9.0 docs. The text around them is our own.
 - Content in `content/` is under CC BY-NC-SA 3.0 US, and code under the MIT License.
-- Terms: a _lab_ is one guided exercise, and the _playground_ is the page you run labs on. _Scenario_ is the code's word for a lab and never appears on screen. A _step_ is one section of the docs. A _lesson_ is a page to read, and a _module_ is a lab with its lessons. _Not in docs_ marks a command from another named source; _Lab only_ marks a deliberate shortcut and says what the docs recommend.
+- Terms: a _lab_ is one guided exercise, and the _playground_ is the part of the site with the labs: the list, and a page for each lab. _Scenario_ is the code's word for a lab and never appears on screen. A _step_ is one section of the docs. A _lesson_ is a page to read, and a _module_ is a lab with its lessons. _Not in docs_ marks a command from another named source; _Lab only_ marks a deliberate shortcut and says what the docs recommend.
 
 ## Brand Commitments
 

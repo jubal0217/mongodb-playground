@@ -127,7 +127,7 @@ Run these from the repository root before you push:
 | `pnpm docs-check`        | Doc map links and anchors, checked in a browser                    |
 | `pnpm check-attribution` | Commit messages and PR text for AI attribution                     |
 
-The playground has browser tests, which run on the built site: `pnpm build`, then `pnpm --filter @playground/web e2e`. They also fail when a page loads more JavaScript than its budget: 480 kB gzipped for the playground, 160 kB for every other page. A link in a lesson that leads nowhere fails them too.
+The playground has browser tests, which run on the built site: `pnpm build`, then `pnpm --filter @playground/web e2e`. They also fail when a page loads more JavaScript than its budget: 480 kB gzipped for a lab's page, 160 kB for every other page. A link in a lesson that leads nowhere fails them too.
 
 `pnpm docs-check` and the browser tests need Chromium. Install it once with `pnpm --filter @playground/docs-check exec playwright install --with-deps chromium`.
 

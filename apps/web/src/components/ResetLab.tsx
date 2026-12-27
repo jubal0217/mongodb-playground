@@ -33,7 +33,7 @@ export function ResetLab({ question, yes, lab, disabled, onReset }: Props) {
         onClick={() => setAsking(true)}
       >
         Reset
-        {lab && <span className="sr-only"> {lab}</span>}
+        {lab && <span className="sr-only">: {lab}</span>}
       </button>
     );
   }

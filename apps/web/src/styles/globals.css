@@ -458,16 +458,20 @@ button.prov {
 .lab-at .progress-bar {
   max-width: 26rem;
 }
+.labs-kept {
+  max-width: var(--measure);
+}
 .lab-at > b {
   font-family: var(--f-display);
   font-size: var(--text-title);
   letter-spacing: 0.02em;
 }
 .lab-at .lesson-do {
+  align-items: center;
   min-height: 40px;
   margin-top: var(--space-2xs);
 }
-/* The question before a reset takes the place of both buttons, so nothing below it moves. */
+/* The question before a reset takes the place of both buttons. */
 .lab-at .lesson-do:has(.confirm) > a {
   display: none;
 }
@@ -513,7 +517,8 @@ button.prov {
   display: contents;
 }
 /* A saved lab isn't here yet, or another tab has it. These would show another state of it. */
-[data-saved] .lab[data-guess] :is(.cards, .strip, .lab-panel, .term-help) {
+[data-saved] .lab[data-guess] :is(.cards, .strip, .lab-panel, .term-help),
+.lab[data-guess='elsewhere'] :is(.cards, .strip, .lab-panel, .term-help) {
   visibility: hidden;
 }
 .small {

@@ -26,12 +26,13 @@ export default function PrivacyPage() {
           saves a lab after each command, and you can continue it another day. The saved copy has
           the lab&apos;s servers, your steps and notes, what you typed and what the terminal showed.
           An answer to a password question isn&apos;t in it, but a password inside a command is.
-          Reset deletes the copy.
+          Reset, in the lab or under Playground, deletes the copy.
         </p>
         <p>
-          The browser also keeps your settings from the Guide, your answer to the offer of the tour,
-          and that you no longer need the message about the Notes tab. For each lab you opened it
-          keeps a random code that says which tab has the lab open.
+          The browser also keeps the step you are at in each lab, your settings from the Guide, your
+          answer to the offer of the tour, and that you no longer need the message about the Notes
+          tab. For each lab you opened it keeps a random code for the tab that opened or reset it
+          last.
         </p>
         <p>
           Clearing this site&apos;s data in the browser deletes all of this. Safari does that by

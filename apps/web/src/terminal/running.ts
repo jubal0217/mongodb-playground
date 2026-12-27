@@ -23,10 +23,9 @@ export function deleteLab(id: string): void {
 export const resetLab = (id: string): void => (running.get(id)?.saves ? deleteLab(id) : endLab(id));
 
 /** Keeps the settings' list of saved labs, which a page can read before it is drawn. */
-export function list(id: string, progress: Progress | 'unknown' | null): void {
-  const saved = { ...settings().saved };
-  delete saved[id];
-  if (progress) saved[id] = progress;
-  const same = JSON.stringify(saved) === JSON.stringify(settings().saved);
-  if (!same) change({ saved });
+export function list(id: string, progress: Progress | null): void {
+  const labs = { ...settings().labs };
+  delete labs[id];
+  if (progress) labs[id] = progress;
+  if (JSON.stringify(labs) !== JSON.stringify(settings().labs)) change({ labs });
 }

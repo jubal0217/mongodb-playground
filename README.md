@@ -50,7 +50,7 @@ Other scripts, all run from the repository root:
 
 ## How labs are saved
 
-A lab runs in the page you have open, and the browser saves it after each command. You can close the page and continue another day. There are no accounts and nothing is sent to a server. Safari deletes what a site saved when you haven't used the site for seven days. The Playground page lists your labs and how far each one is.
+A lab runs in the page you have open, and the browser saves it after each command. You can close the page and continue another day. There are no accounts and nothing is sent to a server. Safari deletes what a site saved when you haven't used the site for seven days. The Playground page lists the labs and the step you are at in each.
 
 ## Licenses
 

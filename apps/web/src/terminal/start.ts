@@ -29,6 +29,8 @@ export interface LabPage {
   announce(text: string): void;
   bell(): void;
   saving(state: Saving): void;
+  /** Another tab opened or reset the lab while it was on no page here. It has to be opened again. */
+  outdated(): void;
 }
 
 /**
@@ -44,7 +46,7 @@ export type Found = SavedLab | null | 'blocked' | 'late';
 
 export interface Lab {
   /** Puts the lab on a page, as it was when it left the last one. */
-  attach(page: LabPage): void;
+  attach(page: LabPage, again?: boolean): void;
   /** Takes it off again. The lab stands still until the next page, then catches up. */
   detach(): void;
   switchTo(server: number): void;
@@ -184,7 +186,7 @@ export interface Running extends Lab {
 /** Puts a lab that is running already on a page. */
 export function attachLab(id: string, page: LabPage): Lab | null {
   const lab = running.get(id);
-  lab?.attach(page);
+  lab?.attach(page, true);
   return lab ?? null;
 }
 
@@ -202,10 +204,12 @@ export function openLab(id: string, docmap: DocmapEntry[], page: LabPage, found:
     console.error(e);
     for (const w of page.box.querySelectorAll('.term-window')) w.remove();
     lab = from(null);
+    list(id, lab.progress());
     page.saving('changed');
   }
   running.set(id, lab);
-  if (!unsaved) list(id, saved && lab.progress());
+  // A lab that has a copy is listed when it is saved, which happens as soon as it is on the page.
+  if (!unsaved && !saved) list(id, null);
   return lab;
 }
 
@@ -264,21 +268,22 @@ function start(
       );
   };
   /** Another tab opened or reset this lab. */
-  const endHere = () => {
+  const endHere = (tell: (page: LabPage) => void = (p) => p.saving('elsewhere')) => {
     if (running.get(id) !== lab) return;
     const last = page;
     endLab(id);
-    last?.saving('elsewhere');
+    if (last) tell(last);
   };
-  const check = () => {
+  const check = (tell?: (page: LabPage) => void) => {
     if (unsaved || document.visibilityState === 'hidden') return;
-    owns(id).then((mine) => mine || endHere(), console.error);
+    owns(id).then((mine) => mine || endHere(tell), console.error);
   };
+  const seen = () => check();
 
   const guide = new Guide(scenario, docmap, playground, saved?.guide);
   const progress = (): Progress => {
-    const { step, percent } = guide.progress();
-    return { step, percent };
+    const { step, server, percent } = guide.progress();
+    return { step, server, percent };
   };
   const session: LabSession = new LabSession(
     playground,
@@ -332,25 +337,25 @@ function start(
   const lab: Running = {
     saves: !unsaved,
     progress,
-    attach(next) {
+    attach(next, again) {
       page = next;
       for (const w of windows) page.box.append(w.element);
       resized.observe(page.box);
       themed.observe(document.documentElement, { attributeFilter: ['data-theme', 'data-motion'] });
       for (const q of queries) q.addEventListener('change', restyle);
-      for (const type of ['focus', 'pageshow']) addEventListener(type, check);
-      document.addEventListener('visibilitychange', check);
+      for (const type of ['focus', 'pageshow']) addEventListener(type, seen);
+      document.addEventListener('visibilitychange', seen);
       restyle();
       session.resume();
       if (saving) page.saving(saving);
-      check();
+      check(again ? (p) => p.outdated() : undefined);
     },
     detach() {
       page = null;
       session.pause();
       save();
-      for (const type of ['focus', 'pageshow']) removeEventListener(type, check);
-      document.removeEventListener('visibilitychange', check);
+      for (const type of ['focus', 'pageshow']) removeEventListener(type, seen);
+      document.removeEventListener('visibilitychange', seen);
       resized.disconnect();
       themed.disconnect();
       for (const q of queries) q.removeEventListener('change', restyle);

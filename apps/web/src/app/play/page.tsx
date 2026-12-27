@@ -11,6 +11,10 @@ export default function LabsPage() {
     <div className="stack">
       <header className="page-head">
         <h1>Your labs</h1>
+        <p className="lede">
+          Each lab is a list of steps to do in a simulated terminal. You can stop at any time and
+          continue later.
+        </p>
       </header>
       <ul className="labs" role="list">
         {scenarios.map((lab) => (
@@ -24,9 +28,9 @@ export default function LabsPage() {
           />
         ))}
       </ul>
-      <p className="muted small">
-        Your labs are saved in this browser only. Safari deletes them when you haven&apos;t used the
-        site for seven days.
+      <p className="labs-kept muted small">
+        Labs are saved in this browser only, and a lab says so when it can&apos;t be saved. Safari
+        deletes them when you haven&apos;t used the site for seven days.
       </p>
     </div>
   );

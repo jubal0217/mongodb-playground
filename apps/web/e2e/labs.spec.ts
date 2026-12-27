@@ -14,10 +14,10 @@ const screen = (page: Page) => page.locator('.term-window:not([hidden]) .xterm-r
 const first = (page: Page) => page.locator('.intro-text .btn').first();
 
 /** What the browser has about the saved labs before the site is opened. */
-const known = (page: Page, saved: unknown) =>
+const known = (page: Page, labs: unknown) =>
   page.addInitScript(
     (text) => localStorage.setItem('mongodb-playground', text),
-    JSON.stringify({ tour: 'skipped', saved }),
+    JSON.stringify({ tour: 'skipped', labs }),
   );
 
 /** Opens the install lab and does its first step. */
@@ -59,7 +59,7 @@ test('Reset asks, and ends the lab in every tab', async ({ page, context }) => {
   const list = await context.newPage();
   await list.goto('/play');
   const item = lab(list, INSTALL);
-  const below = list.getByText('Your labs are saved in this browser only.');
+  const below = list.getByText('Labs are saved in this browser only');
   const before = await below.boundingBox();
   await item.getByRole('button', { name: /^Reset/ }).click();
   await expect(item.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -79,6 +79,7 @@ test('Reset asks, and ends the lab in every tab', async ({ page, context }) => {
   await page.keyboard.type('echo still here');
   await page.keyboard.press('Enter');
   await expect(page.locator('.term-wait')).toContainText('You opened or reset this lab');
+  await expect(page.locator('.lab-panel')).toBeHidden();
   await list.reload();
   await expect(item).toContainText('Not started');
   await page.getByRole('button', { name: 'Continue here' }).click();
@@ -101,7 +102,7 @@ test('Reset ends a lab that this tab left', async ({ page }) => {
 });
 
 const done = { step: null, percent: 100 };
-for (const [what, saved, text, href] of [
+for (const [what, labs, text, href] of [
   ['no lab', {}, 'Start the first lab', '/play/install'],
   ['a finished one', { install: done }, 'Start the next lab', '/play/replica-set'],
   ['only finished ones', { install: done, 'replica-set': done }, 'Go to your labs', '/play'],
@@ -114,12 +115,68 @@ for (const [what, saved, text, href] of [
   ['a lab the site no longer has', { gone: 'unknown' }, 'Start the first lab', '/play/install'],
 ] as const) {
   test(`the home page leads on from ${what}`, async ({ page }) => {
-    await known(page, saved);
+    await known(page, labs);
     await page.goto('/');
     await expect(first(page)).toHaveText(text);
     await expect(first(page)).toHaveAttribute('href', href);
   });
 }
+
+test('the lab used last is the one to continue', async ({ page }) => {
+  const use = async (id: string) => {
+    await page.goto(`/play/${id}`);
+    await expect(screen(page)).toContainText('$');
+    await page.locator('.term-box').click();
+    await page.keyboard.type('echo');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.saving')).toHaveText('Saved in this browser');
+    await page.getByRole('link', { name: 'Home' }).click();
+  };
+  await use('install');
+  await expect(first(page)).toHaveText(`Continue: ${INSTALL}`);
+  await use('replica-set');
+  await expect(first(page)).toHaveText(`Continue: ${REPLICA_SET}`);
+  await expect(lab(page, REPLICA_SET)).toContainText('11 steps. Step 1 of 11 on mongodb0');
+  await use('install');
+  await expect(first(page)).toHaveText(`Continue: ${INSTALL}`);
+});
+
+test('a lab that went on in another tab opens from the list as it is now', async ({
+  page,
+  context,
+}) => {
+  await firstStep(page);
+  await page.getByRole('link', { name: 'Playground', exact: true }).click();
+  const other = await context.newPage();
+  await other.goto('/play/install');
+  await expect(screen(other)).toContainText('repo.mongodb.org');
+  await other.locator('.term-box').click();
+  await other.keyboard.type('echo from the other tab');
+  await other.keyboard.press('Enter');
+  await expect(other.locator('.saving')).toBeVisible();
+  await other.waitForTimeout(300);
+  await other.close();
+  await lab(page, INSTALL)
+    .getByRole('link', { name: /^Continue/ })
+    .click();
+  await expect(screen(page)).toContainText('from the other tab');
+  await expect(page.locator('.term-wait')).toHaveCount(0);
+
+  // After a reset in another tab, Start starts it.
+  await page.getByRole('link', { name: 'Playground', exact: true }).click();
+  const list = await context.newPage();
+  await list.goto('/play');
+  await lab(list, INSTALL)
+    .getByRole('button', { name: /^Reset/ })
+    .click();
+  await lab(list, INSTALL).getByRole('button', { name: 'Reset', exact: true }).click();
+  await lab(page, INSTALL)
+    .getByRole('link', { name: /^Start/ })
+    .click();
+  await expect(screen(page)).toContainText('$');
+  await expect(screen(page)).not.toContainText('repo.mongodb.org');
+  await expect(page.getByRole('button', { name: 'Continue here' })).toHaveCount(0);
+});
 
 test('a finished lab can be opened again', async ({ page }) => {
   await known(page, { install: done });

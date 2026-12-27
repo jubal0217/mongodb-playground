@@ -1,8 +1,8 @@
 import type { SavedLab } from './saved';
 
 /**
- * The labs in the browser's IndexedDB. A lab belongs to the tab that opened it last, and only that
- * tab can save it.
+ * The labs in the browser's IndexedDB. A lab belongs to the tab that opened or reset it last, and
+ * only that tab can save it.
  */
 
 const NAME = 'mongodb-playground';
@@ -103,7 +103,7 @@ export function claim(id: string): Promise<SavedLab | null | 'late'> {
   return Promise.race([lab, late]).then((saved) => saved ?? null);
 }
 
-/** Saves a lab. False when another tab has opened it since. */
+/** Saves a lab. False when another tab has opened or reset it since. */
 export function store(id: string, lab: SavedLab): Promise<boolean> {
   return within('readwrite', (labs, owners) => {
     const mine = { result: false };
@@ -118,7 +118,7 @@ export function store(id: string, lab: SavedLab): Promise<boolean> {
   });
 }
 
-/** Whether no other tab has opened the lab since this one did. */
+/** Whether no other tab has opened or reset the lab since this one opened it. */
 export const owns = async (id: string): Promise<boolean> =>
   isMine(await within('readonly', (_, owners) => owners.get(id) as IDBRequest<string>));
 

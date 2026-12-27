@@ -339,13 +339,13 @@ All three are open fonts served from the site itself. Each page preloads the mai
 
 Content sits in one centred column up to 1240px wide with 16px gutters. Reading text stops at `--measure` (50ch). The site is designed for laptop and desktop windows; nothing is designed or tested at phone size. At 400% zoom a laptop window is 320 CSS pixels wide, so every page still reflows to one column without sideways scrolling, and the header stops being sticky in short or narrow windows. That reflow is the only narrow layout: there are no phone-only controls.
 
-The playground fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab panel beside it, both the same height. The picker shows the lab's name, so the page title is there for screen readers only. The panel takes 36% of the window's width, from 320px up to 440px. In a 1280×800 window that leaves the terminal at least 80 columns and 24 rows, and the open step fits in the panel down to its Next step button. While the offer of the tour shows, the terminal and the panel give up 18px, and the first step still shows its hint button. Below `split` (960px) the panel goes under the terminal and grows with its content.
+A lab's page fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab panel beside it, both the same height. The picker shows the lab's name, so the page title is there for screen readers only. The panel takes 36% of the window's width, from 320px up to 440px. In a 1280×800 window that leaves the terminal at least 80 columns and 24 rows, and the open step fits in the panel down to its Next step button. While the offer of the tour shows, the terminal and the panel give up 18px, and the first step still shows its hint button. Below `split` (960px) the panel goes under the terminal and grows with its content.
 
 **The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
 
 A lesson is a column of sections with a Rule between them. Each has its text on the left, and beside it what the text is about: a quote, terminal output, a table, a note or a drawing. The right side is 47rem wide, enough for 80 columns of terminal output, and the text takes the rest. Below `split` the right side goes under the text.
 
-Spacing comes from one scale (`--space-3xs` 2px to `--space-4xl` 48px): tight inside a group, generous between groups, more space above a heading than below it. Columns stack below the `compact` breakpoint (720px). From `split` (960px) the playground's lab panel sits beside the terminal.
+Spacing comes from one scale (`--space-3xs` 2px to `--space-4xl` 48px): tight inside a group, generous between groups, more space above a heading than below it. Columns stack below the `compact` breakpoint (720px). From `split` (960px) the lab panel sits beside the terminal.
 
 Layers, from the bottom: the page, the sticky header (`--z-header`), the skip link when focused (`--z-skip`), and tooltips and popovers (`--z-popover`). Dialogs and the tour use the browser's top layer.
 
@@ -424,7 +424,7 @@ A select-only combobox that names the lab you are in: Title type on Sheet, a 1px
 
 ### List of labs
 
-Under Playground, one column for each lab: its title, goal and size, then where the learner is in Title type ("Step 5 of 8", "Not started" or "Complete"), the lab panel's progress bar, and a button to Start, Continue or Open it. A lab that was started also has Reset. The home page shows the same words beside each lab's size, and its first button continues the lab used last. Until the page knows the saved labs, these parts stay out of sight.
+Under Playground, one column for each lab: its title, goal and size, then where the learner is in Title type ("Step 5 of 8", "Not started" or "Complete"), the lab panel's progress bar, and a button to Start, Continue or Open it. A lab that was started also has Reset. The home page shows the step, or "Complete", after the size of a lab that was started. Its first button continues the unfinished lab used last, or else starts the next one. Once all are complete, it leads to this list. Until the page knows the saved labs, these parts stay out of sight.
 
 ### Reset
 

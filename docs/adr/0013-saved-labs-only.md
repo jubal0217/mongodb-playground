@@ -10,8 +10,8 @@ Record [0011](0011-progress-in-the-browser.md) planned to save which lessons wer
 
 ## Decision
 
-The site saves the labs in the learner's browser, in IndexedDB. The settings and how far each lab is are in localStorage, where a page can read them before it is drawn. Nothing is sent to a server, and there are no accounts. Lessons have no ticks. Labs can't be exported or imported. The Playground page lists the labs, and no separate page shows progress.
+The site saves the labs in the learner's browser, in IndexedDB. localStorage has the settings and the step each lab is at, because a page can read it before it is drawn. Nothing is sent to a server, and there are no accounts. Lessons have no ticks. Labs can't be exported or imported. The Playground page lists the labs, and no separate page shows progress.
 
 ## Consequences
 
-A lab stays in the browser it was started in. It is gone when the learner clears the site's data or closes a private window, and in Safari after seven days without using the site. The Playground page and the Privacy page say so. A saved lab is plain JSON with a version, so a file to move it can be added when learners ask for one.
+A lab stays in the browser it was started in. It is gone when the learner clears the site's data or closes a private window, and in Safari after seven days without using the site. The Privacy page says so, and the Playground page names the browser and Safari's seven days. A saved lab is plain JSON with a version, so a file to move it can be added when learners ask for one.
