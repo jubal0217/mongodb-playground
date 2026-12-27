@@ -471,6 +471,10 @@ button.prov {
   min-height: 40px;
   margin-top: var(--space-2xs);
 }
+/* As tall as the button beside it. */
+.lab-at .lesson-do > a {
+  line-height: normal;
+}
 /* The question before a reset takes the place of both buttons. */
 .lab-at .lesson-do:has(.confirm) > a {
   display: none;
