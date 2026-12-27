@@ -71,8 +71,8 @@ export function Tip() {
       },
       wheel: hide,
       scroll() {
-        // The browser scrolls to an icon that the keyboard reaches.
-        if (!held()) hide();
+        // The panel scrolls to an icon that the keyboard reaches, and to a step that opens.
+        if (!held() && !shown?.matches(':hover')) hide();
       },
     };
     const all = Object.entries(events) as [string, EventListener][];
