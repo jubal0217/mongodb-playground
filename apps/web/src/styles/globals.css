@@ -196,12 +196,14 @@ button.prov {
   font: inherit;
   cursor: help;
 }
-.tip {
+.icon-tip {
   position: fixed;
   z-index: var(--z-popover);
   display: grid;
   max-width: min(20rem, calc(100vw - 2 * var(--space-sm)));
   padding: var(--space-xs) var(--space-md);
+  /* Its edge over the terminal. */
+  border: 1px solid var(--muted);
   border-radius: var(--radius-md);
   background: var(--fg);
   color: var(--bg);
@@ -1011,7 +1013,7 @@ button.prov {
   margin-top: var(--space-2xs);
 }
 /* With its name the icon needs a line of its own. */
-[data-icons='named'] :is(.cmd, .step-card .sources li) {
+[data-icons='named'] .cmd {
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
@@ -1114,12 +1116,6 @@ button.prov {
 .sources {
   gap: var(--space-sm);
   font-size: var(--text-body-small);
-}
-.sources li {
-  display: grid;
-  align-items: start;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: var(--space-sm);
 }
 .sources figure {
   margin: var(--space-xs) 0 0;
@@ -1379,6 +1375,7 @@ button.prov {
 }
 .exhibit-from {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2xs);
   margin-left: auto;
 }
@@ -1583,11 +1580,6 @@ table.exhibit {
 [data-motion='reduce'] * {
   animation: none !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .os-still {
-    display: inline;
-  }
-}
 @keyframes rise {
   from {
     opacity: 0;
@@ -1738,6 +1730,18 @@ table.exhibit {
 .os-still {
   display: none;
 }
+@media (prefers-reduced-motion: reduce) {
+  .os-still {
+    display: block;
+  }
+}
+/* What is behind an open window stays where it is. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+  /* The page keeps its width where scroll bars take up space, and that space is dimmed too. */
+  scrollbar-gutter: stable;
+  background: color-mix(in srgb, var(--bg), var(--term-bg));
+}
 /* The tour covers the window, and the ring's shadow is what dims the page. */
 .tour {
   position: fixed;
@@ -1857,6 +1861,9 @@ table.exhibit {
   .page-2,
   .site-footer .wrap {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-tabs {
+    flex-wrap: wrap;
   }
   .how,
   .labs {

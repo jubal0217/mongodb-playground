@@ -82,7 +82,8 @@ export function Lab(props: Props) {
     const open = ({ openLab }: NonNullable<typeof loaded>) => {
       lab.current = openLab(scenario, docmap, page);
       setState('ready');
-      if (round) lab.current.focus();
+      // The learner may have gone to the terminal before there was one.
+      if (round || document.activeElement?.id === 'terminal') lab.current.focus();
     };
     const load = async () => {
       const start = await import('../terminal/start');
@@ -131,8 +132,8 @@ export function Lab(props: Props) {
   }, [notesShown, view.notes, knowsNotes]);
 
   useEffect(() => {
-    if (stepsShown && guide.summary === 'new') lab.current?.showSummary(true);
-  }, [stepsShown, guide.summary]);
+    if (stepsShown && !tour.on && guide.summary === 'new') lab.current?.showSummary(true);
+  }, [stepsShown, tour.on, guide.summary]);
 
   const hide = (yes: boolean) => {
     keepsHidden = yes;

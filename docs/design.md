@@ -390,7 +390,7 @@ A 24px square with a 16px glyph and, where there is room, a label: MongoDB docs 
 
 ### Icon tip
 
-The name of a provenance icon in bold, with its source under it, on Ink with Paper text, 4px corners and the Tip shadow. It shows above the icon for whoever points at it or reaches it with the keyboard, and goes away with Esc. A tap shows it too, unless the icon is a link. The mouse can move onto it. The icon's accessible name has the same words, so a screen reader doesn't read the tip. An icon in a link with words shows only its name. "Show the names beside the icons" in the Guide does that in the steps and above a lesson's terminal blocks; a command then goes under its icon.
+The name of a provenance icon in bold, with its source under it, on Ink with Paper text, a 1px Pencil border, 4px corners and the Tip shadow. It shows beside the icon of a command, over the terminal, and above any other icon, for whoever points at it or reaches it with the keyboard, and goes away with Esc. A tap shows it too, unless the icon is a link. The mouse can move onto it. The icon's accessible name has the same words, so a screen reader doesn't read the tip. An icon in a link with words shows only its name. "Show the names beside the icons" in the Guide does that in the steps and above a lesson's terminal blocks; a command then goes under its icon.
 
 ### Note
 
@@ -438,7 +438,7 @@ One step is open at a time. The open card changes only when the learner asks: wi
 
 ### Step card
 
-The open step reaches from edge to edge of the panel, on Paper between two 1px Rules: a numbered title with the docs icon at its top right, the server it runs on, one sentence of instruction, command rows, "Need a hint?" and a collapsed Why. Why gives the reason, then lists where the step and its commands come from, and quotes the docs' own lines when the lab writes them another way.
+The open step reaches from edge to edge of the panel, on Paper between two 1px Rules: a numbered title with the docs icon at its top right, the server it runs on, one sentence of instruction, command rows, "Need a hint?" and a collapsed Why. Why gives the reason, then lists where the step and its commands come from, each with its labelled icon, and quotes the docs' own lines when the lab writes them another way.
 
 "First:" says what has to happen before the step's commands, without being asked: go to another server, leave or start mongosh, or answer the question the terminal waits on. It is a line in the card, not a box inside it.
 
@@ -470,7 +470,7 @@ A dialog that the button in the header opens on every page. Its left column says
 
 ### Offer of the tour
 
-One line on Signal Wash under the header, on every page: "New here?", "Take the tour" and "Not now". It never covers anything, and doesn't come back after either button. After "Not now", each lesson has a line that offers the tour again.
+One line on Signal Wash under the header, on every page: "New here?", "Take the tour" and "Not now". It never covers anything. It stays until the tour opens or the learner says "Not now", and doesn't come back after that. After "Not now", each lesson has a line that offers the tour again.
 
 ### Tour
 
@@ -480,7 +480,7 @@ At each stop the focus goes to the card's heading. "Go to the terminal" puts it 
 
 ### Dialogs
 
-The native modal dialogs and the tour card are Sheet panels with the Float shadow and 6px corners. Close buttons use an SVG cross from the icon set, not a typed ×.
+The native modal dialogs and the tour card are Sheet panels with the Float shadow and 6px corners. The page behind one doesn't scroll. A click outside closes the Guide and the tour, but the end of a text selection doesn't. Close buttons use an SVG cross from the icon set, not a typed ×.
 
 ## Do's and Don'ts
 

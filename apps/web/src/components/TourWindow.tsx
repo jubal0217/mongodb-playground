@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { change } from '../settings/store';
 import { CloseIcon } from './Icons';
 import { IconKey } from './IconKey';
+import { useClickOutside } from './useClickOutside';
 
 interface Stop {
   title: string;
@@ -91,11 +93,13 @@ export function TourWindow({ onEnd }: { onEnd: () => void }) {
   const { title, text, parts, side } = STOPS[at]!;
   const last = at === STOPS.length - 1;
   const close = () => dialog.current!.close();
+  const outside = useClickOutside(card, close);
 
   useLayoutEffect(() => {
     const el = dialog.current!;
     opener.current = document.activeElement;
     el.showModal();
+    change({ tour: 'done' });
     return () => el.close();
   }, []);
 
@@ -134,13 +138,11 @@ export function TourWindow({ onEnd }: { onEnd: () => void }) {
   };
 
   return (
-    // The keyboard has Esc for this click.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={dialog}
       className="tour"
       aria-labelledby="h-tour"
-      onClick={(e) => !card.current!.contains(e.target as Node) && close()}
+      {...outside}
       onClose={(e) => !e.currentTarget.open && ended()}
     >
       <div ref={ring} className="tour-ring" />

@@ -188,32 +188,30 @@ function Sources({ sources }: { sources: readonly Source[] }) {
       <ul className="sources" role="list">
         {sources.map((s) => (
           <li key={s.name}>
-            <ProvIcon kind={s.kind} />
-            <div>
-              {s.href ? (
-                <a href={s.href} target="_blank" rel="noopener">
-                  {s.name}
-                </a>
-              ) : (
-                s.name
-              )}
-              {s.note && <span className="muted"> {s.note}</span>}
-              {s.quote && (
-                <figure>
-                  <pre>{s.quote.trimEnd()}</pre>
-                  <figcaption className="muted">
-                    The docs&apos; text, © MongoDB, Inc.,{' '}
-                    <a
-                      href="https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      CC BY-NC-SA 3.0 US
-                    </a>
-                  </figcaption>
-                </figure>
-              )}
-            </div>
+            <ProvIcon kind={s.kind} showLabel />{' '}
+            {s.href ? (
+              <a href={s.href} target="_blank" rel="noopener">
+                {s.name}
+              </a>
+            ) : (
+              s.name
+            )}
+            {s.note && <span className="muted"> {s.note}</span>}
+            {s.quote && (
+              <figure>
+                <pre>{s.quote.trimEnd()}</pre>
+                <figcaption className="muted">
+                  The docs&apos; text, © MongoDB, Inc.,{' '}
+                  <a
+                    href="https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    CC BY-NC-SA 3.0 US
+                  </a>
+                </figcaption>
+              </figure>
+            )}
           </li>
         ))}
       </ul>

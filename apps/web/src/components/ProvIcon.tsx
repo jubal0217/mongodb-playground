@@ -57,7 +57,7 @@ function Glyph({ kind }: { kind: ProvKind }): ReactElement {
 export function ProvIcon({ kind, section, href, showLabel = false }: ProvIconProps) {
   const name = provNames[kind];
   const described = section ? `${name}: ${section}` : name;
-  const common = {
+  const icon = {
     className: `prov prov-${kind}${showLabel ? ' with-label' : ''}`,
     'data-tip': showLabel && !section ? undefined : name,
     'data-source': section,
@@ -71,7 +71,7 @@ export function ProvIcon({ kind, section, href, showLabel = false }: ProvIconPro
   if (href) {
     return (
       <a
-        {...common}
+        {...icon}
         href={href}
         target="_blank"
         rel="noopener"
@@ -79,6 +79,6 @@ export function ProvIcon({ kind, section, href, showLabel = false }: ProvIconPro
       />
     );
   }
-  if (section) return <button {...common} type="button" aria-label={described} />;
-  return <span {...common} role="img" aria-label={described} />;
+  if (section) return <button {...icon} type="button" aria-label={described} />;
+  return <span {...icon} role="img" aria-label={described} />;
 }

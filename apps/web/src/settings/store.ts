@@ -38,12 +38,22 @@ const changedElsewhere = (e: StorageEvent) => {
   if (e.key === KEY || e.key === null) apply(read());
 };
 
+/** The browser's Back button shows a page as it was, and it missed what changed since. */
+const shownAgain = (e: PageTransitionEvent) => {
+  if (e.persisted) apply(read());
+};
+
 function subscribe(tell: () => void): () => void {
-  if (!listeners.size) addEventListener('storage', changedElsewhere);
+  if (!listeners.size) {
+    addEventListener('storage', changedElsewhere);
+    addEventListener('pageshow', shownAgain);
+  }
   listeners.add(tell);
   return () => {
     listeners.delete(tell);
-    if (!listeners.size) removeEventListener('storage', changedElsewhere);
+    if (listeners.size) return;
+    removeEventListener('storage', changedElsewhere);
+    removeEventListener('pageshow', shownAgain);
   };
 }
 

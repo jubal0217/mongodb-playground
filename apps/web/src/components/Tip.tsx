@@ -11,9 +11,9 @@ const iconAt = (at: EventTarget | null) =>
   at instanceof Element ? at.closest<HTMLElement>('[data-tip]') : null;
 
 /**
- * The name and the source of a provenance icon, for whoever points at it, reaches it with the
- * keyboard or taps it. One tip serves the whole page. A screen reader gets the same words from
- * the icon itself.
+ * The name and the source of a provenance icon, for whoever points at it or reaches it with the
+ * keyboard. A tap shows it too, unless the icon is a link. One tip serves the whole page. A screen
+ * reader gets the same words from the icon itself.
  */
 export function Tip() {
   const [icon, setIcon] = useState<HTMLElement | null>(null);
@@ -21,21 +21,39 @@ export function Tip() {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let shown: HTMLElement | null = null;
+    /** The icon the mouse is on. */
+    let under: HTMLElement | null = null;
     const show = (icon: HTMLElement | null) => {
       clearTimeout(timer);
       timer = undefined;
+      shown = icon;
       setIcon(icon);
     };
     const hide = () => show(null);
+    /** The keyboard is on the icon, or on the link it is in. */
+    const held = () => {
+      const at = document.activeElement;
+      return !!shown && !!at?.contains(shown) && at.matches(':focus-visible');
+    };
     const events: Partial<{ [K in keyof DocumentEventMap]: (e: DocumentEventMap[K]) => void }> = {
       pointerover(e) {
         if (e.pointerType === 'touch') return;
         const icon = iconAt(e.target);
+        // From one part of an icon to another: after Esc its tip stays away.
+        if (icon && icon === under) return;
+        under = icon;
         if (icon) show(icon);
         else if (box.current?.contains(e.target as Node)) {
           clearTimeout(timer);
           timer = undefined;
-        } else timer ??= setTimeout(hide, LINGER_MS);
+        } else if (!held()) timer ??= setTimeout(hide, LINGER_MS);
+      },
+      pointerout(e) {
+        // Out of the window.
+        if (e.relatedTarget) return;
+        under = null;
+        if (!held()) hide();
       },
       focusin(e) {
         const at = e.target as HTMLElement;
@@ -52,8 +70,10 @@ export function Tip() {
         if (e.key === 'Escape') hide();
       },
       wheel: hide,
-      // The browser scrolls to an icon that the keyboard reaches.
-      scroll: () => setIcon((icon) => (document.activeElement?.contains(icon) ? icon : null)),
+      scroll() {
+        // The browser scrolls to an icon that the keyboard reaches.
+        if (!held()) hide();
+      },
     };
     const all = Object.entries(events) as [string, EventListener][];
     for (const [type, fn] of all) document.addEventListener(type, fn, true);
@@ -65,15 +85,7 @@ export function Tip() {
 
   useLayoutEffect(() => {
     if (!icon) return;
-    const place = () => {
-      const at = icon.getBoundingClientRect();
-      const { style, offsetWidth, offsetHeight } = box.current!;
-      const { clientWidth } = document.documentElement;
-      // Above the icon, so that the command beside it stays in view.
-      const above = at.top - GAP - offsetHeight;
-      style.left = `${Math.max(EDGE, Math.min(at.left, clientWidth - offsetWidth - EDGE))}px`;
-      style.top = `${above >= EDGE ? above : at.bottom + GAP}px`;
-    };
+    const place = () => put(box.current!, icon);
     place();
     document.addEventListener('scroll', place, true);
     return () => document.removeEventListener('scroll', place, true);
@@ -81,9 +93,29 @@ export function Tip() {
 
   if (!icon) return null;
   return (
-    <div ref={box} className="tip" aria-hidden="true">
+    <div ref={box} className="icon-tip" aria-hidden="true">
       <b>{icon.dataset.tip}</b>
       {icon.dataset.source}
     </div>
   );
+}
+
+/**
+ * Beside the icon of a command, at the left, so that the commands above and below stay in reach.
+ * Elsewhere, or without the room for that, above the icon, or else under it.
+ */
+function put(tip: HTMLElement, icon: HTMLElement): void {
+  const at = icon.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = tip;
+  const right = document.documentElement.clientWidth - width - EDGE;
+  const beside = at.left - GAP - width;
+  const above = at.top - GAP - height;
+  let x = Math.max(EDGE, Math.min(at.left, right));
+  let y = above >= EDGE ? above : at.bottom + GAP;
+  if (icon.closest('.cmd') && beside >= EDGE) {
+    x = beside;
+    y = at.top;
+  }
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
 }

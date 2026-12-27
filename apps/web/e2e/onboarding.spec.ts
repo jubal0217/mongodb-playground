@@ -9,7 +9,7 @@ const tour = (page: Page) => page.locator('dialog.tour');
 const guide = (page: Page) => page.getByRole('dialog', { name: 'Guide' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const terminal = (page: Page) => page.locator('.term-window:not([hidden]) textarea');
-const tip = (page: Page) => page.locator('.tip');
+const tip = (page: Page) => page.locator('.icon-tip');
 const commandIcon = (page: Page) => page.locator('.step-card .cmd .prov').first();
 
 async function openLab(page: Page, scenario = 'install') {
@@ -58,9 +58,8 @@ test.describe('the tour', () => {
     // The page behind is out of reach.
     for (let n = 0; n < 6; n++) {
       await page.keyboard.press('Tab');
-      expect(
-        await page.evaluate(() => !document.activeElement!.closest('main .play > .term')),
-      ).toBe(true);
+      const behind = page.locator(':is(a, header, main, footer):focus-within');
+      await expect(behind.filter({ hasNot: page.locator('dialog.tour') })).toHaveCount(0);
     }
     await button(page, 'Next').focus();
     await page.keyboard.press('Enter');
@@ -132,6 +131,95 @@ test.describe('the tour', () => {
       }
     });
   }
+});
+
+test.describe('a window over the page', () => {
+  test('opens with a double click, and stays', async ({ page }) => {
+    await openLab(page);
+    await button(page, 'Take the tour').dblclick();
+    await page.waitForTimeout(300);
+    await expect(tour(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await button(page, 'Guide').dblclick();
+    await page.waitForTimeout(300);
+    await expect(guide(page)).toBeVisible();
+  });
+
+  test('stays when a text selection ends outside it', async ({ page }) => {
+    await openLab(page);
+    const select = async (text: string) => {
+      const from = (await page.getByText(text).first().boundingBox())!;
+      await page.mouse.move(from.x + 60, from.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(4, from.y + 12, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+    };
+    await button(page, 'Guide').click();
+    await select('It is in the MongoDB docs');
+    await expect(guide(page)).toBeVisible();
+    await guide(page).getByRole('button', { name: 'Take the tour' }).click();
+    await select('Each card is a simulated server');
+    await expect(tour(page)).toBeVisible();
+  });
+
+  test('keeps the page behind it where it is', async ({ page }) => {
+    await openLab(page);
+    await button(page, 'Take the tour').click();
+    await page.mouse.move(300, 600);
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+});
+
+test.describe('with a slow connection', () => {
+  /** Holds back what `match` picks, until the returned function is called. */
+  async function hold(page: Page, url: RegExp, match: (body: string) => boolean) {
+    let go = () => {};
+    const until = new Promise<void>((done) => (go = done));
+    await page.route(url, async (route) => {
+      const response = await route.fetch();
+      if (match(await response.text())) await until;
+      await route.fulfill({ response });
+    });
+    return go;
+  }
+  const lab = /\/play\/install[^?]*\.txt/;
+
+  test('the offer stays until the tour opens', async ({ page }) => {
+    const go = await hold(page, lab, () => true);
+    await page.goto('/about');
+    await button(page, 'Take the tour').click();
+    await expect(offer(page)).toContainText('Opening the lab');
+    go();
+    await expect(tour(page)).toBeVisible();
+    await expect(offer(page)).toBeHidden();
+  });
+
+  test('the tour does not come after the learner went elsewhere', async ({ page }) => {
+    const go = await hold(page, lab, () => true);
+    await page.goto('/about');
+    await button(page, 'Take the tour').click();
+    const nav = page.getByRole('navigation');
+    await nav.getByRole('link', { name: 'Privacy' }).click();
+    await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+    go();
+    await nav.getByRole('link', { name: 'Playground' }).click();
+    await expect(page.locator('.cards')).toBeVisible();
+    await expect(tour(page)).toHaveCount(0);
+    await expect(button(page, 'Take the tour')).toBeVisible();
+  });
+
+  test('the terminal takes the keys once it is there', async ({ page }) => {
+    const go = await hold(page, /\.js$/, (body) => body.includes('xterm-helper-textarea'));
+    await page.goto('/play/install');
+    await button(page, 'Take the tour').click();
+    for (const next of ['Next', 'Next', 'Go to the terminal']) await button(page, next).click();
+    await expect(page.locator('#terminal')).toBeFocused();
+    go();
+    await expect(terminal(page)).toBeFocused();
+  });
 });
 
 test('can be refused, and a lesson then offers the tour again', async ({ page }) => {
@@ -215,8 +303,16 @@ test.describe('the Guide', () => {
     await guide(page).getByLabel('Show the names beside the icons').check();
     await page.keyboard.press('Escape');
     await expect(name).toBeVisible();
-    const panel = page.locator('.lab-tab:not([hidden])');
-    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    // Nothing scrolls sideways, also at 400% zoom.
+    const over = (el: Element) => el.scrollWidth - el.clientWidth;
+    expect(await page.locator('.lab-tab:not([hidden])').evaluate(over)).toBe(0);
+    for (const path of ['/play/replica-set', '/modules/replica-set/start']) {
+      await page.goto(path);
+      for (const width of [320, 600, 960, 1280]) {
+        await page.setViewportSize({ width, height: 512 });
+        expect(await page.locator('html').evaluate(over), `${path} at ${width}`).toBe(0);
+      }
+    }
   });
 
   test('works while the browser blocks storage', async ({ page }) => {
@@ -256,6 +352,27 @@ test.describe('the tip of an icon', () => {
     await expect(tip(page)).toHaveCount(0);
   });
 
+  test('leaves the command above in reach', async ({ page }) => {
+    await openLab(page);
+    await page.getByRole('button', { name: /SELinux policy/ }).click();
+    await page.getByRole('button', { name: /Build the policy/ }).click();
+    const icons = page.locator('.step-card .cmd .prov');
+    await icons.nth(1).hover();
+    const [first, box] = [(await icons.nth(0).boundingBox())!, (await tip(page).boundingBox())!];
+    expect(box.x + box.width).toBeLessThanOrEqual(first.x);
+  });
+
+  test('stays for the keyboard while the mouse is elsewhere on the page', async ({ page }) => {
+    await openLab(page);
+    await page.locator('.step-card .step-head .prov').focus();
+    await page.keyboard.press('Tab');
+    await expect(tip(page)).toContainText('Not in docs');
+    await page.mouse.move(300, 400);
+    await page.mouse.move(310, 700);
+    await page.waitForTimeout(400);
+    await expect(tip(page)).toBeVisible();
+  });
+
   test('shows for the keyboard', async ({ page }) => {
     await openLab(page);
     await page.locator('.step-card .step-head .prov').focus();
@@ -279,8 +396,9 @@ test.describe('the tip of an icon', () => {
     await page.waitForTimeout(100);
     const icon = (await commandIcon(page).boundingBox())!;
     const box = (await tip(page).boundingBox())!;
-    const gap = box.y > icon.y ? box.y - icon.y - icon.height : icon.y - box.y - box.height;
-    expect(gap).toBeCloseTo(6, 0);
+    // At the left of a command's icon, on the same line.
+    expect(icon.x - box.x - box.width).toBeCloseTo(6, 0);
+    expect(box.y).toBeCloseTo(icon.y, 0);
   });
 
   test.describe('on a touch screen', () => {
@@ -323,7 +441,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(tip(page)).toBeVisible();
       await expectNoViolations(page);
       await button(page, 'Guide').click();
-      await expect(guide(page)).toContainText('This computer already asks for it.');
+      await expect(page.getByText('This computer already asks for it.')).toBeVisible();
       await expectNoViolations(page);
       await guide(page).getByRole('button', { name: 'Take the tour' }).click();
       for (const next of ['Next', 'Next', 'Go to the terminal']) {
@@ -340,7 +458,7 @@ test('shows the whole transcript', async ({ page }) => {
   await expect(page.locator('.xterm-rows')).toContainText('REDHAT_SUPPORT_PRODUCT_VERSION');
   await button(page, 'Transcript').click();
   const text = page.locator('.transcript pre');
-  // As tall as its text while that fits in the window. Safari made it 24px.
+  // As tall as its text while that fits in the window. With `flex: 1` Safari cuts it off.
   expect(await text.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
   expect(await text.evaluate((el) => getComputedStyle(el).flexBasis)).toBe('auto');
 });

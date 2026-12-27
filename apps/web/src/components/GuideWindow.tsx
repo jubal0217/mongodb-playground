@@ -7,6 +7,7 @@ import { change, useSettings } from '../settings/store';
 import { CloseIcon } from './Icons';
 import { IconKey } from './IconKey';
 import { useTour } from './tour';
+import { useClickOutside } from './useClickOutside';
 
 const THEMES: { id: Settings['theme']; label: string }[] = [
   { id: 'system', label: 'Same as this computer' },
@@ -19,7 +20,9 @@ export function GuideWindow() {
   const dialog = useRef<HTMLDialogElement>(null);
   const { theme, lessMotion, atOnce, iconNames } = useSettings();
   const { start } = useTour();
+  const content = useRef<HTMLDivElement>(null);
   const close = () => dialog.current!.close();
+  const outside = useClickOutside(content, close);
   return (
     <>
       <button
@@ -30,15 +33,8 @@ export function GuideWindow() {
       >
         Guide
       </button>
-      {/* The keyboard has Esc for a click beside the window. */}
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
-      <dialog
-        ref={dialog}
-        className="dialog guide"
-        aria-labelledby="h-guide"
-        onClick={(e) => e.target === e.currentTarget && close()}
-      >
-        <div className="guide-in">
+      <dialog ref={dialog} className="dialog guide" aria-labelledby="h-guide" {...outside}>
+        <div ref={content} className="guide-in">
           <div className="dialog-head">
             <h2 id="h-guide">Guide</h2>
             <button type="button" className="icon-btn" aria-label="Close the Guide" onClick={close}>
@@ -107,7 +103,7 @@ export function GuideWindow() {
             </fieldset>
             <Switch on={lessMotion} set={(lessMotion) => change({ lessMotion })}>
               Reduce motion <span className="muted">(output then shows at once too)</span>
-              <span className="os-still">This computer already asks for it.</span>
+              <span className="os-still muted small">This computer already asks for it.</span>
             </Switch>
             <Switch on={atOnce} set={(atOnce) => change({ atOnce })}>
               Show terminal output at once
