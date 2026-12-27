@@ -374,7 +374,11 @@ A dark block with light text (Ink on Paper, reversed), Title type, 2px corners, 
 
 ### Header
 
-The site's name in Barlow at subtitle size, the nav links, and the Guide button at the right end, on Sheet with a 1px Rule under it. The name has no label beside it: the home page's tagline, the About page and the footer say the project is unofficial.
+The site's name in Barlow at subtitle size, four nav links (Home, Modules, Playground, About), and the Guide button at the right end, on Sheet with a 1px Rule under it. The name has no label beside it: the home page's tagline, the About page and the footer say the project is unofficial.
+
+### Footer
+
+The legal text in two columns in Pencil at Small size, on Sheet with a 1px Rule above it. Under the second column are the links to the source code, Licensing and Privacy.
 
 ### Tab icon
 
@@ -418,9 +422,13 @@ A dialog with the terminal's text as plain mono text on `term-bg`, to read, sear
 
 A select-only combobox that names the lab you are in: Title type on Sheet, a 1px Rule Strong outline, 2px corners. Its list has the Tip shadow and 4px corners and gives each lab's number of servers. The lab you are in has a Signal Wash fill, and the option the keyboard is on has a 2px Signal Blue outline. The focus stays on the picker after a choice.
 
+### List of labs
+
+Under Playground, one column for each lab: its title, goal and size, then where the learner is in Title type ("Step 5 of 8", "Not started" or "Complete"), the lab panel's progress bar, and a button to Start, Continue or Open it. A lab that was started also has Reset. The home page shows the same words beside each lab's size, and its first button continues the lab used last. Until the page knows the saved labs, these parts stay out of sight.
+
 ### Reset
 
-A secondary button that turns into a question in place, with "Start again" and "Cancel". Cancel has the focus first, and Esc cancels. Starting again deletes the lab's saved copy too.
+A secondary button that turns into a question in place, with a button to go ahead and "Cancel". Cancel has the focus first, and Esc cancels. A reset deletes the lab's saved copy too. In the lab, the lab starts again. In the list of labs, the question takes the place of the buttons, and Start gets the focus afterwards.
 
 ### Saving
 

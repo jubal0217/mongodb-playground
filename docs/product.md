@@ -22,7 +22,7 @@ The steps follow the official 9.0 pages in their order, and every step links to 
 
 ## Operating Context
 
-The site is a static export on Vercel. Learners use it in a desktop browser. The browser saves a lab after each command, and a reload brings it back. Its servers keep running in between, as real ones would. The settings in the Guide, the answer to the offer of the tour, and whether the message about the Notes tab is still needed stay in the browser's storage too. The site has no accounts and sends nothing to a server.
+The site is a static export on Vercel. Learners use it in a desktop browser. The browser saves a lab after each command, and a reload brings it back. Its servers keep running in between, as real ones would. The Playground page lists the labs with the step each one is at, and the home page leads back to the one used last. The settings in the Guide, the answer to the offer of the tour, and whether the message about the Notes tab is still needed stay in the browser's storage too. The site has no accounts and sends nothing to a server.
 
 ## Capabilities and Constraints
 

@@ -48,9 +48,9 @@ Other scripts, all run from the repository root:
 | `docs/`     | Decision records and project documents            |
 | `.github/`  | CI workflows, issue and PR templates, CODEOWNERS  |
 
-## How progress is stored
+## How labs are saved
 
-A lab runs in the page you have open, and the browser saves it after each command. You can close the page and continue another day. There are no accounts and nothing is sent to a server. Safari deletes what a site saved when you haven't used the site for seven days. A way to move your labs to another computer comes later.
+A lab runs in the page you have open, and the browser saves it after each command. You can close the page and continue another day. There are no accounts and nothing is sent to a server. Safari deletes what a site saved when you haven't used the site for seven days. The Playground page lists your labs and how far each one is.
 
 ## Licenses
 

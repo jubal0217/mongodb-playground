@@ -1,6 +1,6 @@
 # 0011. Progress is saved in the browser only
 
-Status: Accepted
+Status: Superseded by [0013](0013-saved-labs-only.md)
 
 Date: 2026-12-06
 

@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           saves a lab after each command, and you can continue it another day. The saved copy has
           the lab&apos;s servers, your steps and notes, what you typed and what the terminal showed.
           An answer to a password question isn&apos;t in it, but a password inside a command is.
-          Reset in the lab deletes the copy.
+          Reset deletes the copy.
         </p>
         <p>
           The browser also keeps your settings from the Guide, your answer to the offer of the tour,
