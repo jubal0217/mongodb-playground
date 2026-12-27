@@ -11,6 +11,7 @@ import '../styles/globals.css';
 import { Footer } from '../components/Footer';
 import { GuideWindow } from '../components/GuideWindow';
 import { Nav } from '../components/Nav';
+import { Preload } from '../components/Preload';
 import { Tip } from '../components/Tip';
 import { TourProvider, Welcome } from '../components/tour';
 import { early } from '../settings/settings';
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The script in the head adds the learner's settings to this element before React sees it.
     <html lang="en" suppressHydrationWarning>
       <head>
+        <Preload fonts={['body', 'display600', 'display700']} />
         <script dangerouslySetInnerHTML={{ __html: early() }} />
       </head>
       <body>

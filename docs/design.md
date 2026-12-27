@@ -319,7 +319,7 @@ Each pair must reach its minimum ratio in light and in dark (the dark value of e
 
 **Mono Font:** Atkinson Hyperlegible Mono, for the terminal, commands and file contents, and nothing else.
 
-All three are open fonts served from the site itself.
+All three are open fonts served from the site itself. Each page preloads the ones it starts with, so its text doesn't move when they arrive.
 
 ### Hierarchy
 
