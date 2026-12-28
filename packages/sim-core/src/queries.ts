@@ -209,27 +209,30 @@ export function hostsEntry(sv: Server, name: string): string[] {
 export const unitEnabled = (sv: Server, unit: string, target = 'multi-user.target'): boolean =>
   `/etc/systemd/system/${target}.wants/${unit}` in sv.fs.files;
 
-/** Whether a unit logged a line with this text since the server started. */
-export const logged = (sv: Server, unit: string, text: string): boolean =>
-  sv.systemd.journal.some((e) => e.unit === unit && e.msg.includes(text));
+/** What mongod said of mistakes in its settings, as far as the learner has looked it up. */
+export const reasonsSeen = (sv: Server): string[] => [...(sv.worked.reasons ?? [])];
+
+/** Whether a unit logged a line like this since the server started. */
+export const logged = (sv: Server, unit: string, line: RegExp): boolean =>
+  sv.systemd.journal.some((e) => e.unit === unit && line.test(e.msg));
+
+type KnownUser = Omit<MongoUser, 'credential' | 'id'>;
+const known = ({ user, db, roles, loggedIn, wrongPasswords }: MongoUser): KnownUser => ({
+  user,
+  db,
+  roles,
+  loggedIn,
+  wrongPasswords,
+});
 
 /** The users of the running mongod, or none while it is stopped. */
-export const users = (sv: Server): Omit<MongoUser, 'credential' | 'id'>[] =>
-  !sv.mongod
-    ? []
-    : storeOf(sv).users.map(({ user, db, roles, loggedIn, wrongPasswords }) => ({
-        user,
-        db,
-        roles,
-        loggedIn,
-        wrongPasswords,
-      }));
+export const users = (sv: Server): KnownUser[] => (sv.mongod ? storeOf(sv).users.map(known) : []);
 
-/** The names of the users in mongod.conf's data directory, whether mongod runs or not. */
-export function usersInDataDirectory(sv: Server): string[] {
+/** The users in mongod.conf's data directory, whether mongod runs or not. */
+export function usersInDataDirectory(sv: Server): KnownUser[] {
   const conf = mongodConfig(sv);
   const path = sv.mongod?.dbPath ?? (conf?.ok ? conf.options.get('storage.dbPath') : undefined);
-  return (sv.mongodStore?.[path ?? '/var/lib/mongo']?.users ?? []).map((u) => u.user);
+  return (sv.mongodStore?.[path ?? '/var/lib/mongo']?.users ?? []).map(known);
 }
 
 export const documentCount = (sv: Server, db: string, collection: string): number =>
@@ -270,7 +273,13 @@ export const tunedProfiles = (sv: Server): string[] => [...tunedState(sv).profil
 export const tunedWouldSet = (sv: Server, name: string): Record<string, string> | null =>
   profileSettings(sv, name);
 
-export const restarted = (sv: Server): boolean => sv.booted !== undefined;
+/** The server restarted, and none of the files in these directories or paths changed since. */
+export const restartedWith = (sv: Server, paths: readonly string[]): boolean =>
+  sv.booted !== undefined &&
+  !Object.entries(sv.fs.files).some(
+    ([path, { mtime = 0 }]) =>
+      mtime > sv.booted! && paths.some((p) => path === p || path.startsWith(`${p}/`)),
+  );
 
 /** The same as ranInShell, for commands typed since the server last restarted. */
 export const ranSinceRestart = (sv: Server, re: RegExp): boolean =>

@@ -100,11 +100,12 @@
     "retrieved": "2026-12-09",
     "notes": "The host used cgroup v1, so status shows no Memory: or CPU: lines and the journal no \"Consumed ... CPU time\" lines. RHEL 9.8 on a VM uses cgroup v2 and prints both; the lab prints them with made-up numbers. Format of both from src/systemctl/systemctl-show.c and src/core/unit.c in redhat-plumbers/systemd-rhel9 at tag v252-67.6.",
     "files": [
-      "mongod-service.txt",
+      "bad-unit.txt",
       "mongod-failures.txt",
-      "polkit.txt",
+      "mongod-service.txt",
+      "oneshot-unit.txt",
       "polkit-actions.txt",
-      "oneshot-unit.txt"
+      "polkit.txt"
     ]
   },
   "mongod-9.0.9": {
@@ -311,7 +312,7 @@
     ],
     "terminal": "200 columns, 60 rows, TERM=xterm-256color, LANG=en_US.UTF-8",
     "retrieved": "2026-12-28",
-    "notes": "The passwords typed were \"secret one\" (myUserAdmin), \"secret two\" (myTester) and \"bad\". mongosh shows a star for each character. After passwordPrompt() the result follows on the row of the stars, and an error overwrites them. The soft limit warning comes from the containers. login.txt joins three sessions. documents.txt ran without access control on the data directory of create-admin.txt, so admin is bigger than on a new server. errors.txt is copied from the journal, the log and mongosh, by hand.",
+    "notes": "The passwords typed were \"secret one\" (myUserAdmin), \"secret two\" (myTester) and \"bad\". mongosh shows a star for each character. After passwordPrompt() the result follows on the row of the stars, and an error overwrites them. The soft limit warning comes from the containers. login.txt joins three sessions. documents.txt ran without access control on the data directory of create-admin.txt, so admin is bigger than on a new server. errors.txt is copied from the journal, the log and mongosh, by hand. rights.txt comes from mongosh --eval on other mongods in the same kind of container: rights in other databases, a keyFile without security.authorization, a shutdown over the network, and errors and projections of documents.",
     "files": [
       "create-admin.txt",
       "documents.txt",
@@ -319,6 +320,7 @@
       "localhost-exception.txt",
       "login.txt",
       "no-login.txt",
+      "rights.txt",
       "roles.txt"
     ]
   },

@@ -18,7 +18,7 @@ Enter password
 **************
 #type: first password
 { ok: 1 }
-#hint: myUserAdmin is there without all of the tutorial's roles. Give it both:
+#hint: myUserAdmin doesn't have the two roles of the tutorial. Give it exactly these:
 admin> db.updateUser("myUserAdmin", { roles: [ { role: "userAdminAnyDatabase", db: "admin" }, { role: "readWriteAnyDatabase", db: "admin" } ] })
 { ok: 1 }
 #hint: Stop mongod from mongosh. The connection ends with it:
@@ -46,7 +46,7 @@ Enter password: ************
 #type: nor this one
 MongoServerError: Authentication failed.
 #note: There is a user myUserAdmin in the admin database, so the password is wrong.
-#hint: The password was wrong again. If you don't remember it, start mongod without access control, and give myUserAdmin a new one. The steps after that turn access control on again:
+#hint: The password was wrong again. If you don't remember it, give myUserAdmin a new one. Turn access control off for now. Later steps turn it on again:
 [cloud-user@mongodb0 ~]$ sudo sed -i 's/authorization: enabled/authorization: disabled/' /etc/mongod.conf
 [cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
 [cloud-user@mongodb0 ~]$ mongosh --port 27017 --quiet
@@ -69,4 +69,4 @@ Enter password: ***************
 test> db.createUser({ user: "myTester", pwd: "typed", roles: ["read"] })
 { ok: 1 }
 test> exit
-#hint: Only a user administrator may do this now, so log in as myUserAdmin first. myTester is there without all of the tutorial's roles. Give it both:
+#hint: Only a user administrator may do this now, so log in as myUserAdmin first. myTester doesn't have the two roles of the tutorial. Give it exactly these:

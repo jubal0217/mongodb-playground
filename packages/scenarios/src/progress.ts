@@ -1,4 +1,4 @@
-import type { Playground } from '@playground/sim-core';
+import type { Playground, Server } from '@playground/sim-core';
 import { queries } from '@playground/sim-core';
 import type { Docmap, Scenario, Step, Verdict } from './define';
 import { commandsOf, serversOf } from './define';
@@ -119,7 +119,15 @@ export function nextHint(
   const h = st.hint!({ pg, server, why, cmd: (id) => commandsOf(docmap, id) });
   const on = h.on ?? server;
   const first = question(pg) ?? elsewhere(pg, on) ?? mongosh(pg, on, h.where === 'mongosh', h.type);
-  return { step, server, on, first, text: h.text, type: h.type };
+  // The session is in that database already.
+  const there = h.type.length > 1 && h.type[0] === `use ${pg.servers[on]!.mongosh?.db}`;
+  return { step, server, on, first, text: h.text, type: there ? h.type.slice(1) : h.type };
+}
+
+/** How to open mongosh on a server: with the port when its mongod has another one. */
+export function openMongosh(sv: Server): string {
+  const port = queries.mongodOptions(sv)?.['net.port'] ?? '27017';
+  return port === '27017' ? 'mongosh' : `mongosh --port ${port}`;
 }
 
 /** What to type goes on a server the terminal isn't on. */
@@ -151,11 +159,11 @@ function mongosh(pg: Playground, server: number, wanted: boolean, type: string[]
     const why = wanted ? 'it is connected to another server' : 'the next command is for the shell';
     return { kind: 'exit', text: `Leave mongosh: ${why}.`, type: 'exit' };
   }
-  if (!open && wanted && type[0] !== 'mongosh') {
+  if (!open && wanted) {
     return {
       kind: 'mongosh',
       text: 'Start mongosh, since this command runs in it.',
-      type: 'mongosh',
+      type: openMongosh(pg.servers[server]!),
     };
   }
   return null;

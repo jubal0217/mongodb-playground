@@ -14,6 +14,7 @@ import {
 } from './checks';
 import type { Command, Hint, HintContext, Verdict } from './define';
 import { defineScenario, no, ok } from './define';
+import { openMongosh } from './progress';
 import { withMongodb } from './start';
 
 const NODES = [{ name: 'mongodb0', ip: '10.0.0.10', hostname: 'mongodb0.example.net' }];
@@ -25,9 +26,16 @@ const TYPO = /^\s+prot:/m;
 
 const server = (pg: Playground, k: number): Server => pg.servers[k]!;
 
-/** The mistake the lab asks for has been made: mongod met it at a start. */
+/** What mongod says of the mistake the lab asks for. */
+const MISTAKE = /^Unrecognized option: \S+\.prot$/;
+
+/** The reason was looked up: journalctl or systemctl status showed it. */
+const looked = (pg: Playground, k: number): boolean =>
+  queries.reasonsSeen(server(pg, k)).some((r) => MISTAKE.test(r));
+
+/** The mistake has been made: mongod met it at a start. */
 const broken = (pg: Playground, k: number): boolean =>
-  queries.logged(server(pg, k), 'mongod.service', 'Unrecognized option: net.prot');
+  looked(pg, k) || queries.logged(server(pg, k), 'mongod.service', MISTAKE);
 
 /** A step before the mistake stays done from the moment it is in the file. */
 const until =
@@ -108,15 +116,6 @@ function checkedAgain(pg: Playground, k: number): Verdict {
   return asked.length > 1 ? ok : no('not-asked');
 }
 
-/** The reason was looked up after the mistake was typed. */
-function looked(pg: Playground, k: number): Verdict {
-  const { bash } = server(pg, k).worked;
-  const mistake = bash.findLastIndex((l) => /\bprot\b/.test(l) && !/\bprot:?\/port/.test(l));
-  return bash.slice(mistake + 1).some((l) => typed('journalctl [^;&|]*mongod').test(l))
-    ? ok
-    : no('not-looked');
-}
-
 export const mongodConf = defineScenario({
   id: 'mongod-conf',
   title: 'Change the settings in mongod.conf',
@@ -152,11 +151,17 @@ export const mongodConf = defineScenario({
       commands: connectAnd('conf-connect', 'conf-running'),
       check: ranInMongosh(/\b(getCmdLineOpts|serverCmdLineOpts)\b/),
       hint: (c) =>
-        startFirst(c) ?? {
-          text: 'Ask the running mongod for the settings it started with:',
-          type: c.cmd('conf-running'),
-          where: 'mongosh',
-        },
+        startFirst(c) ??
+        (queries.mongoshAtHome(c.pg, c.server)
+          ? {
+              text: 'Ask the running mongod for the settings it started with:',
+              type: c.cmd('conf-running'),
+              where: 'mongosh',
+            }
+          : {
+              text: 'Connect, and ask the running mongod for the settings it started with:',
+              type: [openMongosh(server(c.pg, c.server)), ...c.cmd('conf-running')],
+            }),
     },
     {
       id: 'change-port',
@@ -215,6 +220,7 @@ export const mongodConf = defineScenario({
       id: 'make-a-typo',
       title: 'Make a typo on purpose',
       docs: ['conf-typo', 'conf-typo-restart'],
+      onPurpose: true,
       check: (pg, k) => (broken(pg, k) ? ok : no('not-broken')),
       hint: (c) =>
         TYPO.test(confText(c))
@@ -231,21 +237,36 @@ export const mongodConf = defineScenario({
       id: 'find-the-reason',
       title: 'Find the reason',
       docs: ['conf-journal'],
-      check: looked,
-      hint: (c) => ({
-        text: "The restart printed nothing, but mongod isn't running. The journal has what it said:",
-        type: c.cmd('conf-journal'),
-      }),
+      onPurpose: true,
+      check: (pg, k) => (looked(pg, k) ? ok : no('not-looked')),
+      hint: (c) =>
+        queries.mongodFailed(c.pg, c.server)
+          ? {
+              text: "The restart printed nothing, but mongod isn't running. The journal has what it said:",
+              type: c.cmd('conf-journal'),
+            }
+          : {
+              text: 'The journal still has what mongod said about the typo. Look for it there:',
+              type: ['sudo journalctl -u mongod | grep Unrecognized'],
+            },
     },
     {
       id: 'put-it-right',
       title: 'Put it right',
       docs: ['conf-fix-typo', 'conf-fix-restart'],
+      onPurpose: true,
       check: (pg, k) => {
+        if (!broken(pg, k)) return no('no-mistake');
         const v = readable(pg, k);
         return v.ok ? mongodStartedWith(pg, k, WANTED) : v;
       },
       hint: (c) => {
+        if (c.why === 'no-mistake') {
+          return {
+            text: 'The typo comes first. Make it, and restart:',
+            type: [...c.cmd('conf-typo'), ...c.cmd('conf-typo-restart')],
+          };
+        }
         const text = confText(c);
         const [fix, restart] = [c.cmd('conf-fix-typo'), c.cmd('conf-fix-restart')];
         if (TYPO.test(text)) {

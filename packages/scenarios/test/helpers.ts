@@ -29,10 +29,17 @@ export function follow(pg: Playground, { first, on, type }: NextHint): Playgroun
   );
 }
 
-/** Follows only the hints until there are none left, or throws after `limit`. Returns the hints. */
+/** Types only the first command of a hint, as a learner does who looks at the hint each time. */
+export const followOne = (pg: Playground, h: NextHint): Playground =>
+  follow(pg, { ...h, type: h.first ? [] : h.type.slice(0, 1) });
+
+/**
+ * Follows only the hints until there are none left, or throws after `limit`. Returns the hints.
+ * With `one`, it asks for the hint again after each command.
+ */
 export function walk(
   sc: Scenario,
-  opts: { optional?: boolean; limit?: number; from?: Playground } = {},
+  opts: { optional?: boolean; limit?: number; from?: Playground; one?: boolean } = {},
 ): { pg: Playground; hints: NextHint[] } {
   let pg = opts.from ?? begin(sc);
   const hints: NextHint[] = [];
@@ -40,7 +47,7 @@ export function walk(
     const h = nextHint(sc, pg, DOCMAP, { optional: opts.optional });
     if (!h) return { pg, hints };
     hints.push(h);
-    pg = follow(pg, h);
+    pg = (opts.one ? followOne : follow)(pg, h);
   }
   throw new Error(
     `${sc.id}: still not finished after ${hints.length} hints; last: ${JSON.stringify(hints.at(-1))}`,

@@ -5,7 +5,7 @@ import { imageStatus } from './settings';
 import type { Call, Cmd, Session } from '../shell/run';
 import { runScript } from '../shell/run';
 import { bytes, relative, timespan, timestamp } from '../systemd/format';
-import { shortLine } from '../systemd/journal';
+import { shortLine, shownReasons } from '../systemd/journal';
 import type { JobHooks } from '../systemd/jobs';
 import { reloadUnit, startUnit, stopUnit } from '../systemd/jobs';
 import type { Unit } from '../systemd/manager';
@@ -15,6 +15,7 @@ import {
   daemonReload,
   enabledState,
   exitName,
+  hasCommand,
   loadUnit,
   newJob,
   setting,
@@ -308,8 +309,13 @@ function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number 
     case 'restart':
     case 'try-restart':
     case 'reload': {
-      const u = loadUnit(sv, name);
-      if (!u) {
+      let u = loadUnit(sv, name);
+      if (u && !hasCommand(u)) {
+        // systemd reads a file it refused again, without a daemon-reload.
+        delete sv.systemd.loaded[name];
+        u = loadUnit(sv, name);
+      }
+      if (!u || (verb === 'stop' && !hasCommand(u))) {
         const loaded = verb === 'stop' ? 'not loaded' : 'not found';
         c.err(
           `Failed to ${verb === 'try-restart' ? 'try-restart' : verb} ${name}: Unit ${name} ${loaded}.\n`,
@@ -345,7 +351,9 @@ function one(c: Call, sv: Server, verb: string, name: string, f: Flags): number 
         f.hooks,
       );
       if (!r.ok) {
-        c.err(r.message);
+        c.err(
+          verb === 'start' ? r.message : r.message.replace('Failed to start', 'Failed to restart'),
+        );
         return 1;
       }
       return 0;
@@ -402,7 +410,9 @@ export function status(
   const desc = setting(u, 'Unit', 'Description');
   const out: string[] = [`${dot} ${u.name}${desc ? ` - ${desc}` : ''}`];
   out.push(
-    `     Loaded: loaded (${u.path}; ${enabledState(sv, u)}; preset: ${PRESET[u.name] ?? 'disabled'})`,
+    !hasCommand(u)
+      ? `     Loaded: bad-setting (Reason: Unit ${u.name} has a bad unit file setting.)`
+      : `     Loaded: loaded (${u.path}; ${enabledState(sv, u)}; preset: ${PRESET[u.name] ?? 'disabled'})`,
   );
   let active = `     Active: ${st.active}${st.active === st.sub ? '' : ` (${st.sub})`}`;
   if (st.result !== 'success') active += ` (Result: ${st.result})`;
@@ -441,6 +451,7 @@ export function status(
   const entries = sv.systemd.journal.filter((e) => e.unit === u.name).slice(-n);
   let cut = false;
   if (entries.length && n > 0) {
+    shownReasons(sv, entries);
     out.push('');
     for (const e of entries) {
       const l = shortLine(e, width);

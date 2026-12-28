@@ -109,14 +109,23 @@ function allows({ role, db }: Role, action: Action, on: string): boolean {
   );
 }
 
+/** Something to do, and the database to do it in. */
+export type Right = [action: Action, db: string];
+
+/** For a right in every database: no role of one database has it. */
+export const ANY_DATABASE = '';
+
 /** Who a mongosh session is logged in as. */
 export interface Login {
   user: string;
   db: string;
 }
 
-export const accessControl = (sv: Server): boolean =>
-  sv.mongod?.options['security.authorization'] === 'enabled';
+/** On with security.authorization, and also with a keyFile unless authorization is off. */
+export function accessControl(sv: Server): boolean {
+  const { 'security.authorization': on, 'security.keyFile': key } = sv.mongod?.options ?? {};
+  return on === 'enabled' || (!!key && on === undefined);
+}
 
 /** Before the first user exists, a connection from the server itself may create one. */
 export const localhostException = (store: Store, local: boolean): boolean =>
@@ -140,7 +149,8 @@ export function access(
     if (!localhostException(storeOf(sv), local)) return 'log in first';
     return action === 'listDatabases' ||
       action === 'replSet' ||
-      ((action === 'createUser' || action === 'grantRole') && db === 'admin')
+      action === 'grantRole' ||
+      (action === 'createUser' && db === 'admin')
       ? 'yes'
       : 'not allowed';
   }

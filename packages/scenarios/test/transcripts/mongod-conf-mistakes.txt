@@ -54,7 +54,7 @@ Dec 08 09:01:59 mongodb0.example.net systemd[1]: mongod.service: Main proces…E
 Dec 08 09:01:59 mongodb0.example.net systemd[1]: mongod.service: Failed with…e'.
 Dec 08 09:01:59 mongodb0.example.net systemd[1]: mongod.service: Consumed 28…me.
 Hint: Some lines were ellipsized, use -l to show in full.
-#hint: The restart printed nothing, but mongod isn't running. The journal has what it said:
+#hint: Turn prot back into port, and restart:
 [cloud-user@mongodb0 ~]$ sudo journalctl -u mongod | tail -n 3
 Dec 08 09:01:59 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
 Dec 08 09:01:59 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.

@@ -4,7 +4,8 @@ import { databaseSizes, openStore, storeOf } from '../mongod/store';
 import type { Server } from '../playground';
 import { databases } from '../replset/commands';
 import type { Ev } from './ev';
-import { allow, missingArg, newId, notActedOut, nowMs, reach, SKIP } from './ev';
+import { inspect } from './inspect';
+import { allow, commandText, missingArg, newId, notActedOut, nowMs, reach, SKIP } from './ev';
 import { DATABASES, notPrimaryOrSecondary, replicationOn, ShellError } from './server';
 import type { Arr, Obj, Value } from './value';
 import { arr, asNumber, fromServer, getProp, isArr, isObj, isUndef, obj, setProp } from './value';
@@ -17,16 +18,14 @@ import { arr, asNumber, fromServer, getProp, isArr, isObj, isUndef, obj, setProp
 /** The databases a session may see, with their sizes. */
 export function databaseList(ev: Ev): [string, number][] {
   const server = reach(ev);
-  if (replicationOn(server)) {
-    if (!server.repl?.config) throw notPrimaryOrSecondary();
-    return databases(ev.pg, server);
-  }
-  const all = databaseSizes(server, nowMs(ev) / 1000, DATABASES);
-  if (!accessControl(server)) return all;
   const { login, target } = ev.sess;
   const local = !!target?.loopback;
   if (access(server, login, local, 'listDatabases', 'admin') === 'log in first')
     allow(ev, server, 'listDatabases', 'admin', () => [['listDatabases', 1]]);
+  const set = replicationOn(server);
+  if (set && !server.repl?.config) throw notPrimaryOrSecondary();
+  const all = set ? databases(ev.pg, server) : databaseSizes(server, nowMs(ev) / 1000, DATABASES);
+  if (!accessControl(server)) return all;
   // Without the right to list them all, a user gets the databases it can do something in.
   if (
     rolesOf(server, login).some((r) => /AnyDatabase$|^root$|^cluster(Monitor|Admin)$/.test(r.role))
@@ -117,6 +116,48 @@ function select(docs: readonly Obj[], filter: Value): Obj[] | string {
 /** A copy for the screen, so that a variable holding it can't change what the server has. */
 const sent = (doc: Obj): Obj => fromServer(plain(doc)) as Obj;
 
+/**
+ * The fields a projection leaves: the ones it names, or all but those, and `_id` unless it says
+ * no. Null when it has something the lab doesn't act out.
+ */
+function project(ev: Ev, docs: Obj[], projection: Value | undefined): Obj[] | null {
+  if (projection === undefined || !isObj(projection) || !projection.keys.length) return docs;
+  const wants = projection.keys.map((path) => {
+    const v = projection.props[path]!;
+    return { path, on: typeof v === 'boolean' ? v : asNumber(v) === null ? null : !!asNumber(v) };
+  });
+  const odd = wants.find((w) => w.on === null || /\$/.test(w.path));
+  if (odd) {
+    notActedOut(ev, `${odd.path} in a projection`);
+    return null;
+  }
+  const fields = wants.filter((w) => w.path !== '_id');
+  const keep = (fields[0] ?? wants[0]!).on!;
+  const other = fields.find((w) => w.on !== keep);
+  if (other) {
+    const [is, isnt] = keep ? ['inclusion', 'exclusion'] : ['exclusion', 'inclusion'];
+    throw new ShellError(
+      'MongoServerError',
+      `Cannot do ${isnt} on field ${other.path} in ${is} projection`,
+    );
+  }
+  const id = wants.find((w) => w.path === '_id')?.on ?? true;
+  const pick = (doc: Obj, at: string): Obj => {
+    const out = obj([], true);
+    for (const key of doc.keys) {
+      const path = at + key;
+      const v = doc.props[key]!;
+      const named = path === '_id' ? id === keep : fields.some((f) => f.path === path);
+      const inside = fields.some((f) => f.path.startsWith(`${path}.`));
+      if (named ? keep : path === '_id' ? id : !keep && !inside) setProp(out, key, v);
+      else if (inside && isObj(v)) setProp(out, key, pick(v, `${path}.`));
+      else if (inside && !keep) setProp(out, key, v);
+    }
+    return out;
+  };
+  return docs.map((d) => pick(d, ''));
+}
+
 interface Place {
   ev: Ev;
   server: Server;
@@ -128,7 +169,7 @@ const inPlace = (p: Place): Collection | undefined =>
   storeOf(p.server).collections[`${p.db}.${p.name}`];
 
 /** The document as the server stores it: `_id` first, made up when there is none. */
-function insert(p: Place, docs: Obj[]): Value[] {
+function insert(p: Place, docs: Obj[], many = false): Value[] {
   const stored = docs.map((d) => {
     const id = getProp(d, '_id');
     const own = plain(d) as Obj;
@@ -145,16 +186,49 @@ function insert(p: Place, docs: Obj[]): Value[] {
   ]);
   const { collections } = openStore(p.server);
   const c = (collections[`${p.db}.${p.name}`] ??= { docs: [], since: nowMs(p.ev) / 1000 });
+  const ids: Value[] = [];
   for (const d of stored) {
     const id = getProp(d, '_id');
-    if (c.docs.some((x) => same(getProp(x, '_id'), id)))
-      throw new ShellError(
-        'MongoServerError',
-        `E11000 duplicate key error collection: ${p.db}.${p.name} index: _id_ dup key: { _id: ${JSON.stringify(id)} }`,
-      );
+    if (c.docs.some((x) => same(getProp(x, '_id'), id))) {
+      const why = `E11000 duplicate key error collection: ${p.db}.${p.name} index: _id_ dup key: { _id: ${commandText(id)} }`;
+      throw many ? bulkError(p.ev, why, ids, d) : new ShellError('MongoServerError', why);
+    }
     c.docs.push(d);
+    ids.push(id);
   }
-  return stored.map((d) => getProp(d, '_id'));
+  return ids;
+}
+
+/** The error of insertMany(), which says how far it got: documents before the failed one stay. */
+function bulkError(ev: Ev, errmsg: string, ids: Value[], op: Obj): ShellError {
+  const counts = ['matched', 'modified', 'deleted', 'upserted'].map((name): [string, Value] => [
+    `${name}Count`,
+    0,
+  ]);
+  const result = obj([
+    ['insertedCount', ids.length],
+    ...counts,
+    ['upsertedIds', obj([])],
+    ['insertedIds', obj(ids.map((id, k) => [String(k), id]))],
+  ]);
+  const error = obj([
+    [
+      'err',
+      obj([
+        ['index', ids.length],
+        ['code', 11000],
+        ['errmsg', errmsg],
+        ['errInfo', { t: 'undefined' }],
+        ['op', op],
+      ]),
+    ],
+  ]);
+  return new ShellError('MongoBulkWriteError', errmsg, undefined, undefined, [
+    `Result: BulkWriteResult ${inspect(result, { deep: true, uri: ev.sess.uri })}`,
+    `Write Errors: [\n${inspect(error, { deep: true, uri: ev.sess.uri })
+      .replace(/^/, 'WriteError ')
+      .replace(/^/gm, '  ')}\n]`,
+  ]);
 }
 
 /** mongosh adds the `_id` it made at the end of the document it sends. */
@@ -178,10 +252,11 @@ export function cursorMethod(ev: Ev, cursor: Arr, name: string, args: Value[]): 
       return cursor;
     case 'limit':
     case 'skip': {
-      const n = asNumber(args[0] ?? 0) ?? 0;
-      const items =
-        name === 'skip' ? cursor.items.slice(n) : n ? cursor.items.slice(0, n) : cursor.items;
-      return { ...cursor, items };
+      const { all = [], limit = 0, skip = 0 } = cursor.cursor!;
+      // The server skips first and then limits, in whichever order they were called.
+      const next = { all, limit, skip, [name]: Math.abs(asNumber(args[0] ?? 0) ?? 0) };
+      const items = all.slice(next.skip, next.limit ? next.skip + next.limit : undefined);
+      return { ...cursor, items, cursor: next };
     }
     default:
       return notActedOut(ev, `find().${name}()`);
@@ -238,12 +313,14 @@ export function collectionMethod(
   if (name.startsWith('system.')) return notActedOut(ev, `db.${name}.${method}()`);
   switch (method) {
     case 'find': {
-      const docs = found('find');
-      return docs ? { ...arr(docs.map(sent), true), cursor: true } : SKIP;
+      const docs = found('find')?.map(sent);
+      const all = docs && project(ev, docs, args[1]);
+      return all ? { ...arr(all, true), cursor: { all } } : SKIP;
     }
     case 'findOne': {
-      const docs = found('find');
-      return docs ? (docs[0] ? sent(docs[0]) : null) : SKIP;
+      const docs = found('find')?.slice(0, 1).map(sent);
+      const all = docs && project(ev, docs, args[1]);
+      return all ? (all[0] ?? null) : SKIP;
     }
     case 'countDocuments':
       return found('aggregate')?.length ?? SKIP;
@@ -270,7 +347,12 @@ export function collectionMethod(
           'MongoInvalidArgumentError',
           'Argument "docs" must be an array of documents',
         );
-      const ids = insert(p, docs.items);
+      if (!docs.items.length)
+        throw new ShellError(
+          'MongoInvalidArgumentError',
+          'Invalid BulkOperation, Batch cannot be empty',
+        );
+      const ids = insert(p, docs.items, true);
       return fromServer(
         obj([
           ['acknowledged', true],

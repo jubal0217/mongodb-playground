@@ -1,0 +1,116 @@
+#playground: standalone
+# Rights that cross databases, your own user, and the errors of documents, compared with
+# fixtures/reference/access-control-9.0.9/rights.txt.
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#security:/security:\n  authorization: enabled/' /etc/mongod.conf; sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> use admin
+switched to db admin
+admin> db.createUser({user:"root1",pwd:"x",roles:["root"]})
+{ ok: 1 }
+admin> db.auth("root1", "x")
+{ ok: 1 }
+admin> use test
+switched to db test
+test> db.createUser({user:"ua",pwd:"x",roles:["userAdmin"]})
+{ ok: 1 }
+test> db.createUser({user:"t",pwd:"x",roles:["readWrite"]})
+{ ok: 1 }
+test> db.logout()
+{ ok: 1 }
+test> db.auth("ua", "x")
+{ ok: 1 }
+test> db.grantRolesToUser("ua",[{role:"root",db:"admin"}])
+MongoServerError[Unauthorized]: not authorized on test to execute command { grantRolesToUser: "ua", roles: [ { role: "root", db: "admin" } ], lsid: { id: UUID("7f892b28-4361-460a-a47d-8f5584697714") }, $db: "test" }
+#note: ua is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+test> db.createUser({user:"n",pwd:"x",roles:[{role:"root",db:"admin"}]})
+MongoServerError[Unauthorized]: not authorized on test to execute command { createUser: "n", pwd: "xxx", roles: [ { role: "root", db: "admin" } ], lsid: { id: UUID("7f892b28-4361-460a-a47d-8f5584697714") }, $db: "test" }
+#note: ua is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+test> db.createUser({user:"n3",pwd:"x",roles:[]})
+{ ok: 1 }
+test> db.updateUser("n3",{roles:["read"]})
+MongoServerError[Unauthorized]: not authorized on test to execute command { updateUser: "n3", roles: [ "read" ], lsid: { id: UUID("7f892b28-4361-460a-a47d-8f5584697714") }, $db: "test" }
+#note: ua is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+test> db.revokeRolesFromUser("ua",[{role:"root",db:"admin"}])
+MongoServerError[Unauthorized]: not authorized on test to execute command { revokeRolesFromUser: "ua", roles: [ { role: "root", db: "admin" } ], lsid: { id: UUID("7f892b28-4361-460a-a47d-8f5584697714") }, $db: "test" }
+#note: ua is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+test> db.grantRolesToUser("n3",["read"])
+{ ok: 1 }
+test> db.changeUserPassword("n3","z")
+{ ok: 1 }
+test> db.logout()
+{ ok: 1 }
+test> db.auth("t", "x")
+{ ok: 1 }
+test> db.getUser("t")
+{
+  _id: 'test.t',
+  userId: UUID('5ec75cfe-1d76-4673-8f80-f8a0ccceea0a'),
+  user: 't',
+  db: 'test',
+  roles: [ { role: 'readWrite', db: 'test' } ],
+  mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+}
+test> db.getUser("ua")
+MongoServerError[Unauthorized]: not authorized on test to execute command { usersInfo: { user: "ua", db: "test" }, lsid: { id: UUID("7f892b28-4361-460a-a47d-8f5584697714") }, $db: "test" }
+#note: t is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+test> db.getUsers()
+MongoServerError[Unauthorized]: not authorized on test to execute command { usersInfo: 1, lsid: { id: UUID("7f892b28-4361-460a-a47d-8f5584697714") }, $db: "test" }
+#note: t is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+test> db.foo.insertOne({_id:ObjectId("65aa65aa65aa65aa65aa65aa")})
+{
+  acknowledged: true,
+  insertedId: ObjectId('65aa65aa65aa65aa65aa65aa')
+}
+test> db.foo.insertOne({_id:ObjectId("65aa65aa65aa65aa65aa65aa")})
+MongoServerError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: ObjectId('65aa65aa65aa65aa65aa65aa') }
+test> db.foo.insertOne({_id:"a"})
+{ acknowledged: true, insertedId: 'a' }
+test> db.foo.insertOne({_id:"a"})
+MongoServerError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: "a" }
+test> db.foo.insertMany([{_id:5}])
+{ acknowledged: true, insertedIds: { '0': 5 } }
+test> db.foo.insertMany([{_id:15},{_id:5}])
+Uncaught:
+MongoBulkWriteError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 5 }
+Result: BulkWriteResult {
+  insertedCount: 1,
+  matchedCount: 0,
+  modifiedCount: 0,
+  deletedCount: 0,
+  upsertedCount: 0,
+  upsertedIds: {},
+  insertedIds: { '0': 15 }
+}
+Write Errors: [
+  WriteError {
+    err: {
+      index: 1,
+      code: 11000,
+      errmsg: 'E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 5 }',
+      errInfo: undefined,
+      op: { _id: 5 }
+    }
+  }
+]
+test> db.foo.insertMany([])
+MongoInvalidArgumentError: Invalid BulkOperation, Batch cannot be empty
+test> db.bar.insertMany([{_id:1,a:1,b:2,c:{d:1,e:2}},{_id:2,a:2,b:3},{_id:3,a:3,b:4}]).acknowledged
+true
+test> db.bar.find({},{a:1,_id:0})
+[ { a: 1 }, { a: 2 }, { a: 3 } ]
+test> db.bar.find({},{a:0,_id:0})
+[ { b: 2, c: { d: 1, e: 2 } }, { b: 3 }, { b: 4 } ]
+test> db.bar.find({},{"c.d":1,_id:0})
+[ { c: { d: 1 } }, {}, {} ]
+test> db.bar.findOne({},{b:1,_id:0})
+{ b: 2 }
+test> db.bar.find({},{_id:0}).limit(1).skip(1)
+[ { a: 2, b: 3 } ]
+test> db.bar.find({},{a:1,b:0})
+MongoServerError: Cannot do exclusion on field b in inclusion projection
+test> db.bar.find({},{_id:0,a:1}).limit(-2)
+[ { a: 1 }, { a: 2 } ]
+test> db.bar.find({},{a:1})
+[ { _id: 1, a: 1 }, { _id: 2, a: 2 }, { _id: 3, a: 3 } ]
+test> db.bar.find({},{a:{$slice:1}})
+(the lab doesn't act out a in a projection yet)

@@ -38,7 +38,7 @@ net:
 ## Enterprise-Only Options
 
 #auditLog:
-#hint: Start mongosh, since this command runs in it. Ask the running mongod for the settings it started with:
+#hint: Connect, and ask the running mongod for the settings it started with:
 [cloud-user@mongodb0 ~]$ mongosh
 Current Mongosh Log ID:	6b17c71e70259f6986619a80
 Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3

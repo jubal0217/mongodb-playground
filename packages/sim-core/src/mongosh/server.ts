@@ -21,6 +21,8 @@ export class ShellError {
     public message: string,
     public codeName?: string,
     public cause?: ShellError,
+    /** What mongosh prints of the error's own fields at its prompt. */
+    public details: string[] = [],
   ) {}
 }
 

@@ -72,6 +72,21 @@ function profileActive(pg: Playground, k: number): Verdict {
   return fits(sectors(now)) ? ok : no('old');
 }
 
+/** The profile is in use, and the read-ahead it gives was looked at. */
+function profileChecked(pg: Playground, k: number): Verdict {
+  const active = profileActive(pg, k);
+  if (!active.ok) return active;
+  const { bash } = server(pg, k).worked;
+  const switched = bash.findLastIndex((l) => typed('tuned-adm profile').test(l));
+  const look = /\bblockdev [^;&|]*--(?:getra|report)|\bcat [^;&|]*read_ahead_kb/;
+  return bash.slice(Math.max(switched, 0)).some((l) => look.test(l)) ? ok : no('not-looked');
+}
+
+/** Where the settings of this lab are kept. A restart shows something once they are all there. */
+const KEPT = ['/etc/sysctl.conf', '/etc/sysctl.d', '/etc/tuned', '/etc/systemd/system'];
+const restartedSince = (pg: Playground, k: number): boolean =>
+  queries.restartedWith(server(pg, k), KEPT);
+
 /** A sysctl key has its value now, and will have it after a restart. */
 const sysctlKept =
   (key: string, good: (value: string) => boolean) =>
@@ -147,10 +162,16 @@ export const osConfig = defineScenario({
       title: 'Start the service',
       docs: ['os-thp-reload', 'os-thp-start'],
       check: hugePages,
-      hint: (c) => ({
-        text: 'Have systemd read the new file, then start the service:',
-        type: [...c.cmd('os-thp-reload'), ...c.cmd('os-thp-start')],
-      }),
+      hint: (c) => {
+        const { bash } = server(c.pg, c.server).worked;
+        const written = bash.findLastIndex((l) => l.includes('/etc/systemd/system/'));
+        return bash.slice(written + 1).some((l) => typed('systemctl daemon-reload').test(l))
+          ? { text: 'systemd knows the file now. Start the service:', type: c.cmd('os-thp-start') }
+          : {
+              text: 'Have systemd read the new file, then start the service:',
+              type: [...c.cmd('os-thp-reload'), ...c.cmd('os-thp-start')],
+            };
+      },
     },
     {
       id: 'check-huge-pages',
@@ -214,14 +235,20 @@ export const osConfig = defineScenario({
       id: 'use-profile',
       title: 'Switch to the profile',
       docs: ['os-tuned-use', 'os-read-ahead-check'],
-      check: profileActive,
-      hint: (c) => ({
-        text:
-          c.why === 'old'
-            ? 'TuneD runs the profile as it was before you changed the file. Switch to it again:'
-            : 'Have TuneD use your profile:',
-        type: c.cmd('os-tuned-use'),
-      }),
+      check: profileChecked,
+      hint: (c) =>
+        c.why === 'not-looked'
+          ? {
+              text: 'TuneD runs your profile. Look at the read-ahead the disk has now:',
+              type: c.cmd('os-read-ahead-check'),
+            }
+          : {
+              text:
+                c.why === 'old'
+                  ? 'TuneD runs the profile as it was before you changed the file. Switch to it again:'
+                  : 'Have TuneD use your profile:',
+              type: c.cmd('os-tuned-use'),
+            },
     },
     {
       id: 'swappiness',
@@ -293,7 +320,7 @@ export const osConfig = defineScenario({
       id: 'restart-server',
       title: 'Restart the server',
       docs: ['os-restart', 'os-log-in-again'],
-      check: (pg, k) => (queries.restarted(server(pg, k)) ? ok : no('not-restarted')),
+      check: (pg, k) => (restartedSince(pg, k) ? ok : no('not-restarted')),
       hint: restartHint,
     },
     {
@@ -302,9 +329,14 @@ export const osConfig = defineScenario({
       docs: ['os-values', 'os-read-ahead-again', 'os-connect-again'],
       check: (pg, k) => {
         const sv = server(pg, k);
-        if (!queries.restarted(sv)) return no('not-restarted');
+        if (!restartedSince(pg, k)) return no('not-restarted');
         if (!sv.mongod) return mongodStartedWith(pg, k);
-        if (!queries.ranSinceRestart(sv, typed('(?:sysctl|cat [^;&|]*/proc/sys/)')))
+        if (
+          !queries.ranSinceRestart(
+            sv,
+            typed('(?:sysctl (?!-[pw]\\b|--(?:system|load|write))\\S+|cat [^;&|]*/proc/sys/)'),
+          )
+        )
           return no('not-looked');
         return queries.ranSinceRestart(sv, typed('mongosh')) ? ok : no('not-connected');
       },

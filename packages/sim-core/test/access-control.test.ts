@@ -1,7 +1,7 @@
 import { createHash, createHmac, pbkdf2Sync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { echoOf, endOfInput, exec, interrupt, prompt } from '../src';
+import { catchUp, echoOf, endOfInput, exec, interrupt, prompt } from '../src';
 import type { Playground } from '../src';
 import { credential, matches, sha256 } from '../src/mongod/scram';
 import { asksPassword } from '../src/mongosh/users';
@@ -220,5 +220,50 @@ describe('shutting mongod down from mongosh', () => {
     // A member waits 15 seconds before it stops.
     expect(pg.clock - before).toBeGreaterThanOrEqual(15);
     expect(pg.replsets!.rs0!.primary).not.toBe(0);
+  });
+});
+
+describe('rights, as recorded in rights.txt', () => {
+  const file = recorded('rights.txt');
+
+  it('asks for a login with a key file alone, on a replica set too', () => {
+    let pg = run(
+      PLAYGROUNDS.standalone!(),
+      'echo abcdef | sudo tee /etc/mongod.key',
+      "sudo sed -i 's/^#security:/security:\\n  keyFile: \\/etc\\/mongod.key/; s/^#replication:/replication:\\n  replSetName: rs0/' /etc/mongod.conf",
+      'sudo systemctl restart mongod',
+      'mongosh --quiet',
+      'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] })',
+    );
+    pg = catchUp(pg, pg.start + pg.clock + 15);
+    pg = run(pg, 'use admin', 'db.createUser({ user: "me", pwd: "x", roles: ["root"] })');
+    for (const [line, says] of [
+      ['show dbs', 'Command listDatabases requires authentication'],
+      ['show users', 'Command usersInfo requires authentication'],
+      ['rs.status().ok', 'Command replSetGetStatus requires authentication'],
+    ] as const) {
+      expect(file).toContain(`--- ${line}\nMongoServerError: ${says}`);
+      expect(shown(pg, line)).toBe(`MongoServerError[Unauthorized]: ${says}`);
+    }
+    pg = run(pg, 'db.auth("me", "x")');
+    expect(shown(pg, 'show dbs')).toMatch(/^admin /);
+  });
+
+  it('stops mongod from another server only with access control', () => {
+    const says = 'shutdown must run from localhost when running db without auth';
+    expect(file).toContain(says);
+    let pg = PLAYGROUNDS['three-servers-replset-ready']!();
+    pg = run(pg, 'mongosh --quiet --host mongodb1.example.net');
+    expect(shown(pg, 'db.adminCommand({ shutdown: 1 })')).toBe(
+      `MongoServerError[Unauthorized]: ${says}`,
+    );
+    expect(pg.servers[1]!.mongod).toBeTruthy();
+  });
+
+  it('keeps no password typed inside a command in its record of what worked', () => {
+    const pg = run(secured(), 'mongosh --quiet -u myUserAdmin -p "secret one"', 'use admin');
+    const next = run(pg, 'p = "TOPSECRET"; db.changeUserPassword("myUserAdmin", p)');
+    expect(JSON.stringify(next.servers[0]!.worked)).not.toContain('TOPSECRET');
+    expect(next.servers[0]!.worked.mongosh.at(-1)).toBe('changeUserPassword(');
   });
 });

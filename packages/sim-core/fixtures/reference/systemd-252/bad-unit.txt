@@ -1,0 +1,24 @@
+# try-empty.service with only "[Unit]" in its file, as root. '$ ' starts each command.
+$ systemctl daemon-reload
+$ systemctl start try-empty
+Failed to start try-empty.service: Unit try-empty.service has a bad unit file setting.
+See system logs and 'systemctl status try-empty.service' for details.
+### exit 1
+$ systemctl status try-empty
+○ try-empty.service
+     Loaded: bad-setting (Reason: Unit try-empty.service has a bad unit file setting.)
+     Active: inactive (dead)
+
+Dec 28 16:29:07 mongodb0.example.net systemd[1]: try-empty.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+Dec 28 16:29:07 mongodb0.example.net systemd[1]: try-empty.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+### exit 3
+$ systemctl restart try-empty
+Failed to restart try-empty.service: Unit try-empty.service has a bad unit file setting.
+See system logs and 'systemctl status try-empty.service' for details.
+### exit 1
+$ systemctl stop try-empty
+Failed to stop try-empty.service: Unit try-empty.service not loaded.
+### exit 5
+$ printf '[Service]\nExecStart=/bin/true\n' > /etc/systemd/system/try-empty.service
+$ systemctl start try-empty
+$ # It started without a daemon-reload.

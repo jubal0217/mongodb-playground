@@ -36,8 +36,8 @@ export interface Arr {
   t: 'array';
   items: Value[];
   server?: boolean;
-  /** What find() gives: mongosh prints a page of it at a time. */
-  cursor?: boolean;
+  /** What find() gives: mongosh prints a page of it at a time. It keeps all it found for skip(). */
+  cursor?: { all: Value[]; limit?: number; skip?: number };
 }
 
 export type Bson =

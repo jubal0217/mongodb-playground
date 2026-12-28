@@ -55,6 +55,8 @@ export interface Step {
   optional?: boolean;
   /** What a run of optional steps is about, in our words. The panel shows them as one group. */
   group?: string;
+  /** A mistake made on purpose, or its repair: nothing to do again on a real server. */
+  onPurpose?: boolean;
   /** The commands of the step on a server, when they aren't those of `docs` as they stand. */
   commands?(server: number, cmd: HintContext['cmd']): Command[];
   check?(pg: Playground, server: number): Verdict;

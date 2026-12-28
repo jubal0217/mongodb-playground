@@ -1,5 +1,5 @@
-import { ADMIN_ROLES, roleExists, rolesOf } from '../mongod/auth';
-import type { Login } from '../mongod/auth';
+import { ADMIN_ROLES, ANY_DATABASE, roleExists, rolesOf } from '../mongod/auth';
+import type { Login, Right } from '../mongod/auth';
 import { mongodLog } from '../mongod/log';
 import type { MongoUser, Role } from '../mongod/store';
 import { findUser, openStore, randomHex, randomUuid, storeOf } from '../mongod/store';
@@ -37,9 +37,20 @@ function userDoc(u: MongoUser): Obj {
   ]);
 }
 
+/** Users of a database, or one of them. Everyone may look at their own. */
 function usersOf(ev: Ev, db: string, name?: string): Obj[] {
   const server = reach(ev);
-  allow(ev, server, 'viewUser', db, () => [['usersInfo', name ?? 1]]);
+  const { login } = ev.sess;
+  if (name === undefined || login?.user !== name || login.db !== db) {
+    const who: Value =
+      name === undefined
+        ? 1
+        : obj([
+            ['user', name],
+            ['db', db],
+          ]);
+    allow(ev, server, 'viewUser', db, () => [['usersInfo', who]]);
+  }
   return storeOf(server)
     .users.filter((u) => u.db === db && (name === undefined || u.user === name))
     .map((u) => fromServer(userDoc(u)) as Obj);
@@ -65,6 +76,10 @@ export function showRoles(ev: Ev, db: string): Value {
     ),
   );
 }
+
+/** The right to give or take roles is one in each role's own database. */
+const inRoles = (v: Value, db: string): Right[] =>
+  isArr(v) ? v.items.map((r) => ['grantRole', isObj(r) ? String(getProp(r, 'db')) : db]) : [];
 
 /** Roles as typed: a name for one of this database, or a document. Throws on one that isn't there. */
 function readRoles(v: Value, db: string): Role[] {
@@ -120,11 +135,18 @@ function createUser(ev: Ev, db: string, arg: Value | undefined): Value {
   const server = reach(ev);
   const user = String(getProp(doc, 'user'));
   const wanted = getProp(doc, 'roles');
-  allow(ev, server, 'createUser', db, () => [
-    ['createUser', user],
-    ['pwd', 'xxx'],
-    ['roles', wanted],
-  ]);
+  allow(
+    ev,
+    server,
+    'createUser',
+    db,
+    () => [
+      ['createUser', user],
+      ['pwd', 'xxx'],
+      ['roles', wanted],
+    ],
+    [['createUser', db], ...inRoles(wanted, db)],
+  );
   const roles = readRoles(wanted, db);
   const secret = hash(ev, getProp(doc, 'pwd'));
   const store = openStore(server);
@@ -147,11 +169,22 @@ function updateUser(ev: Ev, db: string, name: Value | undefined, change: Value |
   if (change === undefined || !isObj(change)) throw missingArg('Database.updateUser', 1);
   const server = reach(ev);
   const [pwd, roles] = [getProp(change, 'pwd'), getProp(change, 'roles')];
-  allow(ev, server, isUndef(pwd) ? 'grantRole' : 'changePassword', db, () => [
-    ['updateUser', user],
-    ...(isUndef(pwd) ? [] : ([['pwd', 'xxx']] as [string, Value][])),
-    ...(isUndef(roles) ? [] : ([['roles', roles]] as [string, Value][])),
-  ]);
+  allow(
+    ev,
+    server,
+    'changePassword',
+    db,
+    () => [
+      ['updateUser', user],
+      ...(isUndef(pwd) ? [] : ([['pwd', 'xxx']] as [string, Value][])),
+      ...(isUndef(roles) ? [] : ([['roles', roles]] as [string, Value][])),
+    ],
+    [
+      ...(isUndef(pwd) ? [] : ([['changePassword', db]] as Right[])),
+      // New roles take the place of all others, which takes the right in every database.
+      ...(isUndef(roles) ? [] : ([['grantRole', ANY_DATABASE]] as Right[])),
+    ],
+  );
   const u = existing(server, user, db);
   if (!isUndef(roles)) u.roles = readRoles(roles, db);
   if (!isUndef(pwd)) {
@@ -170,11 +203,19 @@ function changeRoles(
   const user = nameArg(args[0], method);
   if (args[1] === undefined) throw missingArg(`Database.${method}`, 1);
   const server = reach(ev);
-  allow(ev, server, 'grantRole', db, () => [
-    [method, user],
-    ['roles', args[1]!],
-  ]);
-  const roles = readRoles(args[1], db);
+  const wanted = args[1];
+  allow(
+    ev,
+    server,
+    'grantRole',
+    db,
+    () => [
+      [method, user],
+      ['roles', wanted],
+    ],
+    inRoles(wanted, db),
+  );
+  const roles = readRoles(wanted, db);
   const u = existing(server, user, db);
   const others = u.roles.filter((r) => !roles.some((x) => x.role === r.role && x.db === r.db));
   u.roles = method === 'grantRolesToUser' ? [...others, ...roles] : others;
@@ -322,9 +363,11 @@ export const USER_METHODS = [
 /** Commands with a password in them, which mongosh leaves out of its history. */
 export const SENSITIVE = /\b(createUser|auth|updateUser|changeUserPassword|connect|Mongo)\b/;
 
-/** What the lab keeps of a command that worked: of one with a password in it, only its name. */
-export const kept = (src: string): string =>
-  SENSITIVE.test(src) ? src.slice(0, src.indexOf('(') + 1) : src;
+/** What the lab keeps of a command that worked: of one with a password in it, only the method. */
+export const kept = (src: string): string => {
+  const [, method] = SENSITIVE.exec(src) ?? [];
+  return method ? `${method}(` : src;
+};
 
 const ASKS = new Set(['createUser', 'auth', 'updateUser', 'changeUserPassword']);
 

@@ -1,15 +1,6 @@
 import { queries } from '@playground/sim-core';
 import type { Playground, Server } from '@playground/sim-core';
-import {
-  addUnder,
-  confText,
-  configHint,
-  LOOK,
-  mongodStartedWith,
-  readable,
-  restore,
-  startFirst,
-} from './checks';
+import { addUnder, confText, configHint, mongodStartedWith, readable, startFirst } from './checks';
 import type { Hint, HintContext, Verdict } from './define';
 import { defineScenario, no, ok } from './define';
 import { withMongodb } from './start';
@@ -66,25 +57,60 @@ const authorizationInFile = (pg: Playground, k: number): Verdict => {
   return conf?.ok && conf.options.get('security.authorization') === 'enabled' ? ok : no('missing');
 };
 
+/** A user who may manage all the others, itself included. */
+const manages = ({ db, roles }: { db: string; roles: readonly { role: string; db: string }[] }) =>
+  db === 'admin' &&
+  roles.some((r) => r.db === 'admin' && ['userAdminAnyDatabase', 'root'].includes(r.role));
+
+/** The password of the user administrator was wrong more than once, and not right since. */
+const lostPassword = (pg: Playground, k: number): boolean =>
+  queries
+    .usersInDataDirectory(server(pg, k))
+    .some((u) => u.user === ADMIN.user && u.db === ADMIN.db && (u.wrongPasswords ?? 0) > 1);
+
 /** The user can't be asked for: mongod is stopped on the way to access control. */
 const between = (pg: Playground, k: number): boolean =>
   !server(pg, k).mongod && queries.usersInDataDirectory(server(pg, k)).length > 0;
 
 /** mongod is stopped, or is past that: a restart is all it needs with the setting in the file. */
-const stopped = (pg: Playground, k: number): Verdict =>
-  secured(pg, k) || between(pg, k) || authorizationInFile(pg, k).ok ? ok : no('running');
+function stopped(pg: Playground, k: number): Verdict {
+  if (secured(pg, k)) return ok;
+  if (lostPassword(pg, k)) return no('lost-password');
+  return between(pg, k) || authorizationInFile(pg, k).ok ? ok : no('running');
+}
 
-/** A session that may do this: with access control on, one logged in as the user administrator. */
+/** What only a user administrator may do once access control is on, and the way there. */
 function asAdmin(c: HintContext, type: string[], text: string): Hint {
-  const sess = server(c.pg, c.server).mongosh;
-  if (!secured(c.pg, c.server) || sess?.login?.user === ADMIN.user) {
-    return { text, type, where: 'mongosh' };
+  const sv = server(c.pg, c.server);
+  const login = sv.mongosh?.login;
+  const users = queries.users(sv);
+  if (!secured(c.pg, c.server)) return { text, type, where: 'mongosh' };
+  // Before there is a user, a connection from the server itself may create one.
+  if (!users.length) {
+    return { text, type: login ? ['db.logout()', ...type] : type, where: 'mongosh' };
   }
-  const lost = forgotten(c, ADMIN);
-  if (lost) return lost;
+  const admin = users.find((u) => u.user === ADMIN.user && u.db === ADMIN.db);
+  if (!admin || !manages(admin)) {
+    return unlock(c, `Access control is on, and ${ADMIN.user} can't manage users yet.`);
+  }
+  if (login?.user === ADMIN.user && login.db === ADMIN.db) return { text, type, where: 'mongosh' };
+  return (
+    forgotten(c, ADMIN) ?? {
+      text: `Only a user administrator may do this now, so log in as ${ADMIN.user} first. ${text}`,
+      type: [...c.cmd('user-log-in-admin'), ...type],
+    }
+  );
+}
+
+/** Access control off for now: the way on when nobody who can log in may change the users. */
+function unlock(c: HintContext, why: string): Hint {
+  const off = [
+    "sudo sed -i 's/authorization:.*/authorization: disabled/' /etc/mongod.conf",
+    'sudo systemctl restart mongod',
+  ];
   return {
-    text: `Only a user administrator may do this now, so log in as ${ADMIN.user} first. ${text}`,
-    type: [...c.cmd('user-log-in-admin'), ...type],
+    text: `${why} Turn access control off for now. Later steps turn it on again:`,
+    type: authorizationInFile(c.pg, c.server).ok ? off : off.slice(1),
   };
 }
 
@@ -102,7 +128,7 @@ function userHint(c: HintContext, want: Wanted, id: string): Hint {
     return asAdmin(
       c,
       [`use ${want.db}`, `db.updateUser("${want.user}", { roles: [ ${roles} ] })`],
-      `${want.user} is there without all of the tutorial's roles. Give it both:`,
+      `${want.user} doesn't have the two roles of the tutorial. Give it exactly these:`,
     );
   }
   return asAdmin(
@@ -118,7 +144,9 @@ function authorizationHint(c: HintContext): Hint {
   const text = confText(c);
   if (/^\s+authorization:/m.test(text)) {
     return {
-      text: 'authorization takes enabled or disabled, and nothing else. Set it to enabled:',
+      text: /authorization: *["']?disabled/.test(text)
+        ? 'mongod.conf has access control turned off. Set authorization to enabled:'
+        : 'authorization takes enabled or disabled, and nothing else. Set it to enabled:',
       type: ["sudo sed -i 's/authorization:.*/authorization: enabled/' /etc/mongod.conf"],
     };
   }
@@ -139,32 +167,27 @@ function authorizationHint(c: HintContext): Hint {
       };
 }
 
-/**
- * The way on when a password was wrong more than once: another try, or a new password. Changing
- * the user administrator's takes a start without access control, as on a real server.
- */
+/** The way on when a password was wrong more than once: another try, or a new password. */
 function forgotten(c: HintContext, { user, db }: Wanted): Hint | null {
   const found = queries.users(server(c.pg, c.server)).find((u) => u.user === user && u.db === db);
   if ((found?.wrongPasswords ?? 0) < 2) return null;
-  const change = `db.changeUserPassword("${user}", passwordPrompt())`;
-  if (user !== ADMIN.user) {
-    return asAdmin(
+  if (user === ADMIN.user) {
+    return unlock(
       c,
-      [`use ${db}`, change],
-      `The password of ${user} was wrong again. If you don't remember it, give ${user} a new one:`,
+      `The password was wrong again. If you don't remember it, give ${user} a new one.`,
     );
   }
-  return {
-    text: `The password was wrong again. If you don't remember it, start mongod without access control, and give ${user} a new one. The steps after that turn access control on again:`,
-    type: [
-      "sudo sed -i 's/authorization: enabled/authorization: disabled/' /etc/mongod.conf",
-      'sudo systemctl restart mongod',
-      ...c.cmd('user-connect'),
-      `use ${db}`,
-      change,
-    ],
-  };
+  return asAdmin(
+    c,
+    newPassword({ user, db }),
+    `The password of ${user} was wrong again. If you don't remember it, give ${user} a new one:`,
+  );
 }
+
+const newPassword = ({ user, db }: { user: string; db: string }): string[] => [
+  `use ${db}`,
+  `db.changeUserPassword("${user}", passwordPrompt())`,
+];
 
 export const createUser = defineScenario({
   id: 'create-user',
@@ -203,11 +226,18 @@ export const createUser = defineScenario({
       title: 'Shut mongod down',
       docs: ['user-shutdown'],
       check: stopped,
-      hint: (c) => ({
-        text: 'Stop mongod from mongosh. The connection ends with it:',
-        type: c.cmd('user-shutdown'),
-        where: 'mongosh',
-      }),
+      hint: (c) =>
+        c.why === 'lost-password'
+          ? (startFirst(c) ?? {
+              text: `mongod doesn't ask for a login now. Give ${ADMIN.user} a new password:`,
+              type: newPassword(ADMIN),
+              where: 'mongosh',
+            })
+          : {
+              text: 'Stop mongod from mongosh. The connection ends with it:',
+              type: c.cmd('user-shutdown'),
+              where: 'mongosh',
+            },
     },
     {
       id: 'turn-on-access-control',
@@ -223,12 +253,8 @@ export const createUser = defineScenario({
       check: (pg, k) =>
         mongodStartedWith(pg, k, { options: { 'security.authorization': 'enabled' } }),
       hint: (c) => {
-        if (c.why === 'failed') {
-          return {
-            text: "mongod didn't start. Its status or the end of its log has the reason: fix that and start it again. If you can't, remove the package and install it again, which brings back the original mongod.conf:",
-            type: restore(c, ...LOOK),
-          };
-        }
+        const failed = c.why === 'failed' && startFirst(c);
+        if (failed) return failed;
         return c.why === 'old-config'
           ? {
               text: 'mongod.conf has access control on, but mongod read the file before. Restart it:',
@@ -310,13 +336,19 @@ export const createUser = defineScenario({
         queries.refused(server(pg, k)).some((r) => r.user === TESTER.user && r.command === 'insert')
           ? ok
           : no('not-tried'),
-      hint: (c) =>
-        asTester(
-          c,
-          'reporting',
-          c.cmd('user-try-reporting').slice(1),
-          `${TESTER.user} may only read in reporting. Try to insert there:`,
-        ),
+      hint: (c) => {
+        const tester = queries.users(server(c.pg, c.server)).find((u) => u.user === TESTER.user);
+        // With another role the insert would work, and the step shows nothing.
+        const more = tester?.roles.some((r) => r.db !== 'test' && r.role !== 'read');
+        return more
+          ? userHint({ ...c, why: 'roles' }, TESTER, 'user-create-tester')
+          : asTester(
+              c,
+              'reporting',
+              c.cmd('user-try-reporting').slice(1),
+              `${TESTER.user} may only read in reporting. Try to insert there:`,
+            );
+      },
     },
   ],
   proof: (pg) => {

@@ -1,3 +1,4 @@
+import type { Server } from '../playground';
 import { ellipsize, shortTime } from './format';
 
 /** One journal entry. Times are milliseconds since 1970 (UTC). */
@@ -23,6 +24,15 @@ export type Explain =
   | { kind: 'success' }
   | { kind: 'failed'; result: string }
   | { kind: 'exited'; command: string; status: number };
+
+/** Remembers what mongod said of its settings, for the scenarios: a restart empties the journal. */
+export function shownReasons(sv: Server, entries: readonly JournalEntry[]): void {
+  for (const { msg } of entries) {
+    if (!/^(?:Unrecognized option|Error parsing|BadValue)/.test(msg)) continue;
+    const seen = (sv.worked.reasons ??= []);
+    if (!seen.includes(msg)) seen.push(msg);
+  }
+}
 
 const SUPPORT = 'https://access.redhat.com/support';
 

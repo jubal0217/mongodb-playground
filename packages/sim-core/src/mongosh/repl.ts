@@ -442,7 +442,7 @@ export function formatError(e: ShellError, interactive: boolean): string {
  * return, so on screen a one-line error overwrites it; a longer one leaves "Uncaught:" above.
  */
 function printError(ev: Ev, e: ShellError): void {
-  const text = formatError(e, ev.interactive);
+  const text = [formatError(e, ev.interactive), ...(ev.interactive ? e.details : [])].join('\n');
   if (!ev.interactive) ev.write(text + '\n', 'err');
   else ev.write(`${text.includes('\n') ? 'Uncaught:\n' : ''}${text}\n`, 'err');
   note(ev, e);
@@ -1168,7 +1168,12 @@ function shutdown(ev: Ev, db: string): Value {
   if (db !== 'admin')
     throw serverError('shutdown may only be run against the admin database.', 'Unauthorized');
   allow(ev, server, 'shutdown', db, () => [['shutdown', 1]]);
-  const { host, port } = ev.sess.target!;
+  const { host, port, loopback } = ev.sess.target!;
+  if (!loopback && !accessControl(server))
+    throw serverError(
+      'shutdown must run from localhost when running db without auth',
+      'Unauthorized',
+    );
   shutdownMongod(ev.pg, server, nowMs(ev), ev.sess.conn);
   // It worked, though all that comes back is the end of the connection.
   ev.client.worked.mongosh.push(kept(ev.src));

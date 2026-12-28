@@ -1,4 +1,4 @@
-import type { Action } from '../mongod/auth';
+import type { Action, Right } from '../mongod/auth';
 import { access } from '../mongod/auth';
 import { mongodLog } from '../mongod/log';
 import { randomUuid } from '../mongod/store';
@@ -155,9 +155,14 @@ export function allow(
   action: Action,
   db: string,
   command: () => [string, Value][],
+  /** The rights it takes, where those are in other databases, as for the roles it gives. */
+  rights: Right[] = [[action, db]],
 ): void {
   const { sess } = ev;
-  const answer = access(server, sess.login, !!sess.target?.loopback, action, db);
+  const answers = rights.map(([act, on]) =>
+    access(server, sess.login, !!sess.target?.loopback, act, on),
+  );
+  const answer = answers.find((a) => a !== 'yes') ?? 'yes';
   if (answer === 'yes') return;
   const doc = command();
   (ev.client.worked.refused ??= []).push({ command: doc[0]![0], db, user: sess.login?.user });

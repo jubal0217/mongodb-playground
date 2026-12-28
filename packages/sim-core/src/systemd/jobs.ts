@@ -4,7 +4,7 @@ import { onStart, onStop } from '../replset/set';
 import type { Playground, Server } from '../playground';
 import { timespan } from './format';
 import type { Unit } from './manager';
-import { exitName, journal, newPid, sdLog, setting, unitState } from './manager';
+import { exitName, hasCommand, journal, newPid, sdLog, setting, unitState } from './manager';
 
 /**
  * Start and stop jobs, with the journal entries systemd 252 writes for them, as recorded on
@@ -67,6 +67,12 @@ export function startUnit(
   const name = u.name;
   const st = unitState(server, name);
   if (st.active === 'active') return { ok: true };
+  if (!hasCommand(u)) {
+    const why = 'Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.';
+    sdLog(server, t, name, `${name}: ${why}`);
+    const message = `Failed to start ${name}: Unit ${name} has a bad unit file setting.\nSee system logs and 'systemctl status ${name}' for details.\n`;
+    return { ok: false, message };
+  }
   st.starts = st.starts.filter((s) => t - s < 10 * MS);
   if (st.starts.length >= 5) {
     // unit_test_start_limit(): a failure result from before is kept, else start-limit-hit.
@@ -92,8 +98,8 @@ export function startUnit(
 
   if (type === 'oneshot') {
     sdLog(server, t, name, `Starting ${description(u)}...`, { kind: 'start-begin', job });
-    const m = /^\/(?:usr\/)?bin\/(?:ba)?sh -c '([^']*)'$/.exec(cmd);
-    const status = m ? hooks.sh(m[1]!) : 0;
+    const m = /^\/(?:usr\/)?bin\/(?:ba)?sh -c (?:'([^']*)'|"([^"$\\]*)")$/.exec(cmd);
+    const status = m ? hooks.sh(m[1] ?? m[2]!) : 0;
     const te = t + 6;
     if (status === 0) {
       const remain = /^(yes|true|1|on)$/.test(setting(u, 'Service', 'RemainAfterExit') ?? '');

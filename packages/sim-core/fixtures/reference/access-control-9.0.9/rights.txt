@@ -1,0 +1,135 @@
+# mongosh 2.14.3 and mongod 9.0.9 with access control, one `mongosh --quiet --eval` per line.
+# In the database test, "ua" has userAdmin and "t" has readWrite. LSID stands for the session's id.
+--- ua: db.grantRolesToUser("ua",[{role:"root",db:"admin"}])
+MongoServerError: not authorized on test to execute command { grantRolesToUser: "ua", roles: [ { role: "root", db: "admin" } ], LSID, $db: "test" }
+--- ua: db.createUser({user:"n",pwd:"x",roles:[{role:"root",db:"admin"}]})
+MongoServerError: not authorized on test to execute command { createUser: "n", pwd: "xxx", roles: [ { role: "root", db: "admin" } ], LSID, $db: "test" }
+--- ua: db.createUser({user:"n2",pwd:"x",roles:[{role:"read",db:"other"}]})
+MongoServerError: not authorized on test to execute command { createUser: "n2", pwd: "xxx", roles: [ { role: "read", db: "other" } ], LSID, $db: "test" }
+--- ua: db.createUser({user:"n3",pwd:"x",roles:[]})
+{ ok: 1 }
+--- ua: db.updateUser("n3",{roles:[{role:"read",db:"other"}]})
+MongoServerError: not authorized on test to execute command { updateUser: "n3", roles: [ { role: "read", db: "other" } ], LSID, $db: "test" }
+--- ua: db.updateUser("n3",{roles:["read"]})
+MongoServerError: not authorized on test to execute command { updateUser: "n3", roles: [ "read" ], LSID, $db: "test" }
+--- ua: db.revokeRolesFromUser("ua",[{role:"root",db:"admin"}])
+MongoServerError: not authorized on test to execute command { revokeRolesFromUser: "ua", roles: [ { role: "root", db: "admin" } ], LSID, $db: "test" }
+--- t: db.getUser("t")
+{
+  _id: 'test.t',
+  userId: UUID('3c1ff4df-0dd5-49f9-abce-29d5d748465d'),
+  user: 't',
+  db: 'test',
+  roles: [ { role: 'readWrite', db: 'test' } ],
+  mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+}
+--- t: db.getUser("ua")
+MongoServerError: not authorized on test to execute command { usersInfo: { user: "ua", db: "test" }, LSID, $db: "test" }
+--- t: db.getUsers()
+MongoServerError: not authorized on test to execute command { usersInfo: 1, LSID, $db: "test" }
+--- t: db.getUser("nobody")
+MongoServerError: not authorized on test to execute command { usersInfo: { user: "nobody", db: "test" }, LSID, $db: "test" }
+--- t: db.changeUserPassword("t","y")
+MongoServerError: not authorized on test to execute command { updateUser: "t", pwd: "xxx", LSID, $db: "test" }
+--- t: use other; db.getUser("t")
+switched to db other;
+--- t: x={_id:ObjectId("65aa65aa65aa65aa65aa65aa"),a:1}; db.foo.insertOne(x); db.foo.insertOne(x)
+MongoServerError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: ObjectId('65aa65aa65aa65aa65aa65aa') }
+--- t: db.foo.insertOne({_id:1}); db.foo.insertOne({_id:1})
+MongoServerError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 1 }
+--- t: db.foo.insertOne({_id:"a"}); db.foo.insertOne({_id:"a"})
+MongoServerError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: "a" }
+--- t: db.foo.insertMany([{_id:5},{_id:5},{_id:6}])
+MongoBulkWriteError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 5 }
+--- t: db.foo.countDocuments()
+4
+--- t: db.foo.insertMany([])
+MongoInvalidArgumentError: Invalid BulkOperation, Batch cannot be empty
+--- t: db.bar.insertMany([{a:1,b:2,c:{d:1,e:2}},{a:2,b:3},{a:3,b:4}]).acknowledged
+true
+--- t: db.bar.find({},{a:1,_id:0})
+[ { a: 1 }, { a: 2 }, { a: 3 } ]
+--- t: db.bar.find({},{a:0,_id:0})
+[ { b: 2, c: { d: 1, e: 2 } }, { b: 3 }, { b: 4 } ]
+--- t: db.bar.find({},{"c.d":1,_id:0})
+[ { c: { d: 1 } }, {}, {} ]
+--- t: db.bar.findOne({},{b:1,_id:0})
+{ b: 2 }
+--- t: db.bar.find({},{_id:0}).limit(1).skip(1)
+[ { a: 2, b: 3 } ]
+--- t: db.bar.find({},{a:1,b:0})
+MongoServerError: Cannot do exclusion on field b in inclusion projection
+--- t: db.bar.find({},{_id:0}).sort({a:-1})
+[ { a: 3, b: 4 }, { a: 2, b: 3 }, { a: 1, b: 2, c: { d: 1, e: 2 } } ]
+--- t: db.bar.find({},{_id:0,a:1}).limit(-2)
+[ { a: 1 }, { a: 2 } ]
+--- t: db.foo.find({_id:5})
+[ { _id: 5 } ]
+### interactive duplicate insertMany
+test> Uncaught:
+
+MongoBulkWriteError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 5 }
+Result: BulkWriteResult {
+  insertedCount: 0,
+  matchedCount: 0,
+  modifiedCount: 0,
+  deletedCount: 0,
+  upsertedCount: 0,
+  upsertedIds: {},
+  insertedIds: {}
+}
+Write Errors: [
+  WriteError {
+    err: {
+      index: 0,
+      code: 11000,
+      errmsg: 'E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 5 }',
+      errInfo: undefined,
+      op: { _id: 5 }
+    }
+  }
+]
+test> Uncaught:
+
+MongoBulkWriteError: E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 5 }
+Result: BulkWriteResult {
+  insertedCount: 1,
+  matchedCount: 0,
+  modifiedCount: 0,
+  deletedCount: 0,
+  upsertedCount: 0,
+  upsertedIds: {},
+  insertedIds: { '0': 15 }
+}
+Write Errors: [
+  WriteError {
+    err: {
+      index: 1,
+      code: 11000,
+      errmsg: 'E11000 duplicate key error collection: test.foo index: _id_ dup key: { _id: 5 }',
+      errInfo: undefined,
+      op: { _id: 5 }
+    }
+  }
+]
+test>
+### mongod with replication.replSetName and security.keyFile, and no security.authorization
+-- before a user
+
+MongoServerError: not authorized on admin to execute command { usersInfo: 1, LSID, $clusterTime: ..., $readPreference: { mode: "primaryPreferred" }, $db: "admin" }
+1
+-- after a user, no login
+--- show dbs
+MongoServerError: Command listDatabases requires authentication
+--- db.getMongo().getDBNames()
+MongoServerError: Command listDatabases requires authentication
+--- show users
+MongoServerError: Command usersInfo requires authentication
+--- rs.status().ok
+MongoServerError: Command replSetGetStatus requires authentication
+--- db.adminCommand({getCmdLineOpts:1}).parsed
+MongoServerError: Command getCmdLineOpts requires authentication
+### shutdown from another address without auth
+MongoServerError: shutdown must run from localhost when running db without auth
+MongoServerError: shutdown must run from localhost when running db without auth
+MongoNetworkError: connection 4 to 127.0.0.1:27096 closed

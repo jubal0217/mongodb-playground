@@ -118,6 +118,13 @@ export function loadUnit(server: Server, name: string): Unit | null {
   return { name, path: file.path, text, sections: parseUnit(text) };
 }
 
+/** Whether systemd takes a unit: a service has to have something to run. */
+export const hasCommand = (u: Unit): boolean =>
+  !u.name.endsWith('.service') ||
+  !!setting(u, 'Service', 'ExecStart') ||
+  !!setting(u, 'Service', 'ExecStop') ||
+  !!setting(u, 'Unit', 'SuccessAction');
+
 export function changedOnDisk(server: Server, name: string): boolean {
   const was = server.systemd.loaded[name];
   if (was === undefined) return false;

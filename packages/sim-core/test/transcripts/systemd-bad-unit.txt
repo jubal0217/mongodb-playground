@@ -1,0 +1,29 @@
+#playground: one-server
+# A service file without a command, as in fixtures/reference/systemd-252/bad-unit.txt.
+[cloud-user@mongodb0 ~]$ echo '[Unit]' | sudo tee /etc/systemd/system/try-empty.service
+[Unit]
+[cloud-user@mongodb0 ~]$ sudo systemctl daemon-reload
+[cloud-user@mongodb0 ~]$ sudo systemctl start try-empty
+Failed to start try-empty.service: Unit try-empty.service has a bad unit file setting.
+See system logs and 'systemctl status try-empty.service' for details.
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ systemctl status try-empty
+○ try-empty.service
+     Loaded: bad-setting (Reason: Unit try-empty.service has a bad unit file setting.)
+     Active: inactive (dead)
+
+Dec 08 09:00:21 mongodb0.example.net systemd[1]: try-empty.service: Service …ng.
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 ~]$ sudo systemctl restart try-empty
+Failed to restart try-empty.service: Unit try-empty.service has a bad unit file setting.
+See system logs and 'systemctl status try-empty.service' for details.
+[cloud-user@mongodb0 ~]$ sudo systemctl stop try-empty
+Failed to stop try-empty.service: Unit try-empty.service not loaded.
+[cloud-user@mongodb0 ~]$ printf '[Service]\nType=oneshot\nExecStart=/bin/sh -c "echo made > /tmp/made"\n' | sudo tee /etc/systemd/system/try-empty.service
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c "echo made > /tmp/made"
+[cloud-user@mongodb0 ~]$ sudo systemctl start try-empty
+[cloud-user@mongodb0 ~]$ cat /tmp/made
+made

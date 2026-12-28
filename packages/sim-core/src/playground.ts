@@ -128,6 +128,8 @@ export interface Server extends Host {
     mongosh: string[];
     /** Commands from mongosh that access control turned down. */
     refused?: { command: string; db: string; user?: string }[];
+    /** What mongod said of a mistake in its settings, once journalctl or systemctl showed it. */
+    reasons?: string[];
     /** How many of `bash` were typed before the server last restarted. */
     beforeRestart?: number;
   };

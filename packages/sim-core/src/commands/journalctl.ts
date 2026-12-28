@@ -1,6 +1,6 @@
 import type { Server } from '../playground';
 import type { Cmd } from '../shell/run';
-import { catalogLines, shortLine } from '../systemd/journal';
+import { catalogLines, shortLine, shownReasons } from '../systemd/journal';
 import { unitName } from '../systemd/manager';
 import { findUser, groupsOf } from '../users';
 import { getopt } from './getopt';
@@ -69,6 +69,7 @@ export const journalctl: Cmd = (c) => {
   const count = has('f') && nArg === undefined ? 10 : n;
   if (Number.isFinite(count)) entries = entries.slice(-count);
 
+  shownReasons(sv, entries);
   if (!entries.length) c.out('-- No entries --\n');
   for (const e of entries) {
     const host = has('H') ? '' : e.host + ' ';
