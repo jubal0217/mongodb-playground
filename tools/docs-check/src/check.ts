@@ -1,4 +1,4 @@
-import { chromium, type LaunchOptions } from 'playwright';
+import { chromium, type BrowserContext, type LaunchOptions, type Page } from 'playwright';
 import { loadDocmap } from '@playground/docmap';
 import {
   formatLine,
@@ -18,6 +18,27 @@ function launchOptions(): LaunchOptions {
   const proxy = process.env['HTTPS_PROXY'];
   if (proxy) options.proxy = { server: proxy };
   return options;
+}
+
+const hasAnchor = (page: Page, anchor: string): Promise<boolean> =>
+  page
+    .waitForFunction((id) => document.getElementById(id) !== null, anchor, {
+      timeout: ANCHOR_TIMEOUT_MS,
+    })
+    .then(() => true)
+    .catch(() => false);
+
+/** Some pages have the section in a tab that opens only with the anchor in the address. */
+async function opens(context: BrowserContext, { url, anchor }: CheckEntry): Promise<boolean> {
+  const page = await context.newPage();
+  try {
+    await page.goto(`${url}#${anchor}`, { waitUntil: 'load', timeout: 45_000 });
+    return await hasAnchor(page, anchor);
+  } catch {
+    return false;
+  } finally {
+    await page.close();
+  }
 }
 
 async function main(): Promise<number> {
@@ -51,12 +72,7 @@ async function main(): Promise<number> {
         if (groupOutcome) {
           outcome = groupOutcome;
         } else {
-          const found = await page
-            .waitForFunction((id) => document.getElementById(id) !== null, entry.anchor, {
-              timeout: ANCHOR_TIMEOUT_MS,
-            })
-            .then(() => true)
-            .catch(() => false);
+          const found = (await hasAnchor(page, entry.anchor)) || (await opens(context, entry));
           outcome = found ? { status: 'ok' } : { status: 'missing-anchor' };
         }
         const result = { entry, outcome };
