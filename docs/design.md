@@ -339,13 +339,13 @@ All three are open fonts served from the site itself. Each page preloads the mai
 
 Content sits in one centred column up to 1240px wide with 16px gutters. Reading text stops at `--measure` (50ch). The site is designed for laptop and desktop windows; nothing is designed or tested at phone size. At 400% zoom a laptop window is 320 CSS pixels wide, so every page still reflows to one column without sideways scrolling, and the header stops being sticky in short or narrow windows. That reflow is the only narrow layout: there are no phone-only controls.
 
-The playground fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab panel beside it, both the same height. The picker shows the lab's name, so the page title is there for screen readers only. The panel takes 36% of the window's width, from 320px up to 440px. In a 1280×800 window that leaves the terminal at least 80 columns and 24 rows, and the open step fits in the panel down to its Next step button. While the offer of the tour shows, the terminal and the panel give up 18px, and the first step still shows its hint button. Below `split` (960px) the panel goes under the terminal and grows with its content.
+A lab's page fills the window below the header. From the top: the lab picker with Reset and Transcript, the server cards, then the terminal with the lab panel beside it, both the same height. The picker shows the lab's name, so the page title is there for screen readers only. The panel takes 36% of the window's width, from 320px up to 440px. In a 1280×800 window that leaves the terminal at least 80 columns and 24 rows, and the open step fits in the panel down to its Next step button. While the offer of the tour shows, the terminal and the panel give up 18px, and the first step still shows its hint button. Below `split` (960px) the panel goes under the terminal and grows with its content.
 
 **The Columns Rule.** A wide page fills its width with sections side by side, not with longer lines: two or three columns at laptop widths, each line still within `--measure`. Three columns stack below `split` (960px) and two below `compact` (720px). The footer's notice and its Red Hat paragraph sit side by side the same way.
 
 A lesson is a column of sections with a Rule between them. Each has its text on the left, and beside it what the text is about: a quote, terminal output, a table, a note or a drawing. The right side is 47rem wide, enough for 80 columns of terminal output, and the text takes the rest. Below `split` the right side goes under the text.
 
-Spacing comes from one scale (`--space-3xs` 2px to `--space-4xl` 48px): tight inside a group, generous between groups, more space above a heading than below it. Columns stack below the `compact` breakpoint (720px). From `split` (960px) the playground's lab panel sits beside the terminal.
+Spacing comes from one scale (`--space-3xs` 2px to `--space-4xl` 48px): tight inside a group, generous between groups, more space above a heading than below it. Columns stack below the `compact` breakpoint (720px). From `split` (960px) the lab panel sits beside the terminal.
 
 Layers, from the bottom: the page, the sticky header (`--z-header`), the skip link when focused (`--z-skip`), and tooltips and popovers (`--z-popover`). Dialogs and the tour use the browser's top layer.
 
@@ -374,7 +374,11 @@ A dark block with light text (Ink on Paper, reversed), Title type, 2px corners, 
 
 ### Header
 
-The site's name in Barlow at subtitle size, the nav links, and the Guide button at the right end, on Sheet with a 1px Rule under it. The name has no label beside it: the home page's tagline, the About page and the footer say the project is unofficial.
+The site's name in Barlow at subtitle size, four nav links (Home, Modules, Playground, About), and the Guide button at the right end, on Sheet with a 1px Rule under it. The name has no label beside it: the home page's tagline, the About page and the footer say the project is unofficial.
+
+### Footer
+
+The legal text in two columns in Pencil at Small size, on Sheet with a 1px Rule above it. Under the second column are the links to the source code, Licensing and Privacy.
 
 ### Tab icon
 
@@ -418,9 +422,13 @@ A dialog with the terminal's text as plain mono text on `term-bg`, to read, sear
 
 A select-only combobox that names the lab you are in: Title type on Sheet, a 1px Rule Strong outline, 2px corners. Its list has the Tip shadow and 4px corners and gives each lab's number of servers. The lab you are in has a Signal Wash fill, and the option the keyboard is on has a 2px Signal Blue outline. The focus stays on the picker after a choice.
 
+### List of labs
+
+Under Playground, one column for each lab: its title, goal and size, then where the learner is in Title type ("Step 5 of 8", "Not started" or "Complete"), the lab panel's progress bar, and a button to Start, Continue or Open it. A lab that was started also has Reset. The home page shows the step, or "Complete", after the size of a lab that was started. Its first button continues the unfinished lab used last, or else starts the next one. Once all are complete, it leads to this list. Until the page knows the saved labs, these parts stay out of sight.
+
 ### Reset
 
-A secondary button that turns into a question in place, with "Start again" and "Cancel". Cancel has the focus first, and Esc cancels. Starting again deletes the lab's saved copy too.
+A secondary button that turns into a question in place, with a button to go ahead and "Cancel". Cancel has the focus first, and Esc cancels. A reset deletes the lab's saved copy too. In the lab, the lab starts again. In the list of labs, the question takes the place of the buttons, and Start gets the focus afterwards.
 
 ### Saving
 

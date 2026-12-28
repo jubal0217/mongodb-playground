@@ -1,9 +1,10 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { scenarios } from '@playground/scenarios';
+import { GoOn, StepReached } from '../components/LabProgress';
 import { ProvIcon } from '../components/ProvIcon';
 import { Blocks } from '../components/Words';
-import { loadLabText, sizeOf } from '../lab/text';
+import { loadLabText, sizeOf, stepsOf } from '../lab/text';
 import { lessonsFor } from '../lessons/lessons';
 import { siteConfig } from '../site.config';
 
@@ -12,6 +13,7 @@ export default function HomePage() {
     id: lab.id,
     title: lab.title,
     size: sizeOf(lab),
+    steps: stepsOf(lab),
     goal: loadLabText(lab).goal,
     lessons: lessonsFor(lab.id),
   }));
@@ -25,9 +27,7 @@ export default function HomePage() {
           step by step in a simulated terminal.
         </p>
         <div className="lesson-do">
-          <Link className="btn" href={`/play/${labs[0]!.id}`}>
-            Start the first lab
-          </Link>
+          <GoOn labs={labs.map(({ id, title }) => ({ id, title }))} />
           <Link className="btn secondary" href="/modules">
             Read the lessons
           </Link>
@@ -45,7 +45,10 @@ export default function HomePage() {
                 <Link href={`/play/${l.id}`}>{l.title}</Link>
               </h3>
               <Blocks blocks={l.goal} />
-              <p className="muted small">{l.size}</p>
+              <p className="muted small">
+                {l.size}
+                <StepReached lab={l.id} steps={l.steps} />
+              </p>
               <p>
                 Read about it:{' '}
                 {l.lessons.map((lesson, k) => (

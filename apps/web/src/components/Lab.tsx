@@ -2,23 +2,25 @@
 
 import '@xterm/xterm/css/xterm.css';
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import type { StepInfo } from '../lab/steps';
 import { change, useSettings } from '../settings/store';
 import type { LabView } from '../terminal/session';
 import type { Lab as Running, LabPage, Saving } from '../terminal/start';
+import { resetLab } from '../terminal/running';
 import { claim } from '../terminal/storage';
 import type { Tab } from './LabPanel';
 import { LabPanel, Notes } from './LabPanel';
 import { ResetLab } from './ResetLab';
 import type { ServerName } from './ServerCards';
 import { ServerCards } from './ServerCards';
-import { progressOf, Steps } from './Steps';
+import { Steps } from './Steps';
 import type { SummaryText } from './Summary';
 import { useTour } from './tour';
 import { TourWindow } from './TourWindow';
 import { Transcript } from './Transcript';
+import { useHydrated } from './useHydrated';
 
 interface Props {
   scenario: string;
@@ -52,7 +54,7 @@ export function Lab(props: Props) {
   // The tour is about the panel and its steps. After it, the panel is again as the learner left it.
   const tab = tour.on ? 'steps' : openTab;
   const hidden = isHidden && !tour.on;
-  const { knowsNotes, saved } = useSettings();
+  const { knowsNotes, labs } = useSettings();
   /** The note "View note" leads to. */
   const [toNote, setToNote] = useState<number | null>(null);
   const showButton = useRef<HTMLButtonElement>(null);
@@ -64,8 +66,15 @@ export function Lab(props: Props) {
   const [ringing, setRinging] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
   const held = useRef<HTMLDivElement>(null);
-  /** Counts the times the lab was started again, or went on in this tab. */
+  /** Counts the times the lab was opened again on this page. */
   const [round, setRound] = useState(0);
+  /** The learner asked for the lab here, and types next. */
+  const typesNext = useRef(false);
+  const openAgain = () => {
+    setSaving(null);
+    setState('loading');
+    setRound((n) => n + 1);
+  };
 
   const messages = useRef(0);
   const announce = (text: string) => {
@@ -86,12 +95,17 @@ export function Lab(props: Props) {
         if (now !== 'saved') announce(SAVING[now]);
         if (now === 'elsewhere') lab.current = null;
       },
+      outdated() {
+        lab.current = null;
+        openAgain();
+      },
     };
     const show = (running: Running) => {
       lab.current = running;
       setState('ready');
       // The learner may have gone to the terminal before there was one.
-      if (round || document.activeElement?.id === 'terminal') running.focus();
+      if (typesNext.current || document.activeElement?.id === 'terminal') running.focus();
+      typesNext.current = false;
     };
     const load = async () => {
       // A tab opened in the background leaves the lab to the one in view.
@@ -143,12 +157,13 @@ export function Lab(props: Props) {
 
   const ready = state === 'ready' && !elsewhere;
   // Until a saved lab is back, `view` is the lab as it starts. In the built page too, before React
-  // knows the settings. Once another tab has the lab, `view` is out of date.
-  const known = useHydrated() && !elsewhere && (state !== 'loading' || !saved.includes(scenario));
+  // knows the settings.
+  const known = useHydrated() && (state !== 'loading' || !labs[scenario]);
   const names = servers.map((s) => s.name);
   const here = view.at === null ? null : servers[view.at]!;
   const guide = view.guide!;
-  const { step: now, count } = progressOf(steps, guide);
+  const { count } = guide.progress;
+  const now = guide.next && steps.find((s) => s.id === guide.next!.step)!;
   const unseen = view.notes.filter((n) => n.kind === 'mistake' && !n.seen);
   const notesShown = tab === 'notes' && !hidden;
   const stepsShown = tab === 'steps' && !hidden;
@@ -174,7 +189,7 @@ export function Lab(props: Props) {
     if (byMouse) lab.current?.focus();
   };
   return (
-    <div className="lab" data-guess={!known || undefined}>
+    <div className="lab" data-guess={elsewhere ? 'elsewhere' : !known || undefined}>
       <h1 className="sr-only">{title}</h1>
       <div className="lab-do">
         {saving && !elsewhere && (
@@ -183,14 +198,16 @@ export function Lab(props: Props) {
         <ResetLab
           // Its question goes away with the lab.
           key={ready ? 'on' : 'off'}
+          question="Start this lab again? What you did in it is lost."
+          yes="Start again"
           disabled={!ready}
           onReset={() => {
             lab.current = null;
-            loaded?.resetLab(scenario);
-            setSaving(null);
+            resetLab(scenario);
             setSaid([]);
             announce('The lab started again.');
-            setRound(round + 1);
+            typesNext.current = true;
+            openAgain();
           }}
         />
         <button
@@ -279,9 +296,8 @@ export function Lab(props: Props) {
                 type="button"
                 className="btn small-btn"
                 onClick={() => {
-                  setSaving(null);
-                  setState('loading');
-                  setRound(round + 1);
+                  typesNext.current = true;
+                  openAgain();
                 }}
               >
                 Continue here
@@ -377,17 +393,8 @@ const SAVING: Record<Saving, string> = {
   late: "Not saved: the browser's storage didn't answer. Reload the page to try again.",
   slow: "Not saved yet: the browser's storage doesn't answer.",
   changed: 'This lab has changed since you were here, so it starts from the beginning.',
-  elsewhere: 'You opened this lab in another tab, so it stopped here.',
+  elsewhere: 'You opened or reset this lab in another tab, so it stopped here.',
 };
-
-const never = () => () => {};
-/** False in the built page, and while React takes it over. */
-const useHydrated = () =>
-  useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
 
 const inView = () =>
   new Promise<void>((resolve) => {

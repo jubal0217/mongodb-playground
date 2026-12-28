@@ -4,6 +4,7 @@ import { goals, nextGoal, nextHint, question, stepCommands } from '@playground/s
 import type { Playground } from '@playground/sim-core';
 import type { Row } from '../lab/rows';
 import { rowOf } from '../lab/rows';
+import type { Progress } from '../settings/settings';
 import type { Place } from './place';
 import { key } from './place';
 
@@ -27,12 +28,18 @@ export interface Built {
   commands: number;
 }
 
+export interface LabProgress extends Progress {
+  /** The steps the lab needs. */
+  count: number;
+}
+
 /** What the lab panel shows of the lab. */
 export interface GuideView {
   /** The servers each step is done on, by the step's id. */
   done: Record<string, number[]>;
   /** The step to do next, of those the lab needs. Null once the lab is finished. */
   next: Place | null;
+  progress: LabProgress;
   /** The hint for the next step. While an optional step is open, optional steps count too. */
   hint: Hint | null;
   /** The step whose card is open, and the server it is open for. */
@@ -165,6 +172,21 @@ export class Guide {
     this.summary = open ? 'open' : 'closed';
   }
 
+  /** Each step counts once for each of its servers. */
+  progress(): LabProgress {
+    const needed = this.sc.steps.filter((s) => !s.read && !s.optional);
+    const all = this.goals.filter((g) => needed.some((s) => s.id === g.step));
+    const next = nextGoal(this.sc, this.pg, {}, this.goals);
+    const done = all.filter((g) => g.status === 'done').length;
+    const many = !!next && this.serversOf(next.step).length > 1;
+    return {
+      step: next && needed.findIndex((s) => s.id === next.step) + 1,
+      ...(many && { server: this.pg.servers[next.server]!.name }),
+      count: needed.length,
+      percent: Math.floor((100 * done) / all.length),
+    };
+  }
+
   view(): GuideView {
     const { sc, pg, goals: all, open, built } = this;
     const optional = !!sc.steps.find((s) => s.id === open.step)!.optional;
@@ -178,6 +200,7 @@ export class Guide {
     return {
       done,
       next: next && { step: next.step, server: next.server },
+      progress: this.progress(),
       hint,
       open,
       hinted: !!hint && this.hinted === key(hint) && this.hinted === key(open),

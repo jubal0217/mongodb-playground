@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { scenarios } from '@playground/scenarios';
-import { LabPicker } from '../../components/LabPicker';
-import { Preload } from '../../components/Preload';
+import { LabPicker } from '../../../components/LabPicker';
+import { Preload } from '../../../components/Preload';
 
 /** What stays on the page from one lab to the next. */
 export default function PlayLayout({ children }: { children: ReactNode }) {

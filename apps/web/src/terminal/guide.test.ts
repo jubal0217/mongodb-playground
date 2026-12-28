@@ -40,11 +40,21 @@ describe('the steps beside the terminal', () => {
     l.said.length = 0;
     l.type(`${REPO} > /dev/null`);
     expect(l.guide().done).toEqual({ 'configure-repository': [0] });
+    expect(l.guide().progress).toEqual({ step: 2, count: 8, percent: 12 });
     expect(l.guide().next).toEqual({ step: 'install-mongodb', server: 0 });
     expect(l.guide().open.step).toBe('configure-repository');
     expect(l.said).toEqual(['Step done: Configure the repository.']);
     l.session.openStep(l.guide().next!);
     expect(l.guide().open.step).toBe('install-mongodb');
+  });
+
+  it('say how far the lab is, with the server when a step is for each of them', () => {
+    const l = start(replicaSet);
+    expect(l.guide().progress).toEqual({ step: 1, server: 'mongodb0', count: 11, percent: 0 });
+    while (l.guide().next!.server === 0) l.follow();
+    expect(l.guide().progress).toEqual({ step: 1, server: 'mongodb1', count: 11, percent: 24 });
+    l.until('connect');
+    expect(l.guide().progress).toEqual({ step: 8, count: 11, percent: 84 });
   });
 
   it('take a step back that came undone', () => {

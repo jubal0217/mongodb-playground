@@ -334,6 +334,14 @@ button.prov {
 .site-footer p {
   max-width: var(--measure);
 }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
 .prose {
   display: grid;
@@ -440,6 +448,45 @@ button.prov {
 .labs p {
   max-width: var(--measure);
 }
+/* How far a lab is, and the way back to it. */
+.lab-at {
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  margin-top: var(--space-2xs);
+}
+.lab-at .progress-bar {
+  max-width: 26rem;
+}
+.labs-kept {
+  max-width: var(--measure);
+}
+.lab-at > b {
+  font-family: var(--f-display);
+  font-size: var(--text-title);
+  letter-spacing: 0.02em;
+}
+.lab-at .lesson-do {
+  align-items: center;
+  min-height: 40px;
+  margin-top: var(--space-2xs);
+}
+/* As tall as the button beside it. */
+.lab-at .lesson-do > a {
+  line-height: normal;
+}
+/* The question before a reset takes the place of both buttons. */
+.lab-at .lesson-do:has(.confirm) > a {
+  display: none;
+}
+.reached {
+  margin-left: var(--space-xs);
+  color: var(--fg);
+}
+/* The built page doesn't know the saved labs. What it says of them waits for React. */
+[data-saved] .guess {
+  visibility: hidden;
+}
 .keys {
   display: grid;
   gap: var(--space-xs);
@@ -474,7 +521,8 @@ button.prov {
   display: contents;
 }
 /* A saved lab isn't here yet, or another tab has it. These would show another state of it. */
-[data-saved] .lab[data-guess] :is(.cards, .strip, .lab-panel, .term-help) {
+[data-saved] .lab[data-guess] :is(.cards, .strip, .lab-panel, .term-help),
+.lab[data-guess='elsewhere'] :is(.cards, .strip, .lab-panel, .term-help) {
   visibility: hidden;
 }
 .small {

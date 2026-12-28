@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { Settings } from './settings';
+import type { Progress, Settings, Stored } from './settings';
 import { DEFAULTS, KEY, mark } from './settings';
 
 let now: Settings | null = null;
@@ -9,11 +9,24 @@ const listeners = new Set<() => void>();
 
 function read(): Settings {
   try {
-    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as object) };
+    const { saved, labs, ...stored } = (JSON.parse(localStorage.getItem(KEY) ?? '{}') ??
+      {}) as Stored;
+    return { ...DEFAULTS, ...stored, labs: labsIn(saved, labs) };
   } catch {
     // The browser blocks storage, or the text there isn't ours.
     return DEFAULTS;
   }
+}
+
+function labsIn(ids: unknown, labs: unknown): Settings['labs'] {
+  const named = Array.isArray(ids) ? ids.map((id) => [String(id), 'unknown'] as const) : [];
+  const known = Object.entries(labs ?? {}).filter(([, at]) => at === 'unknown' || isProgress(at));
+  return Object.fromEntries([...named, ...known]) as Settings['labs'];
+}
+
+function isProgress(at: unknown): at is Progress {
+  const { step, percent } = (at ?? {}) as Partial<Progress>;
+  return (step === null || typeof step === 'number') && typeof percent === 'number';
 }
 
 function apply(next: Settings): void {

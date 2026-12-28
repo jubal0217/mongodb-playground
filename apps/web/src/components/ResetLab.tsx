@@ -1,10 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
-/** Starts the lab again from the beginning, after asking. */
-export function ResetLab({ disabled, onReset }: { disabled: boolean; onReset: () => void }) {
+interface Props {
+  question: string;
+  /** What the button that resets says. */
+  yes: string;
+  /** The lab's title, for a screen reader, where there is more than one. */
+  lab?: string;
+  disabled?: boolean;
+  onReset(): void;
+}
+
+/** A Reset button that asks first. */
+export function ResetLab({ question, yes, lab, disabled, onReset }: Props) {
   const [asking, setAsking] = useState(false);
+  const id = useId();
   const reset = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
 
@@ -22,6 +33,7 @@ export function ResetLab({ disabled, onReset }: { disabled: boolean; onReset: ()
         onClick={() => setAsking(true)}
       >
         Reset
+        {lab && <span className="sr-only">: {lab}</span>}
       </button>
     );
   }
@@ -35,26 +47,26 @@ export function ResetLab({ disabled, onReset }: { disabled: boolean; onReset: ()
     <div
       className="confirm"
       role="group"
-      aria-labelledby="reset-question"
+      aria-labelledby={id}
       onKeyDown={(e) => e.key === 'Escape' && keep()}
     >
-      <span id="reset-question">Start this lab again? What you did in it is lost.</span>
+      <span id={id}>{question}</span>
       <button
         type="button"
         className="btn small-btn"
-        aria-describedby="reset-question"
+        aria-describedby={id}
         onClick={() => {
           setAsking(false);
           onReset();
         }}
       >
-        Start again
+        {yes}
       </button>
       <button
         ref={cancel}
         type="button"
         className="btn secondary small-btn"
-        aria-describedby="reset-question"
+        aria-describedby={id}
         onClick={keep}
       >
         Cancel

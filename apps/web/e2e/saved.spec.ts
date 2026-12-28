@@ -80,7 +80,9 @@ test('a lab goes on in the tab that opened it last', async ({ page, context }) =
   await page.keyboard.type('echo fork');
   await page.keyboard.press('Enter');
   const here = page.getByRole('button', { name: 'Continue here' });
-  await expect(page.locator('.term-wait')).toContainText('You opened this lab in another tab');
+  await expect(page.locator('.term-wait')).toContainText(
+    'You opened or reset this lab in another tab',
+  );
   // A key typed as the lab stops is lost. It doesn't press the button.
   await expect(page.locator('.term-wait')).toBeFocused();
   await page.keyboard.press('Space');
@@ -121,6 +123,7 @@ test('a lab left for another page is the one that comes back', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/About/);
   await page.reload();
   await page.getByRole('link', { name: 'Playground', exact: true }).click();
+  await page.getByRole('link', { name: /^Continue ?: Install/ }).click();
   await expect(screen(page)).toContainText('one');
 });
 
