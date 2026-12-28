@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
+import type { Scenario } from '@playground/scenarios';
 import { Crumbs } from '../../../components/Crumbs';
 import { DocLink } from '../../../components/DocLink';
+import { LabLink } from '../../../components/LabLink';
 import { Blocks, Words } from '../../../components/Words';
 import { docmap } from '../../../content/docmap';
 import { linkOf, sectionOf } from '../../../lab/rows';
@@ -24,14 +27,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title: (await find(props)).title };
 }
 
+/** The sections of the docs a lab follows. Several entries can come from one of them. */
+const sectionsOf = (lab: Scenario) => [
+  ...new Map(
+    lab.steps
+      .flatMap((s) => s.docs.map((id) => docmap().get(id)!))
+      .filter((e) => e.kind === 'official')
+      .map((e) => [linkOf(e)!, sectionOf(e)]),
+  ),
+];
+
 export default async function ModulePage(props: Props) {
-  const { title, about, lessons, lab } = await find(props);
-  const entries = lab.steps.flatMap((s) => s.docs.map((id) => docmap().get(id)!));
-  // Several entries can come from one section.
-  const sections = new Map(
-    entries.filter((e) => e.kind === 'official').map((e) => [linkOf(e), sectionOf(e)]),
-  );
-  const { goal } = loadLabText(lab);
+  const { title, about, lessons, labs } = await find(props);
   return (
     <div className="page page-2">
       <header className="page-head wide">
@@ -54,27 +61,33 @@ export default async function ModulePage(props: Props) {
         </ol>
       </section>
       <section aria-labelledby="h-lab">
-        <h2 id="h-lab">Lab</h2>
-        <h3>{lab.title}</h3>
-        <Blocks blocks={goal} />
-        <p className="muted small">{sizeOf(lab)}</p>
-        <div>
-          <Link className="btn" href={`/play/${lab.id}`}>
-            Open the lab
-          </Link>
-        </div>
-      </section>
-      <section className="wide" aria-labelledby="h-docs">
-        <h2 id="h-docs">Docs sections, in the lab&apos;s order</h2>
-        <ol className="docs-list">
-          {[...sections].map(([href, section]) => (
-            <li key={href}>
-              <DocLink kind="official" href={href}>
-                {section}
-              </DocLink>
+        <h2 id="h-lab">{labs.length > 1 ? 'Labs' : 'Lab'}</h2>
+        <ol className="lesson-list" role="list">
+          {labs.map((lab) => (
+            <li key={lab.id}>
+              <LabLink lab={lab.id}>{lab.title}</LabLink>
+              <span className="muted small">{sizeOf(lab)}</span>
+              <Blocks blocks={loadLabText(lab).goal} />
             </li>
           ))}
         </ol>
+      </section>
+      <section className="wide" aria-labelledby="h-docs">
+        <h2 id="h-docs">Docs sections, in the order of the steps</h2>
+        {labs.map((lab) => (
+          <Fragment key={lab.id}>
+            {labs.length > 1 && <h3>{lab.title}</h3>}
+            <ol className="docs-list">
+              {sectionsOf(lab).map(([href, section]) => (
+                <li key={href}>
+                  <DocLink kind="official" href={href}>
+                    {section}
+                  </DocLink>
+                </li>
+              ))}
+            </ol>
+          </Fragment>
+        ))}
       </section>
     </div>
   );

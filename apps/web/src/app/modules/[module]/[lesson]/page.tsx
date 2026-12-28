@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Crumbs } from '../../../../components/Crumbs';
 import { DocLink } from '../../../../components/DocLink';
 import { ExhibitView } from '../../../../components/Exhibits';
+import { LabLink } from '../../../../components/LabLink';
 import { Preload } from '../../../../components/Preload';
 import { NewHere } from '../../../../components/tour';
 import { Blocks } from '../../../../components/Words';
@@ -33,6 +34,10 @@ export default async function LessonPage(props: Props) {
   const { of, lesson } = await find(props);
   const { title, intro, sections, sources, checked, minutes } = lesson;
   const pages = new Map(lesson.follows.map((e) => [e.url!, e.page]));
+  // Several entries can come from one section.
+  const from = new Map(
+    sources.map((e) => [linkOf(e), { ...e, name: e.kind === 'official' ? sectionOf(e) : e.page }]),
+  );
   const next = of.lessons[of.lessons.indexOf(lesson) + 1];
   return (
     <article className="lesson">
@@ -88,7 +93,7 @@ export default async function LessonPage(props: Props) {
           </div>
           <div className="lesson-side">
             {s.exhibits.map((x, k) => (
-              <ExhibitView key={k} exhibit={x} servers={of.lab.nodes.length} />
+              <ExhibitView key={k} exhibit={x} servers={lesson.lab.nodes.length} />
             ))}
           </div>
         </section>
@@ -96,9 +101,9 @@ export default async function LessonPage(props: Props) {
 
       <footer className="lesson-end">
         <div className="lesson-do">
-          <Link className="btn" href={`/play/${of.lab.id}`}>
+          <LabLink className="btn" lab={lesson.lab.id}>
             Practise it in the lab
-          </Link>
+          </LabLink>
           {next && (
             <Link className="btn secondary" href={next.href}>
               Next lesson: {next.title}
@@ -108,10 +113,10 @@ export default async function LessonPage(props: Props) {
         <section aria-labelledby="h-sources">
           <h2 id="h-sources">Sources</h2>
           <ul className="docs-list" role="list">
-            {sources.map((e) => (
-              <li key={e.id}>
-                <DocLink kind={e.kind} href={linkOf(e)}>
-                  {e.kind === 'official' ? sectionOf(e) : e.page}
+            {[...from].map(([href, { id, kind, name }]) => (
+              <li key={id}>
+                <DocLink kind={kind} href={href}>
+                  {name}
                 </DocLink>
               </li>
             ))}

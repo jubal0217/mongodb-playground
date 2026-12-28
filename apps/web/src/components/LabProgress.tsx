@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import type { Progress } from '../settings/settings';
 import { useSettings } from '../settings/store';
 import { deleteLab } from '../terminal/running';
+import { LabLink } from './LabLink';
 import { ResetLab } from './ResetLab';
 import { useHydrated } from './useHydrated';
 
@@ -47,14 +48,16 @@ export function GoOn({ labs }: { labs: { id: string; title: string }[] }) {
     .map(([id]) => labs.find((l) => l.id === id))
     .findLast(Boolean);
   const next = labs.findIndex(({ id }) => !known[id]);
-  const [href, text] = last
-    ? [`/play/${last.id}`, `Continue: ${last.title}`]
-    : next >= 0
-      ? [`/play/${labs[next]!.id}`, next ? 'Start the next lab' : 'Start the first lab']
-      : ['/play', 'Go to your labs'];
-  return (
-    <Link className={`btn ${guess}`} href={href}>
+  const [lab, text] = last
+    ? [last.id, `Continue: ${last.title}`]
+    : [labs[next]?.id, next ? 'Start the next lab' : 'Start the first lab'];
+  return lab ? (
+    <LabLink className={`btn ${guess}`} lab={lab}>
       {text}
+    </LabLink>
+  ) : (
+    <Link className={`btn ${guess}`} href="/play">
+      Go to your labs
     </Link>
   );
 }
@@ -76,7 +79,7 @@ export function LabItem({ id, title, goal, size, steps }: LabInfo) {
   return (
     <li>
       <h2>
-        <Link href={`/play/${id}`}>{title}</Link>
+        <LabLink lab={id}>{title}</LabLink>
       </h2>
       {goal}
       <p className="muted small">{size}</p>
@@ -86,10 +89,10 @@ export function LabItem({ id, title, goal, size, steps }: LabInfo) {
           <span style={{ width: `${percent}%` }} />
         </span>
         <div className="lesson-do">
-          <Link ref={open} className="btn small-btn" href={`/play/${id}`}>
+          <LabLink ref={open} className="btn small-btn" lab={id}>
             {!at ? 'Start' : step === null ? 'Open' : 'Continue'}
             <span className="sr-only">: {title}</span>
-          </Link>
+          </LabLink>
           {at && (
             <ResetLab
               question="Reset this lab? What you did in it is lost."

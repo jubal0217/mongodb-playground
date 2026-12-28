@@ -6,11 +6,21 @@ import { expect, test } from '@playwright/test';
 
 const LESSONS = [
   '/modules/standalone/install',
+  '/modules/standalone/settings',
+  '/modules/standalone/access-control',
+  '/modules/os-config/memory',
+  '/modules/os-config/system-checks',
   '/modules/replica-set/overview',
   '/modules/replica-set/prepare',
   '/modules/replica-set/start',
 ];
-const PAGES = ['/modules', '/modules/standalone', '/modules/replica-set', ...LESSONS];
+const PAGES = [
+  '/modules',
+  '/modules/standalone',
+  '/modules/os-config',
+  '/modules/replica-set',
+  ...LESSONS,
+];
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

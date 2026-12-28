@@ -103,7 +103,12 @@ describe('the steps beside the terminal', () => {
     expect(l.guide().open).toEqual({ step: 'initiate', server: 0 });
     l.type('exit');
     expect(l.view().at).toBeNull();
-    expect(l.guide().hint!.first).toMatchObject({ kind: 'server' });
+    // On the laptop the hint has the login to type, before the step's own command.
+    expect(l.guide().hint).toMatchObject({
+      first: { kind: 'server' },
+      move: { text: 'ssh cloud-user@10.0.0.10' },
+    });
+    expect(l.session.askHint().split('\n')[1]).toBe('  ssh cloud-user@10.0.0.10');
   });
 
   it('have hints for the optional steps while one of them is open', () => {

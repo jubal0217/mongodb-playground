@@ -3,6 +3,7 @@ import {
   catchUp,
   complete,
   currentHost,
+  echoOf,
   endOfInput,
   exec,
   focusServer,
@@ -332,13 +333,19 @@ export class LabSession {
   }
 
   private get secret(): boolean {
-    const kind = this.pg.ask?.kind;
-    return kind === 'password' || kind === 'polkit';
+    return echoOf(this.pg.ask) !== 'plain';
   }
 
   private redraw(): void {
     const { editor, view } = this.pane;
-    if (!this.secret) view.draw(editor.text, editor.cursor);
+    const echo = echoOf(this.pg.ask);
+    if (echo !== 'nothing') view.draw(this.echoed(editor.text), editor.cursor);
+  }
+
+  /** What the terminal shows for typed text: at a question for a password, stars or nothing. */
+  private echoed(text: string): string {
+    const echo = echoOf(this.pg.ask);
+    return echo === 'plain' ? text : echo === 'stars' ? '*'.repeat(text.length) : '';
   }
 
   /**
@@ -362,8 +369,16 @@ export class LabSession {
     this.used = true;
     pane.view.close();
     const typed = pane.editor.take();
+    const echoed = this.echoed(typed);
+    if (this.pg.ask?.kind === 'passwordPrompt') {
+      // mongosh prints the result right after the stars. An error takes their place.
+      const result = exec(this.pg, typed, this.now());
+      const failed = result.output[0]?.kind === 'err';
+      if (failed) pane.screen.write('\r\x1b[K');
+      return this.show(result, pane.lead, failed ? '' : echoed);
+    }
     pane.screen.write('\r\n');
-    pane.lines.push(...(pane.lead + (secret ? '' : typedText(typed))).split('\n'));
+    pane.lines.push(...(pane.lead + typedText(echoed)).split('\n'));
     if (this.guide && typed.trim() === 'hint' && !secret && !unfinished) return this.hint();
     if (!this.pg.ask) this.guide?.typed(typed, unfinished);
     this.show(exec(this.pg, typed, this.now()));
@@ -394,11 +409,12 @@ export class LabSession {
 
   /** Ctrl+C and Ctrl+D: what they print goes on right after the line. */
   private signal(send: (typed: boolean) => ExecResult): void {
-    const { pane, secret } = this;
+    const { pane } = this;
     this.used = true;
     pane.view.close();
     const typed = pane.editor.take();
-    this.show(send(typed !== ''), pane.lead, secret ? '' : typed);
+    const echoed = this.echoed(typed);
+    this.show(send(typed !== ''), pane.lead, echoed);
   }
 
   private tab(again: boolean): void {

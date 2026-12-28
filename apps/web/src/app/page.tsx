@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { scenarios } from '@playground/scenarios';
+import { LabLink } from '../components/LabLink';
 import { GoOn, StepReached } from '../components/LabProgress';
 import { ProvIcon } from '../components/ProvIcon';
 import { Blocks } from '../components/Words';
@@ -23,8 +24,9 @@ export default function HomePage() {
         <h1 id="h-home">{siteConfig.name}</h1>
         <p className="tagline">{siteConfig.tagline}</p>
         <p className="lede">
-          Practise installing MongoDB 9.0 and deploying a replica set. You follow the official docs
-          step by step in a simulated terminal.
+          Practise what it takes to run MongoDB 9.0 on Linux servers: install it, set it up, add
+          users, tune the system and deploy a replica set. You follow the official docs step by step
+          in a simulated terminal.
         </p>
         <div className="lesson-do">
           <GoOn labs={labs.map(({ id, title }) => ({ id, title }))} />
@@ -42,7 +44,7 @@ export default function HomePage() {
           {labs.map((l) => (
             <li key={l.id}>
               <h3>
-                <Link href={`/play/${l.id}`}>{l.title}</Link>
+                <LabLink lab={l.id}>{l.title}</LabLink>
               </h3>
               <Blocks blocks={l.goal} />
               <p className="muted small">

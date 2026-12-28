@@ -448,6 +448,26 @@ button.prov {
 .labs p {
   max-width: var(--measure);
 }
+/* A module in a row: what it is about, its lessons and its labs. */
+.modules {
+  display: grid;
+  gap: var(--space-2xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.modules > li {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-lg) var(--space-3xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--line);
+}
+.modules > li > div {
+  display: grid;
+  gap: var(--space-md);
+  align-content: start;
+}
 /* How far a lab is, and the way back to it. */
 .lab-at {
   display: grid;
@@ -1383,10 +1403,6 @@ button.prov {
 .lesson-list p {
   grid-column: 1 / -1;
 }
-.labs .lesson-list {
-  width: 100%;
-  margin-block: var(--space-2xs);
-}
 /* A lesson: each section has its text on the left, and what it is about beside it. */
 .lesson,
 .lesson-text,
@@ -1940,7 +1956,8 @@ table.exhibit {
     flex-wrap: wrap;
   }
   .how,
-  .labs {
+  .labs,
+  .modules > li {
     grid-template-columns: minmax(0, 1fr);
   }
   .cards {

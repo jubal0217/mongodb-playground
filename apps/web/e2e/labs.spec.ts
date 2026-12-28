@@ -102,10 +102,16 @@ test('Reset ends a lab that this tab left', async ({ page }) => {
 });
 
 const done = { step: null, percent: 100 };
+const LABS = ['install', 'mongod-conf', 'create-user', 'os-config', 'replica-set'];
 for (const [what, labs, text, href] of [
   ['no lab', {}, 'Start the first lab', '/play/install'],
-  ['a finished one', { install: done }, 'Start the next lab', '/play/replica-set'],
-  ['only finished ones', { install: done, 'replica-set': done }, 'Go to your labs', '/play'],
+  ['a finished one', { install: done }, 'Start the next lab', '/play/mongod-conf'],
+  [
+    'only finished ones',
+    Object.fromEntries(LABS.map((id) => [id, done])),
+    'Go to your labs',
+    '/play',
+  ],
   [
     'two, by the one used last',
     { 'replica-set': { step: 3, percent: 9 }, install: { step: 2, percent: 12 } },

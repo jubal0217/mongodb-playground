@@ -25,8 +25,13 @@ export default function PrivacyPage() {
           Your labs run in the page you have open. Nothing you type is sent to a server. The browser
           saves a lab after each command, and you can continue it another day. The saved copy has
           the lab&apos;s servers, your steps and notes, what you typed and what the terminal showed.
-          An answer to a password question isn&apos;t in it, but a password inside a command is.
           Reset, in the lab or under Playground, deletes the copy.
+        </p>
+        <p>
+          One lab has you choose passwords for MongoDB users. The browser never saves an answer to a
+          password question. It saves what MongoDB would save: a random number, and a key made from
+          that and the password in 15,000 rounds. A password you type inside a command is saved with
+          the rest of the screen. Don&apos;t use a password here that you use elsewhere.
         </p>
         <p>
           The browser also keeps the step you are at in each lab, your settings from the Guide, your

@@ -12,7 +12,7 @@ An unofficial practice lab for MongoDB Community 9.0. You work through the insta
 
 ## Status
 
-Early. The playground has two labs: installing MongoDB on one server, and deploying a three-member replica set. Four lessons explain what the labs set up.
+Early. The playground has five labs: installing MongoDB, changing its settings, creating users and turning on access control, tuning RHEL 9, and deploying a three-member replica set. Eight lessons in three modules explain what the labs set up.
 
 ## Run it
 

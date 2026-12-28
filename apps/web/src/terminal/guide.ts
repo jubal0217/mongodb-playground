@@ -162,7 +162,7 @@ export class Guide {
     }
     if (waits) return [waits.text];
     if (!hint) return ['Every step is done. The Steps tab has the summary.'];
-    if (hint.first?.kind === 'server') return [hint.first.text];
+    if (hint.first?.kind === 'server' && !hint.move) return [hint.first.text];
     const text = hint.first ? `${hint.first.text} ${hint.text}` : hint.text;
     const rows = hint.move ? [hint.move, ...hint.type] : hint.type;
     return [text, ...rows.flatMap((r) => r.text.split('\n')).map((l) => `  ${l}`)];
@@ -193,8 +193,9 @@ export class Guide {
     const next = nextGoal(sc, pg, {}, all);
     const h = nextHint(sc, pg, this.docmap, { optional }, all);
     const row = (text: string) => rowOf(this.docmap, text);
-    const moves = h?.first?.kind === 'exit' || h?.first?.kind === 'mongosh';
-    const hint = h && { ...h, move: moves ? row(h.first!.type!) : null, type: h.type.map(row) };
+    const first = h?.first;
+    const move = first?.type && first.kind !== 'question' ? row(first.type) : null;
+    const hint = h && { ...h, move, type: h.type.map(row) };
     const done: Record<string, number[]> = {};
     for (const g of all) if (g.status === 'done') (done[g.step] ??= []).push(g.server);
     return {

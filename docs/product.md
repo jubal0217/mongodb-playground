@@ -14,7 +14,7 @@ People learning to install and run MongoDB Community on Linux servers. They want
 
 ## Product Purpose
 
-mongodb-playground is an unofficial practice lab for MongoDB Community 9.0. A learner works through the install and deploy steps from the MongoDB documentation in a simulated terminal on simulated RHEL 9.8 servers. The first two labs install MongoDB on one server and deploy a three-member replica set. Each lab has a module with lessons, which explain what the steps set up. A lab is done when the servers are in the state the docs describe, checked from the lab's own state.
+mongodb-playground is an unofficial practice lab for MongoDB Community 9.0. A learner works through the install and deploy steps from the MongoDB documentation in a simulated terminal on simulated RHEL 9.8 servers. Four labs use one server: they install MongoDB, change its settings, create users and turn on access control, and tune the operating system. The fifth deploys a three-member replica set. The labs belong to modules, whose lessons explain what the steps set up. A lab is done when the servers are in the state the docs describe, checked from the lab's own state.
 
 ## Positioning
 
@@ -44,7 +44,7 @@ The site is a static export on Vercel. Learners use it in a desktop browser. The
 
 - The doc map in `content/docmap/9.0/`: every command a step shows, with its page, anchor and the date it was last checked.
 - Recorded output from real MongoDB 9.0.9, mongosh 2.14.3 and RHEL 9.8 tools in `packages/sim-core/fixtures/reference/`, each with its source.
-- The install and replica set scenarios in `packages/scenarios/`, and the four lessons in `content/en/modules/`, whose terminal output comes from them.
+- The scenarios in `packages/scenarios/`, and the lessons in `content/en/modules/`, whose terminal output comes from them.
 - The project has no users yet, so it has no testimonials, usage numbers or reviews. Don't invent any.
 
 ## Product Principles

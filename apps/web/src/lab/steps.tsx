@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 import type { DocmapEntry } from '@playground/docmap/schema';
 import type { Docmap, Scenario } from '@playground/scenarios';
-import { inOrder, serversOf, stepCommands } from '@playground/scenarios';
+import {
+  forMongosh,
+  inOrder,
+  serversOf,
+  stepCommands,
+  triesConnection,
+} from '@playground/scenarios';
 import { Blocks, Words } from '../components/Words';
 import { plain } from '../content/markdown';
 import type { Row } from './rows';
@@ -76,16 +82,22 @@ export function stepInfos(sc: Scenario, docmap: Docmap, text: LabText): StepInfo
   });
 }
 
-/** The commands of a lab without mistakes, to do it again on real servers. */
+/**
+ * The commands of a lab without mistakes, to do it again on real servers. A command for the shell
+ * comes after an exit when mongosh is open on that server.
+ */
 export function script(sc: Scenario, docmap: Docmap): string {
+  const open = new Set<number>();
   return inOrder(sc)
     .map(({ step, server }) => {
       const st = sc.steps.find((s) => s.id === step)!;
       const where = sc.nodes.length > 1 ? `On ${sc.nodes[server]!.name}: ` : '';
-      const lines = stepCommands(st, docmap, server).flatMap(({ text }) =>
-        // mongosh stays open for the commands of the steps after it, but not after a test.
-        text.startsWith('mongosh --host') ? [text, 'exit'] : [text],
-      );
+      const lines = stepCommands(st, docmap, server).flatMap(({ text }) => {
+        const lines = !forMongosh(text) && open.delete(server) ? ['exit', text] : [text];
+        if (triesConnection(text)) return [...lines, 'exit'];
+        if (/^mongosh\b(?!.*--(?:eval|version))/.test(text)) open.add(server);
+        return lines;
+      });
       return [`# ${where}${st.title}`, ...lines].join('\n');
     })
     .join('\n\n');

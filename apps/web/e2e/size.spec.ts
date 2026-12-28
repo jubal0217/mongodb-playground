@@ -12,10 +12,13 @@ const BUDGETS: [path: string, kB: number][] = [
   ['/privacy', 160],
   ['/modules', 160],
   ['/modules/replica-set', 160],
+  ['/modules/standalone', 160],
   ['/modules/standalone/install', 160],
   ['/modules/replica-set/overview', 160],
   ['/play', 160],
   ['/play/install', 480],
+  ['/play/create-user', 480],
+  ['/play/os-config', 480],
   ['/play/replica-set', 480],
 ];
 

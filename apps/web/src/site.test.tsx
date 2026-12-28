@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import HomePage from './app/page';
 import { Footer } from './components/Footer';
 import { footerRedHat, siteConfig } from './site.config';
+
+// The links to the labs ask for the router, which only a running app has.
+vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
 
 describe('site config', () => {
   it('has the expected values', () => {

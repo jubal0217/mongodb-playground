@@ -35,7 +35,7 @@ function follow(l: Lab): boolean {
   if (!hint) return false;
   if (hint.step !== open.step) l.session.openStep(hint);
   if (hint.first?.kind === 'server') return l.session.switchTo(hint.server);
-  if (hint.first?.kind === 'question') l.type(hint.first.type!);
+  if (hint.first?.kind === 'question') l.type(hint.first.type ?? 'a password');
   else for (const row of [hint.move, ...hint.type]) if (row) l.type(row.text);
   return true;
 }

@@ -6,6 +6,8 @@ import { rowOf } from './rows';
 import { script, stepInfos } from './steps';
 import { loadLabText, parseLabText } from './text';
 
+const lab = (id: string) => scenarios.find((s) => s.id === id)!;
+
 describe('the text of a lab', () => {
   const FILE = `# Title
 
@@ -105,8 +107,8 @@ describe('what the panel shows of a lab', () => {
   }
 
   it('says what the lab changed, and shows the docs’ own lines', () => {
-    const [, rs] = scenarios;
-    const infos = stepInfos(rs!, DOCMAP, loadLabText(rs!));
+    const rs = lab('replica-set');
+    const infos = stepInfos(rs, DOCMAP, loadLabText(rs));
     const source = (id: string) => infos.find((s) => s.id === id)!.sources[0]!;
     expect(source('replica-set-name')).toMatchObject({
       kind: 'official',
@@ -130,12 +132,17 @@ describe('what the panel shows of a lab', () => {
   });
 
   it('has every command of the lab to copy, one server after the other', () => {
-    const [install, rs] = scenarios.map((sc) => script(sc, DOCMAP));
+    const [install, rs, user, os] = ['install', 'replica-set', 'create-user', 'os-config'].map(
+      (id) => script(lab(id), DOCMAP),
+    );
     expect(install).toMatch(/^# Configure the repository\nprintf /);
     expect(rs).toMatch(/^# On mongodb0: Set the server's hostname\n/);
     expect(rs!.match(/^mongosh --host .*\nexit$/gm)).toHaveLength(6);
     const at = (text: string) => rs!.indexOf(text);
     expect(at('# On mongodb0: Restart mongod')).toBeLessThan(at('# On mongodb1: Set the server'));
     expect(rs!.trimEnd()).toMatch(/rs\.status\(\)$/);
+    // Commands for the shell come after an exit, and those for mongosh stay in it.
+    expect(user).toMatch(/shutdown: 1 } \)\n\n# Turn on access control\nexit\nsudo sed /);
+    expect(os).toMatch(/\nsudo reboot\nssh cloud-user@10\.0\.0\.10\n\n/);
   });
 });

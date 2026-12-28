@@ -149,7 +149,7 @@ test('goes to another lab with the keyboard, and keeps the one it left', async (
   await expect(page.getByRole('listbox')).toBeHidden();
 
   await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/play\/replica-set$/);
   await expect(picker(page)).toBeFocused();

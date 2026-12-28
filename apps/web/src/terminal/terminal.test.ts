@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ExecResult } from '@playground/sim-core';
-import { nextHint, replicaSet } from '@playground/scenarios';
+import { createUser, nextHint, replicaSet } from '@playground/scenarios';
 import { changes, mongodWords, portWords } from './cards';
 import type { Card } from './cards';
 import { LineEditor } from './editor';
 import type { KeyName } from './keys';
 import { decode } from './keys';
 import { LONGEST_MS, pace } from './pacer';
-import { DOCMAP as docmap, FakeScreen, lab } from './fakes';
+import { DOCMAP as docmap, FakeScreen, lab, START } from './fakes';
 import { columnsOf, LineView } from './view';
 
 const press = (e: LineEditor, ...keys: (KeyName | { type: string })[]) =>
@@ -229,6 +229,39 @@ describe('the lab at the terminal', () => {
     ]);
     expect(l.session.transcript()).not.toContain('secret');
     expect(l.view().waiting).toBe(false);
+  });
+
+  it('shows a star for each character of a password for MongoDB, and keeps none of them', () => {
+    const l = lab({ pg: createUser.start(docmap, { start: START }), atOnce: true });
+    const ADMIN = 'db.createUser({ user: "ann", pwd: passwordPrompt(), roles: ["root"] })';
+    l.type('mongosh --quiet', 'use admin', ADMIN);
+    expect(l.view().waiting).toBe(true);
+    l.keys('hunter3\x7f2');
+    expect(l.last()).toBe('*******');
+    // No history and no names at a question.
+    l.keys('\x1b[A\t');
+    expect(l.last()).toBe('*******');
+    l.type('');
+    // The result goes on after the stars, and an error takes their place.
+    expect(l.screen().slice(-3)).toEqual(['Enter password', '*******{ ok: 1 }', 'admin>']);
+    l.type(ADMIN, 'hunter2');
+    expect(l.screen().slice(-3)).toEqual([
+      'Enter password',
+      expect.stringMatching(/^MongoServerError.*already exists/),
+      'admin>',
+    ]);
+    l.type(ADMIN);
+    l.keys('hunter2\x03');
+    expect(l.screen().at(-2)).toMatch(/^\*{7}/);
+    l.type('exit', 'mongosh --quiet -u ann -p');
+    l.keys('hunter2');
+    expect(l.last()).toBe('Enter password: *******');
+    l.type('');
+    expect(l.last()).toBe('test>');
+    const saved = JSON.stringify(l.session.save());
+    for (const text of [saved, l.session.transcript(), l.said.join('\n'), l.screen().join('\n')]) {
+      expect(text).not.toContain('hunter');
+    }
   });
 
   it('completes with Tab, and lists the names on the next one', () => {
