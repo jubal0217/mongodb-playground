@@ -1,5 +1,6 @@
 ---
 summary: Which server takes the writes, how a new one is chosen when it fails, and why a set has three members.
+lab: replica-set
 follows: [replication-overview, election-heartbeats, fault-tolerance]
 ---
 

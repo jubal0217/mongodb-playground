@@ -1,5 +1,6 @@
 ---
 summary: Names, the firewall and two settings, and how to tell from an error which of them is wrong.
+lab: replica-set
 follows: [rs-hostnames, rs-set-replsetname, rs-test-connections]
 ---
 

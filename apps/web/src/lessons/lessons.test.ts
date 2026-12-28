@@ -7,12 +7,13 @@ import { ExhibitView } from '../components/Exhibits';
 import { Words } from '../components/Words';
 import { docmap } from '../content/docmap';
 import type { Exhibit } from './lessons';
-import { modules, parseLesson, parseModule } from './lessons';
+import { lessonsFor, modules, parseLesson, parseModule } from './lessons';
 import type { Terminal } from './play';
 import { playTerminal } from './play';
 
 const FILE = `---
 summary: One \`line\`.
+lab: install
 follows: [rs-hostnames]
 ---
 
@@ -102,6 +103,7 @@ describe('a lesson', () => {
       FILE.replace('Before', '| Before'),
       /starts and ends with/,
     ],
+    ['a lab that is not there', FILE.replace('lab: install', 'lab: x'), /No lab "x"/],
     ['no sections', FILE.replace(/## What[\s\S]*/, ''), /needs sections/],
     ['a heading twice', FILE + FILE.slice(FILE.indexOf('## ')), /a heading of its own/],
     ['markup in a heading', FILE.replace('What it is', 'What `it` is'), /has words only/],
@@ -158,7 +160,7 @@ describe('a lesson', () => {
 describe('a module', () => {
   const MODULE = `---
 order: 1
-lab: install
+labs: [install]
 lessons: [one]
 ---
 
@@ -167,11 +169,11 @@ lessons: [one]
 About it.
 `;
 
-  it('has its lab, its lessons and what it is about', () => {
+  it('has its labs, its lessons and what it is about', () => {
     expect(parseModule(MODULE, ['module.md', 'one.md', '.DS_Store'])).toMatchObject({
       order: 1,
       title: 'Title',
-      lab: { id: 'install' },
+      labs: [{ id: 'install' }],
       lessons: ['one'],
       about: [{ kind: 'p', text: ['About it.'] }],
     });
@@ -260,6 +262,47 @@ describe('a terminal block', () => {
     expect(shown[0]).toMatchObject({ prompt: '[cloud-user@mongodb0 ~]$ ' });
   });
 
+  it('types passwords at the question, with stars, and never shows them', () => {
+    const login = 'mongosh --port 27017 --authenticationDatabase "admin" -u "myUserAdmin" -p';
+    const { shown } = play(
+      'create-user',
+      '#title: x',
+      '#after: start-again',
+      login,
+      '#password: wrong one',
+      login,
+      '#password: a password',
+      '#only: Connecting to',
+    );
+    const text = shown.map((l) => ('text' in l ? l.text : ''));
+    expect(text).toContain('Enter password: *********');
+    expect(text).toContain('MongoServerError: Authentication failed.');
+    expect(text.join()).not.toContain('wrong one');
+    expect(() => play('create-user', '#title: x', '#after: start-again', login)).toThrow(
+      /needs a #password/,
+    );
+    expect(() => play('create-user', '#title: x', 'show dbs', '#password: x')).toThrow(
+      /Nothing asks/,
+    );
+  });
+
+  it('goes through a restart of the server to a new login', () => {
+    const { server, shown } = play(
+      'os-config',
+      '#title: x',
+      '#after: restart-server',
+      'sudo reboot',
+      'ssh cloud-user@10.0.0.10',
+      'ulimit -n',
+    );
+    expect(server).toBe('mongodb0');
+    expect(shown.flatMap((l) => (l.kind === 'typed' ? [l.prompt] : []))).toEqual([
+      '[cloud-user@mongodb0 ~]$ ',
+      'you@laptop:~$ ',
+      '[cloud-user@mongodb0 ~]$ ',
+    ]);
+  });
+
   it('stops when the lab has something to say about a command', () => {
     const docs = new Map(docmap());
     docs.set('list-directories', {
@@ -291,7 +334,9 @@ describe('the lessons', () => {
   );
 
   it('go with every lab', () => {
-    expect(modules().map((m) => m.lab.id)).toEqual(scenarios.map((s) => s.id));
+    const labs = modules().flatMap((m) => m.labs.map((l) => l.id));
+    expect(labs).toEqual(scenarios.map((s) => s.id));
+    for (const id of labs) expect(lessonsFor(id), id).not.toEqual([]);
   });
 
   it('use every entry of their own doc map file', () => {

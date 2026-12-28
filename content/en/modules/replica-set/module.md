@@ -1,6 +1,6 @@
 ---
-order: 2
-lab: replica-set
+order: 3
+labs: [replica-set]
 lessons: [overview, prepare, start]
 ---
 

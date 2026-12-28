@@ -13,8 +13,8 @@ import type { Terminal } from './play';
 import { playTerminal } from './play';
 
 /**
- * The lessons, from content/en/modules/<module>/. A folder has module.md, which names its lab and
- * its lessons in order, and a file for each lesson. docs/content-style.md describes the format. A
+ * The lessons, from content/en/modules/<module>/. A folder has module.md, which names its labs and
+ * its lessons in order, and a file for each lesson, which names the lab it explains. docs/content-style.md describes the format. A
  * mistake in a file stops the build.
  */
 
@@ -22,7 +22,7 @@ export interface Module {
   id: string;
   title: string;
   about: TextBlock[];
-  lab: Scenario;
+  labs: Scenario[];
   lessons: Lesson[];
 }
 
@@ -30,6 +30,8 @@ export interface Lesson {
   id: string;
   href: string;
   title: string;
+  /** The lab it explains. */
+  lab: Scenario;
   /** What it explains, in a sentence, for the lists. */
   summary: Inline[];
   /** Before the first section. */
@@ -129,7 +131,8 @@ export function parseLesson(
   source: string,
   { id, href, places, docs }: { id: string; href: string; places: Places; docs: Docmap },
 ): Lesson {
-  const [data, body] = front(source, { summary: 'text', follows: 'list' });
+  const [data, body] = front(source, { summary: 'text', lab: 'text', follows: 'list' });
+  const lab = labNamed(data.lab);
   const sources = new Map<string, DocmapEntry>();
   let words = 0;
 
@@ -225,6 +228,7 @@ export function parseLesson(
     id,
     href,
     title,
+    lab,
     summary: read(summary!.text),
     intro,
     sections,
@@ -233,6 +237,12 @@ export function parseLesson(
     checked,
     minutes,
   };
+}
+
+function labNamed(id: string): Scenario {
+  const lab = scenarios.find((s) => s.id === id);
+  if (!lab) throw new Error(`No lab "${id}"`);
+  return lab;
 }
 
 /** Says which file a mistake is in. */
@@ -246,16 +256,15 @@ function inFile<T>(name: string, read: (source: string) => T): T {
 
 /** Reads a module.md, which has to list every lesson among the files beside it. */
 export function parseModule(source: string, files: readonly string[]) {
-  const [data, body] = front(source, { order: 'number', lab: 'text', lessons: 'list' });
+  const [data, body] = front(source, { order: 'number', labs: 'list', lessons: 'list' });
   const { order, lessons } = data;
-  const lab = scenarios.find((s) => s.id === data.lab);
-  if (!lab) throw new Error(`No lab "${data.lab}"`);
+  const labs = data.labs.map(labNamed);
   const [title, about] = titled(body);
   const unlisted = files
     .filter((f) => f.endsWith('.md') && f !== 'module.md')
     .filter((f) => !lessons.includes(f.slice(0, -'.md'.length)));
   if (unlisted.length) throw new Error(`It doesn't list ${unlisted.join(', ')}`);
-  return { order, title, about: textOnly(about, 'The description'), lab, lessons };
+  return { order, title, about: textOnly(about, 'The description'), labs, lessons };
 }
 
 function load(): Module[] {
@@ -276,15 +285,19 @@ function load(): Module[] {
       m.lessons.map((l): [string, string] => [`lesson:${m.id}/${l}`, hrefOf(m.id, l)]),
     ),
   ]);
-  return files.map(({ id, title, about, lab, lessons }) => ({
+  return files.map(({ id, title, about, labs, lessons }) => ({
     id,
     title,
     about,
-    lab,
+    labs,
     lessons: lessons.map((l) =>
-      inFile(`${id}/${l}.md`, (source) =>
-        parseLesson(source, { id: l, href: hrefOf(id, l), places, docs: docmap() }),
-      ),
+      inFile(`${id}/${l}.md`, (source) => {
+        const lesson = parseLesson(source, { id: l, href: hrefOf(id, l), places, docs: docmap() });
+        if (!labs.includes(lesson.lab)) {
+          throw new Error(`module.md doesn't list its lab, "${lesson.lab.id}"`);
+        }
+        return lesson;
+      }),
     ),
   }));
 }
@@ -297,5 +310,5 @@ export const modules = (): Module[] => (known ??= load());
 /** The lessons that explain a lab. */
 export const lessonsFor = (lab: string): Lesson[] =>
   modules()
-    .filter((m) => m.lab.id === lab)
-    .flatMap((m) => m.lessons);
+    .flatMap((m) => m.lessons)
+    .filter((l) => l.lab.id === lab);

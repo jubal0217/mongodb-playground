@@ -26,19 +26,19 @@ Someone may read a lesson before the lab, after it, or without it. Don't write "
 
 ## A module
 
-Each module is a folder in `content/en/modules/`. Its `module.md` names the module's place in the list, its lab, and its lessons in the order to read them. A title and a short description follow.
+Each module is a folder in `content/en/modules/`. Its `module.md` names the module's place in the list, its labs, and its lessons in the order to read them. A title and a short description follow. Each lab belongs to one module, and at least one lesson explains it.
 
 ```yaml
 ---
-order: 2
-lab: replica-set
-lessons: [overview, prepare, start]
+order: 1
+labs: [install, mongod-conf, create-user]
+lessons: [install, settings, access-control]
 ---
 ```
 
 ## A lesson's file
 
-It starts with a summary for the lists and the doc map ids of the pages it follows. Then come the title, a short introduction, and sections with `##` headings. Four to six sections is a good length.
+It starts with a summary for the lists, the lab it explains, and the doc map ids of the pages it follows. Then come the title, a short introduction, and sections with `##` headings. Four to six sections is a good length.
 
 A section has text and at least one thing that shows what the text is about. On a wide screen the page puts the text on the left and the rest beside it, so don't write "above" or "below".
 
@@ -73,7 +73,7 @@ mongosh --host mongodb1.example.net --port 27017
 - `#title` says what the block shows. Every block needs one.
 - `#after` plays the lab's steps first, up to and including that one. Without it, the block starts with a new lab.
 - `#without` leaves out one of those steps on one server, to show the mistake.
-- `#server` goes to another server, `#wait` lets that many seconds pass, and `#enter` presses Enter. A prompt changes only after a command or Enter, as it does in a real terminal.
+- `#server` goes to another server, `#wait` lets that many seconds pass, and `#enter` presses Enter. `#password` answers a question for a password, and the block shows stars. A prompt changes only after a command or Enter, as it does in a real terminal.
 - `#only` keeps the lines of the last command's output that have one of these words, with `|` between them. The page marks where lines are missing.
 
 Every command needs a doc map entry, which gives the block its icon. `apps/web/src/lessons/terminal-blocks.txt` has what all the blocks show. When a change to the simulator changes that file, read the text beside those blocks again.

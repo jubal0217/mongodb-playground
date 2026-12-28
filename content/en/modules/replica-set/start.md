@@ -1,5 +1,6 @@
 ---
 summary: What rs.initiate() sets off, what rs.conf() and rs.status() tell you, and what happens when the primary stops.
+lab: replica-set
 follows: [rs-initiate, rs-status-output, rs-member-states]
 ---
 

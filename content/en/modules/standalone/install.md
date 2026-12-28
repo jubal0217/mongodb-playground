@@ -1,5 +1,6 @@
 ---
 summary: What the packages put on a server, what the service does with it, and what mongosh tells you when you first connect.
+lab: install
 follows: [install-mongodb-org, community-packages]
 ---
 

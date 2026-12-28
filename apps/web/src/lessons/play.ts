@@ -1,7 +1,14 @@
 import type { Docmap, Scenario, Step } from '@playground/scenarios';
-import { goals, inOrder, scenarios, stepCommands } from '@playground/scenarios';
+import {
+  forMongosh,
+  goals,
+  inOrder,
+  scenarios,
+  stepCommands,
+  triesConnection,
+} from '@playground/scenarios';
 import type { ExecResult, Playground } from '@playground/sim-core';
-import { catchUp, exec, focusServer, prompt } from '@playground/sim-core';
+import { catchUp, echoOf, exec, focusServer, prompt } from '@playground/sim-core';
 import type { Row } from '../lab/rows';
 import { entryOf, rowFrom } from '../lab/rows';
 
@@ -20,8 +27,8 @@ import { entryOf, rowFrom } from '../lab/rows';
  *
  * #title, #after and #without come first. #after plays the lab's steps up to and including that
  * one, and #without leaves one of them out. #server goes to a server, #wait lets that many seconds
- * pass, and #enter presses Enter. #only comes after a command and keeps the lines of its output
- * that have one of the words, which " | " separates.
+ * pass, #enter presses Enter, and #password types one at the question for it. #only comes after a
+ * command and keeps the lines of its output that have one of the words, which " | " separates.
  */
 export interface Terminal {
   title: string;
@@ -50,6 +57,9 @@ const serverNamed = (sc: Scenario, name: string): number => {
   return k;
 };
 
+/** What the lessons' learner answers when a step asks for a password. */
+const PASSWORD = 'a password';
+
 /**
  * A lab with a terminal for each server, as on its page: the prompt a command left behind stays
  * as it is, whatever happens on the servers until the next one.
@@ -70,14 +80,18 @@ class Desk {
   }
 
   prompt(): string {
-    return this.prompts.get(this.pg.at!)!;
+    const { at } = this.pg;
+    return at === null ? prompt(this.pg) : this.prompts.get(at)!;
   }
 
   type(line: string): ExecResult {
-    const k = this.pg.at!;
+    const from = this.pg.at;
     const result = exec(this.pg, line);
     this.pg = result.playground;
-    this.prompts.set(k, prompt(this.pg));
+    const { at } = this.pg;
+    if (at !== null) this.prompts.set(at, prompt(this.pg));
+    // The login is over, as after a restart of the server.
+    else if (from !== null) this.prompts.delete(from);
     return result;
   }
 
@@ -88,9 +102,10 @@ class Desk {
   doStep(step: Step, server: number, docmap: Docmap): void {
     this.goTo(server);
     for (const { text } of stepCommands(step, docmap, server)) {
+      if (!forMongosh(text) && this.pg.servers[server]!.mongosh) this.type('exit');
       this.type(text);
-      // A connection test that worked leaves mongosh open.
-      if (text.startsWith('mongosh --host') && this.pg.servers[server]!.mongosh) this.type('exit');
+      if (echoOf(this.pg.ask) === 'stars') this.type(PASSWORD);
+      if (triesConnection(text) && this.pg.servers[server]!.mongosh) this.type('exit');
       // The prompt keeps the old hostname until a new shell starts.
       if (text.includes('hostnamectl set-hostname')) this.type('bash');
     }
@@ -174,16 +189,30 @@ export function playTerminal(scenario: string, body: string, docmap: Docmap): Te
     output = [];
   };
   const type = (line: string) => {
-    const { name } = sc.nodes[desk.pg.at!]!;
-    if (visits.at(-1)?.name !== name) visits.push({ name, at: shown.length });
+    const { at } = desk.pg;
+    // Between a restart of a server and the next login, the laptop's prompt says where it is.
+    const name = at === null ? visits.at(-1)?.name : sc.nodes[at]!.name;
+    if (name && visits.at(-1)?.name !== name) visits.push({ name, at: shown.length });
     shown.push({ kind: 'typed', prompt: desk.prompt(), text: line });
     const result = desk.type(line);
     const remark = result.output.find((l) => l.kind === 'info');
     if (remark) throw new Error(`The lab says "${remark.text}" about "${line}"`);
-    if (desk.pg.ask) throw new Error(`"${line}" asks a question`);
-    output = result.output.map((l) => l.text.trimEnd());
+    if (desk.pg.ask && echoOf(desk.pg.ask) !== 'stars')
+      throw new Error(`"${line}" asks a question`);
+    output = result.output.map((l) => (desk.pg.ask ? l.text : l.text.trimEnd()));
+  };
+  /** mongosh shows a star for each character, on the row of its question. */
+  const answer = (password: string) => {
+    if (echoOf(desk.pg.ask) !== 'stars') throw new Error('Nothing asks for a password');
+    const row = output.at(-1)?.endsWith(' ') ? output.pop()! : '';
+    const stars = row + '*'.repeat(password.length);
+    output = [...output, stars, ...desk.type(password).output.map((l) => l.text.trimEnd())];
   };
   for (const { line, key, value } of lines) {
+    if (key === 'password' && value) {
+      answer(value);
+      continue;
+    }
     if (key === 'only' && value) {
       const words = value.split(' | ');
       const unused = words.find((w) => !output.some((text) => text.includes(w)));
@@ -206,6 +235,7 @@ export function playTerminal(scenario: string, body: string, docmap: Docmap): Te
     }
   }
   flush();
+  if (desk.pg.ask) throw new Error('A question for a password needs a #password');
   if (!sources.size) throw new Error('A terminal block needs a command');
   const several = visits.length > 1;
   if (several) {

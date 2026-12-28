@@ -65,6 +65,210 @@ Using Mongosh:		2.14.3
    2026-12-08T09:00:47.072+00:00: We suggest setting the contents of sysfsFile to 0.
 [...]
 
+## standalone/settings: Sections and settings: Sections in use, and names for later
+
+[cloud-user@mongodb0 ~]$ cat /etc/mongod.conf
+[...]
+systemLog:
+[...]
+storage:
+[...]
+net:
+  port: 27017
+  bindIp: 127.0.0.1  # Enter 0.0.0.0,:: to bind to all IPv4 and IPv6 addresses or, alternatively, use the net.bindIpAll setting.
+[...]
+#security:
+[...]
+#operationProfiling:
+[...]
+#replication:
+[...]
+
+## standalone/settings: The file and the running server: The file has the new port, and mongod still uses the old one
+
+[cloud-user@mongodb0 ~]$ cat /etc/mongod.conf
+[...]
+  port: 27018
+[...]
+[cloud-user@mongodb0 ~]$ mongosh
+[...]
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+[...]
+test> db.adminCommand( { getCmdLineOpts: 1 } )
+[...]
+  argv: [ '/usr/bin/mongod', '-f', '/etc/mongod.conf' ],
+[...]
+    net: { bindIp: '127.0.0.1', port: 27017 },
+[...]
+
+## standalone/settings: The port and the addresses: After the change to port 27018
+
+[cloud-user@mongodb0 ~]$ mongosh
+[...]
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+[cloud-user@mongodb0 ~]$ mongosh --port 27018
+[...]
+Connecting to:		mongodb://127.0.0.1:27018/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+[...]
+
+## standalone/settings: Slow operations: The threshold in the running server
+
+[cloud-user@mongodb0 ~]$ mongosh --port 27018
+[...]
+Connecting to:		mongodb://127.0.0.1:27018/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+[...]
+test> db.adminCommand( { getCmdLineOpts: 1 } )
+[...]
+    operationProfiling: { slowOpThresholdMs: 200 },
+[...]
+
+## standalone/settings: When mongod doesn't start: The setting port was misspelled
+
+[cloud-user@mongodb0 ~]$ sudo journalctl -u mongod -n 6
+[...]
+Dec 08 09:01:24 mongodb0.example.net mongod[1959]: Unrecognized option: net.prot
+[...]
+Dec 08 09:01:24 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 08 09:01:24 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+[...]
+
+## standalone/access-control: Two questions, two errors: No login
+
+[cloud-user@mongodb0 ~]$ mongosh --port 27017
+[...]
+Using MongoDB:		undefined
+[...]
+test> show dbs
+MongoServerError[Unauthorized]: Command listDatabases requires authentication
+
+## standalone/access-control: Two questions, two errors: A login without the right role
+
+test> use reporting
+switched to db reporting
+reporting> db.foo.insertOne( { x: 1, y: 1 } )
+MongoServerError[Unauthorized]: not authorized on reporting to execute command { insert: "foo", documents: [ { x: 1, y: 1, _id: ObjectId('6b17c796d77fc1f1389915ad') } ], ordered: true, lsid: { id: UUID("ccceea0a-7f89-4b28-8361-060a247d8f55") }, $db: "reporting" }
+
+## standalone/access-control: The database a user belongs to: One user with roles in two databases
+
+test> db.getUsers()
+{
+  users: [
+    {
+      _id: 'test.myTester',
+      userId: UUID('7bbb0766-db3f-4e2f-8729-19115749124b'),
+      user: 'myTester',
+      db: 'test',
+      roles: [
+        { role: 'readWrite', db: 'test' },
+        { role: 'read', db: 'reporting' }
+      ],
+      mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+    }
+  ],
+  ok: 1
+}
+
+## standalone/access-control: When a login fails: The right name and database, and a wrong password
+
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password: ************
+[...]
+MongoServerError: Authentication failed.
+
+## os-config/memory: Large pages: The warnings of a new server
+
+[cloud-user@mongodb0 ~]$ mongosh
+[...]
+   2026-12-08T09:00:00.072+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:00:00.072+00:00: We suggest setting the contents of sysfsFile to 0.
+[...]
+
+## os-config/memory: The four values: The values of a new server
+
+[cloud-user@mongodb0 ~]$ cat /sys/kernel/mm/transparent_hugepage/enabled && cat /sys/kernel/mm/transparent_hugepage/defrag && cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none && cat /proc/sys/vm/overcommit_memory
+[always] madvise never
+always defer defer+madvise [madvise] never
+511
+0
+
+## os-config/memory: A service that ends: Done, and not running
+
+[cloud-user@mongodb0 ~]$ systemctl status enable-transparent-huge-pages
+○ enable-transparent-huge-pages.service - Enable Transparent Hugepages (THP)
+     Loaded: loaded (/etc/systemd/system/enable-transparent-huge-pages.service; enabled; preset: disabled)
+     Active: inactive (dead)
+
+Dec 08 09:00:35 mongodb0.example.net systemd[1]: Starting Enable Transparent…...
+Dec 08 09:00:35 mongodb0.example.net systemd[1]: enable-transparent-huge-pag…ly.
+Dec 08 09:00:35 mongodb0.example.net systemd[1]: Finished Enable Transparent…P).
+Dec 08 09:00:35 mongodb0.example.net systemd[1]: enable-transparent-huge-pag…me.
+Hint: Some lines were ellipsized, use -l to show in full.
+
+## os-config/memory: TuneD sets some of them too: The profile RHEL chose
+
+[cloud-user@mongodb0 ~]$ tuned-adm active
+Current active profile: virtual-guest
+
+## os-config/system-checks: Read-ahead: With RHEL's own profile
+
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+8192
+
+## os-config/system-checks: Read-ahead: With the lab's profile
+
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+32
+
+## os-config/system-checks: File system and scheduler: The data is on XFS
+
+[cloud-user@mongodb0 ~]$ findmnt -T /var/lib/mongo
+TARGET SOURCE    FSTYPE OPTIONS
+/      /dev/vda4 xfs    rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,noquota
+
+## os-config/system-checks: File system and scheduler: The scheduler in brackets is in use
+
+[cloud-user@mongodb0 ~]$ cat /sys/block/vda/queue/scheduler
+[none] mq-deadline kyber bfq
+
+## os-config/system-checks: Limits: Your shell and mongod have different limits
+
+[cloud-user@mongodb0 ~]$ ulimit -n
+1024
+[cloud-user@mongodb0 ~]$ cat /proc/$(pidof mongod)/limits
+Limit                     Soft Limit           Hard Limit           Units
+[...]
+Max processes             64000                64000                processes
+Max open files            64000                64000                files
+[...]
+
+## os-config/system-checks: Idle connections: The default of two hours
+
+[cloud-user@mongodb0 ~]$ sysctl vm.swappiness net.ipv4.tcp_keepalive_time
+[...]
+net.ipv4.tcp_keepalive_time = 7200
+
+## os-config/system-checks: The clock: A clock that is right
+
+[cloud-user@mongodb0 ~]$ chronyc tracking
+Reference ID    : A29FC801 (time.cloudflare.com)
+[...]
+System time     : 0.000018324 seconds fast of NTP time
+[...]
+Leap status     : Normal
+
+## os-config/system-checks: What a restart takes away: A value that was set only for now
+
+[cloud-user@mongodb0 ~]$ sudo sysctl -w net.ipv4.tcp_keepalive_time=120
+net.ipv4.tcp_keepalive_time = 120
+[cloud-user@mongodb0 ~]$ sudo reboot
+Connection to 10.0.0.10 closed by remote host.
+Connection to 10.0.0.10 closed.
+you@laptop:~$ ssh cloud-user@10.0.0.10
+Last login: Tue Dec  8 09:00:00 2026 from 10.0.0.1
+[cloud-user@mongodb0 ~]$ sysctl vm.swappiness net.ipv4.tcp_keepalive_time
+vm.swappiness = 30
+net.ipv4.tcp_keepalive_time = 7200
+
 ## replica-set/overview: How a new primary is chosen: The times in the configuration
 
 rs0 [direct: primary] test> rs.conf()
