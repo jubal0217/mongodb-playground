@@ -195,6 +195,15 @@ describe('symbolic links on the way', () => {
     expect(last).toEqual(['vm.swappiness = 1', '/etc/sysctl.d/99-sysctl.conf']);
   });
 
+  it('reads sets of characters in a pattern as bash does', () => {
+    const { last } = type(
+      one(),
+      "mkdir g; cd g; touch a b c ']'",
+      'echo [z-a] []a] [!a-b] [!]a] [^bc] [a\\-c] [a-b]* [a',
+    );
+    expect(last).toEqual(['[z-a] ] a ] c b c ] a a c a b [a']);
+  });
+
   it('lists, matches and copies into a directory through a link', () => {
     const { out } = type(
       ready(),

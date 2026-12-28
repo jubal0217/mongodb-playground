@@ -443,7 +443,7 @@ function expandFields(s: Session, word: Word, io: Io): string[] {
   let pat = '';
   let has = false;
   let globbing = false;
-  const quote = (v: string) => v.replace(/[*?[\\]/g, '\\$&');
+  const quote = (v: string) => v.replace(/[*?[\]\\!^-]/g, '\\$&');
   const push = () => {
     fields.push([cur, globbing ? pat : null]);
     cur = pat = '';

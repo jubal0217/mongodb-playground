@@ -6,26 +6,33 @@ import { allowed, R, X } from './users';
 /** Whether a pattern from the command line has an unquoted glob character in it. */
 export const hasGlob = (pattern: string): boolean => /(^|[^\\])[*?[]/.test(pattern);
 
+/** `[...]` in a pattern. A ] right after the start, or after a backslash, is in the set. */
+const SET = /\[(?:([!^])|(?![!^]))((?:\\[^]|[^\\])(?:\\[^]|[^\]\\])*)\]/y;
+
 /** A glob pattern for one path component as a regular expression. `\x` is a literal x. */
 function toRegExp(pattern: string): RegExp {
   let re = '';
   for (let i = 0; i < pattern.length; i++) {
     const ch = pattern[i]!;
-    if (ch === '\\' && i + 1 < pattern.length) re += escape(pattern[++i]!);
+    SET.lastIndex = i;
+    const set = SET.exec(pattern);
+    if (set) {
+      const chars = set[2]!.replace(/\\([^])|[\]^]/g, (all, quoted?: string) =>
+        /\w/.test(quoted ?? '') ? quoted! : `\\${quoted ?? all}`,
+      );
+      re += `[${set[1] ? '^' : ''}${chars}]`;
+      i += set[0].length - 1;
+    } else if (ch === '\\' && i + 1 < pattern.length) re += escape(pattern[++i]!);
     else if (ch === '*') re += '[^/]*';
     else if (ch === '?') re += '[^/]';
-    else if (ch === '[') {
-      const end = pattern.indexOf(']', i + 2);
-      if (end < 0) re += '\\[';
-      else {
-        let set = pattern.slice(i + 1, end);
-        if (set[0] === '!') set = '^' + set.slice(1);
-        re += `[${set.replace(/\\/g, '\\\\')}]`;
-        i = end;
-      }
-    } else re += escape(ch);
+    else re += escape(ch);
   }
-  return new RegExp(`^${re}$`);
+  try {
+    return new RegExp(`^${re}$`);
+  } catch {
+    // A range that runs backwards, such as [z-a], matches nothing.
+    return /(?!)/;
+  }
 }
 const escape = (ch: string) => ch.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const unescape = (s: string) => s.replace(/\\(.)/g, '$1');
