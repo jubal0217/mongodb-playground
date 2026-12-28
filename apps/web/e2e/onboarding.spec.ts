@@ -175,6 +175,9 @@ test.describe('a window over the page', () => {
 });
 
 test.describe('with a slow connection', () => {
+  // A request can still be on its way when a test ends.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
   /** Holds back what `match` picks, until the returned function is called. */
   async function hold(page: Page, url: RegExp, match: (body: string) => boolean) {
     let go = () => {};
