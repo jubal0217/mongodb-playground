@@ -291,3 +291,172 @@
     kind: extra
     source: ss(8)
   last_verified: 2026-12-26
+
+- id: conf-parameters
+  page: MongoDB Server Parameters for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/reference/parameters/
+  anchor: synopsis
+  section: MongoDB Server Parameters for a Self-Managed Deployment › Synopsis
+  kind: official
+  last_verified: 2026-12-28
+
+- id: conf-slow-operations-log
+  page: MongoDB Log Messages
+  url: https://www.mongodb.com/docs/v9.0/reference/log-messages/
+  anchor: logging-slow-operations
+  section: MongoDB Log Messages › Verbosity Levels › Logging Slow Operations
+  kind: official
+  last_verified: 2026-12-28
+
+- id: conf-profiling-options
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: operationprofiling-options
+  section: Self-Managed Configuration File Options › Core Options › operationProfiling Options
+  kind: official
+  last_verified: 2026-12-28
+
+- id: user-authentication-database
+  page: Users in Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/core/security-users/
+  anchor: authentication-database
+  section: Users in Self-Managed Deployments › Authentication Database
+  kind: official
+  last_verified: 2026-12-28
+
+- id: user-stored
+  page: Users in Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/core/security-users/
+  anchor: centralized-user-data
+  section: Users in Self-Managed Deployments › Centralized User Data
+  kind: official
+  last_verified: 2026-12-28
+
+- id: user-scram-features
+  page: SCRAM
+  url: https://www.mongodb.com/docs/v9.0/core/security-scram/
+  anchor: features
+  section: SCRAM › Features
+  kind: official
+  last_verified: 2026-12-28
+
+- id: user-tls
+  page: TLS/SSL (Transport Encryption)
+  url: https://www.mongodb.com/docs/v9.0/core/security-transport-encryption/
+  anchor: tlsssl
+  section: TLS/SSL (Transport Encryption) › TLS/SSL
+  kind: official
+  last_verified: 2026-12-28
+
+- id: user-superuser-roles
+  page: Built-In Roles
+  url: https://www.mongodb.com/docs/v9.0/reference/built-in-roles/
+  anchor: superuser-roles
+  section: Built-In Roles › Self-Managed Deployment Built-In Roles › Superuser Roles
+  kind: official
+  notes: [the-page-opens-on-atlas-roles-without-an-anchor]
+  last_verified: 2026-12-28
+
+- id: user-localhost-exception
+  page: Localhost Exception in Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/core/localhost-exception/
+  anchor: creating-the-first-user-or-role
+  section: Localhost Exception in Self-Managed Deployments › Creating the First User or Role
+  kind: official
+  last_verified: 2026-12-28
+
+- id: user-authorization-values
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: mongodb-setting-security.authorization
+  section: Self-Managed Configuration File Options › Core Options › security Options › security.authorization
+  kind: official
+  last_verified: 2026-12-28
+
+- id: user-list
+  page: db.getUsers() (mongosh method)
+  url: https://www.mongodb.com/docs/v9.0/reference/method/db.getUsers/
+  anchor: definition
+  section: db.getUsers() (mongosh method) › Definition
+  kind: official
+  method:
+    command: db.getUsers()
+    kind: official
+    source: the docs' method without its options
+  last_verified: 2026-12-28
+
+- id: os-thp
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: enable-transparent-hugepages-thp
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP)
+  kind: official
+  last_verified: 2026-12-28
+
+- id: os-thp-disable
+  page: Disable Transparent Hugepages (THP) for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/disable-transparent-huge-pages/
+  anchor: disable-transparent-hugepages-thp-for-self-managed-deployments
+  section: Disable Transparent Hugepages (THP) for Self-Managed Deployments
+  kind: official
+  last_verified: 2026-12-28
+
+- id: os-thp-status
+  page: systemctl(1) manual page
+  url: https://man7.org/linux/man-pages/man1/systemctl.1.html
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Create a Service File
+  kind: extra
+  method:
+    command: systemctl status enable-transparent-huge-pages
+    kind: extra
+    source: systemctl(1)
+  last_verified: 2026-12-28
+
+- id: os-ulimit-values
+  page: UNIX ulimit Settings for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/reference/ulimit/
+  anchor: recommended-ulimit-settings
+  section: UNIX ulimit Settings for Self-Managed Deployments › Review and Set Resource Limits › Recommended ulimit Settings
+  kind: official
+  last_verified: 2026-12-28
+
+- id: os-ulimit-shell
+  page: UNIX ulimit Settings for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/reference/ulimit/
+  anchor: ulimit
+  section: UNIX ulimit Settings for Self-Managed Deployments › Review and Set Resource Limits › ulimit
+  kind: official
+  method:
+    command: ulimit -n
+    kind: official
+    source: the docs' ulimit -a, for open files only
+  last_verified: 2026-12-28
+
+- id: os-keepalive-cap
+  page: 'FAQ: Self-Managed MongoDB Diagnostics'
+  url: https://www.mongodb.com/docs/v9.0/faq/diagnostics/
+  anchor: does-tcp-keepalive-time-affect-mongodb-deployments
+  section: 'FAQ: Self-Managed MongoDB Diagnostics › Does TCP keepalive time affect MongoDB Deployments?'
+  kind: official
+  last_verified: 2026-12-28
+
+- id: os-keepalive-now
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: adjust-tcp_keepalive_time
+  section: Production Notes for Self-Managed Deployments › Networking › Adjust tcp_keepalive_time
+  kind: official
+  method:
+    command: sudo sysctl -w net.ipv4.tcp_keepalive_time=120
+    kind: official
+    source: the docs' command with their value of 120
+  last_verified: 2026-12-28
+
+- id: conf-security
+  page: Run-time Database Configuration for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/configuration/
+  anchor: security-considerations
+  section: Run-time Database Configuration for Self-Managed Deployments › Security Considerations
+  kind: official
+  notes: [says-true-turns-authorization-on]
+  last_verified: 2026-12-28

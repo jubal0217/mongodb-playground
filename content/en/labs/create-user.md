@@ -45,13 +45,13 @@ You can create the first user before or after you turn on access control. Before
 
 ### create-admin
 
-Create a user who may manage other users, and choose a password when mongosh asks.
+Create a user who may manage other users, and choose a password when mongosh asks. The lab keeps only a scrambled form of it, as MongoDB does.
 
 #### Why
 
 A user belongs to the database it was created in, here `admin`, and logs in there. The role `userAdminAnyDatabase` lets it create users and give them roles.
 
-`passwordPrompt()` keeps the password off the screen and out of the shell's history. Don't use one you have elsewhere. The lab doesn't keep the password itself, only a scrambled form of it in your browser, as MongoDB does on a real server.
+`passwordPrompt()` keeps the password off the screen and out of the shell's history. What the lab keeps stays in your browser. Still, don't use a password that you have elsewhere.
 
 ### shut-down
 
@@ -95,13 +95,11 @@ Connect again, this time as `myUserAdmin`.
 
 ### create-tester
 
-Create a second user, who may change one database and only read another.
+Create a second user, who may change one database and only read another. Choose another password: again, the lab keeps only a scrambled form.
 
 #### Why
 
 Give each person and each program a user of its own, with only the roles it needs. `myTester` was created in `test`, but it also has a role in `reporting`: the database a user logs in to doesn't limit its rights.
-
-Choose another password than the first one. As before, the lab keeps only a scrambled form of it.
 
 ### log-in-tester
 

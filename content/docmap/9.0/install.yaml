@@ -257,7 +257,7 @@
   page: mongosh Connect to a Deployment
   url: https://www.mongodb.com/docs/mongodb-shell/connect/
   anchor: verify-current-connection
-  section: mongosh › Connect to a Deployment › Verify Current Connection
+  section: mongosh Connect to a Deployment › Verify Current Connection
   kind: official
   exact: |
     db.getMongo()
@@ -268,7 +268,7 @@
   page: mongosh Connect to a Deployment
   url: https://www.mongodb.com/docs/mongodb-shell/connect/
   anchor: disconnect-from-a-deployment
-  section: mongosh › Connect to a Deployment › Disconnect from a Deployment
+  section: mongosh Connect to a Deployment › Disconnect from a Deployment
   kind: official
   exact: |
     exit

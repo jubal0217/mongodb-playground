@@ -102,6 +102,11 @@ const sysctlHint =
 
 const writeUnit = (c: HintContext, text: string): Hint => ({ text, type: c.cmd('os-thp-unit') });
 
+const restartHint = (c: HintContext): Hint => ({
+  text: 'Restart the server. The connection ends, and you log in again:',
+  type: [...c.cmd('os-restart'), ...c.cmd('os-log-in-again')],
+});
+
 export const osConfig = defineScenario({
   id: 'os-config',
   title: 'Tune RHEL 9 for MongoDB',
@@ -289,10 +294,7 @@ export const osConfig = defineScenario({
       title: 'Restart the server',
       docs: ['os-restart', 'os-log-in-again'],
       check: (pg, k) => (queries.restarted(server(pg, k)) ? ok : no('not-restarted')),
-      hint: (c) => ({
-        text: 'Restart the server. The connection ends, and you log in again:',
-        type: [...c.cmd('os-restart'), ...c.cmd('os-log-in-again')],
-      }),
+      hint: restartHint,
     },
     {
       id: 'what-stayed',
@@ -300,6 +302,7 @@ export const osConfig = defineScenario({
       docs: ['os-values', 'os-read-ahead-again', 'os-connect-again'],
       check: (pg, k) => {
         const sv = server(pg, k);
+        if (!queries.restarted(sv)) return no('not-restarted');
         if (!sv.mongod) return mongodStartedWith(pg, k);
         if (!queries.ranSinceRestart(sv, typed('(?:sysctl|cat [^;&|]*/proc/sys/)')))
           return no('not-looked');
@@ -307,6 +310,7 @@ export const osConfig = defineScenario({
       },
       hint: (c) => {
         const { why, cmd } = c;
+        if (why === 'not-restarted') return restartHint(c);
         const stopped = startFirst(c);
         if (stopped) return stopped;
         const values = [...cmd('os-values'), ...cmd('os-read-ahead-again')];

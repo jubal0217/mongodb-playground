@@ -6,7 +6,16 @@ import { osConfig } from './os-config';
 import { replicaSet } from './replica-set';
 
 export * from './checks';
-export { commandsOf, defineScenario, forMongosh, no, ok, serversOf, stepCommands } from './define';
+export {
+  commandsOf,
+  defineScenario,
+  forMongosh,
+  no,
+  ok,
+  serversOf,
+  stepCommands,
+  triesConnection,
+} from './define';
 export type { Command, Docmap, Hint, HintContext, Scenario, Step, Verdict, Where } from './define';
 export { finished, goals, inOrder, nextGoal, nextHint, question } from './progress';
 export type { First, Goal, NextHint } from './progress';

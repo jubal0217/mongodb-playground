@@ -4,7 +4,7 @@
   page: mongosh Connect to a Deployment
   url: https://www.mongodb.com/docs/mongodb-shell/connect/
   anchor: connect-to-a-local-deployment-on-the-default-port
-  section: mongosh › Connect to a Deployment › Connect to a Local Deployment on the Default Port
+  section: mongosh Connect to a Deployment › Connect to a Local Deployment on the Default Port
   kind: official
   exact: |
     mongosh
@@ -319,7 +319,7 @@
   page: mongosh Connect to a Deployment
   url: https://www.mongodb.com/docs/mongodb-shell/connect/
   anchor: connect-to-a-local-deployment-on-the-default-port
-  section: mongosh › Connect to a Deployment › Connect to a Local Deployment on the Default Port
+  section: mongosh Connect to a Deployment › Connect to a Local Deployment on the Default Port
   kind: official
   exact: |
     mongosh

@@ -128,7 +128,7 @@ See how many files and processes mongod may open.
 
 #### Why
 
-Each connection takes a file, and so does each collection and index. The docs ask for 64000 open files and 64000 processes. MongoDB's package sets both in its service file, so there is nothing to change.
+Every connection takes open files, and so does every collection and index. The docs ask for 64000 open files and 64000 processes. MongoDB's package sets both in its service file, so there is nothing to change.
 
 ### clock
 

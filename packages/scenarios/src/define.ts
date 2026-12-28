@@ -130,6 +130,9 @@ export function commandsOf(docmap: Docmap, id: string): string[] {
 export const forMongosh = (command: string): boolean =>
   /^(?:db|rs|sh)\b|^(?:use|show) \w/.test(command);
 
+/** Whether a command only tests the way to a server, so that mongosh is closed after it. */
+export const triesConnection = (command: string): boolean => command.startsWith('mongosh --host');
+
 /** The commands a step's card shows for a server. */
 export function stepCommands(st: Step, docmap: Docmap, server: number): Command[] {
   if (st.commands) return st.commands(server, (id) => commandsOf(docmap, id));
