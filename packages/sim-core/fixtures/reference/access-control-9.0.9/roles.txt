@@ -1,0 +1,73 @@
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 -u "myTester" \
+>     --authenticationDatabase "test" -p
+Enter password: **********
+Current Mongosh Log ID: 6b327cc74d6e208a17c2af63
+Connecting to:          mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=test&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> db.foo.insertOne( { x: 1, y: 1 } )
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b327cc84d6e208a17c2af64')
+}
+test> db.foo.find()
+[ { _id: ObjectId('6b327cc84d6e208a17c2af64'), x: 1, y: 1 } ]
+test> db.foo.findOne()
+{ _id: ObjectId('6b327cc84d6e208a17c2af64'), x: 1, y: 1 }
+test> db.foo.countDocuments()
+1
+test> show collections
+foo
+test> show dbs
+test  8.00 KiB
+test> show users
+MongoServerError[Unauthorized]: not authorized on test to execute command { usersInfo: 1, lsid: { id: UUID("f59f436b-c4b4-4a1a-bf9c-937518b9c61a") }, $db: "test" }
+test> db.runCommand({ connectionStatus: 1 })
+{
+  authInfo: {
+    authenticatedUsers: [ { user: 'myTester', db: 'test' } ],
+    authenticatedUserRoles: [
+      { role: 'read', db: 'reporting' },
+      { role: 'readWrite', db: 'test' }
+    ]
+  },
+  uuid: UUID('00e7c271-9c5e-4a07-bee9-0d92dca2d3ba'),
+  ok: 1
+}
+test> use reporting
+switched to db reporting
+reporting> db.foo.find()
+
+reporting> db.foo.insertOne({ x: 1 })
+MongoServerError[Unauthorized]: not authorized on reporting to execute command { insert: "foo", documents: [ { x: 1, _id: ObjectId('6b327cce4d6e208a17c2af65') } ], ordered: true, lsid: { id: UUID("796
+cc3ac-24d9-4c04-a5a3-89f6202376dc") }, $db: "reporting" }
+reporting> show collections
+
+reporting> use admin
+switched to db admin
+admin> show collections
+MongoServerError[Unauthorized]: not authorized on admin to execute command { listCollections: 1, filter: {}, cursor: {}, nameOnly: true, authorizedCollections: false, lsid: { id: UUID("f59f436b-c4b4-4
+a1a-bf9c-937518b9c61a") }, $db: "admin" }
+admin> show users
+MongoServerError[Unauthorized]: not authorized on admin to execute command { usersInfo: 1, lsid: { id: UUID("f59f436b-c4b4-4a1a-bf9c-937518b9c61a") }, $db: "admin" }
+admin> db.foo.find()
+MongoServerError[Unauthorized]: not authorized on admin to execute command { find: "foo", filter: {}, lsid: { id: UUID("f59f436b-c4b4-4a1a-bf9c-937518b9c61a") }, $db: "admin" }
+admin> db.foo.insertOne({ x: 1 })
+MongoServerError[Unauthorized]: not authorized on admin to execute command { insert: "foo", documents: [ { x: 1, _id: ObjectId('6b327cd24d6e208a17c2af66') } ], ordered: true, lsid: { id: UUID("f59f436
+b-c4b4-4a1a-bf9c-937518b9c61a") }, $db: "admin" }
+admin> db.adminCommand( { shutdown: 1 } )
+MongoServerError[Unauthorized]: not authorized on admin to execute command { shutdown: 1, lsid: { id: UUID("f59f436b-c4b4-4a1a-bf9c-937518b9c61a") }, $db: "admin" }
+admin> db.adminCommand({ getCmdLineOpts: 1 })
+MongoServerError[Unauthorized]: not authorized on admin to execute command { getCmdLineOpts: 1, lsid: { id: UUID("f59f436b-c4b4-4a1a-bf9c-937518b9c61a") }, $db: "admin" }
+admin> use test
+switched to db test
+test> db.createUser({ user: "a", pwd: "b", roles: [] })
+MongoServerError[Unauthorized]: not authorized on test to execute command { createUser: "a", pwd: "xxx", roles: [], lsid: { id: UUID("796cc3ac-24d9-4c04-a5a3-89f6202376dc") }, $db: "test" }
+test> db.foo.drop()
+true
+test> db.serverStatus({none: 1}).ok
+MongoServerError[Unauthorized]: not authorized on admin to execute command { serverStatus: 1, none: 1, lsid: { id: UUID("796cc3ac-24d9-4c04-a5a3-89f6202376dc") }, $db: "admin" }
+test> exit

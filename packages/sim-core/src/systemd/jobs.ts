@@ -224,6 +224,30 @@ export function stopUnit(server: Server, u: Unit, t: number, job: number, pg?: P
   return after;
 }
 
+/**
+ * mongod stops by itself, asked to in mongosh. systemd sees the process end well and leaves the
+ * service stopped: Restart= isn't set in the package's unit.
+ */
+export function shutdownMongod(pg: Playground, server: Server, t: number, conn: number): void {
+  const name = 'mongod.service';
+  const st = unitState(server, name);
+  const quiesce = onStop(pg, server, t);
+  const { after, lines } = stopMongod(server, t + quiesce, conn);
+  const te = t + quiesce + after;
+  for (const [off, line] of lines) journal(server, t + off, 'mongod', st.pid ?? 0, name, line);
+  sdLog(server, te, name, `${name}: Deactivated successfully.`, { kind: 'success' });
+  consumed(server, te, name, cpuMs(st.pid ?? 0, te - (st.activeEnter ?? te)));
+  Object.assign(st, {
+    active: 'inactive',
+    sub: 'dead',
+    result: 'success',
+    activeExit: te,
+    inactiveEnter: te,
+    exitStatus: 0,
+  });
+  if (quiesce) pg.clock += quiesce / 1000;
+}
+
 /** `systemctl reload`: ExecReload= runs; for firewalld that is a SIGHUP, which reloads it. */
 export function reloadUnit(pg: Playground, server: Server, u: Unit, t: number, job: number): void {
   const st = unitState(server, u.name);

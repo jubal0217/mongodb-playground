@@ -70,3 +70,16 @@ function replicaSetReady(closed?: number): Playground {
 PLAYGROUNDS['three-servers-replset-ready'] = () => replicaSetReady();
 /** The same, but mongodb1 skipped the Connectivity step's firewall commands. */
 PLAYGROUNDS['three-servers-replset-mongodb1-closed'] = () => replicaSetReady(1);
+
+/** One server with MongoDB installed and mongod running, without access control. */
+PLAYGROUNDS.standalone = () => {
+  let pg = createPlayground({ servers: servers.slice(0, 1), at: 0, start: START });
+  for (const line of [
+    REPO,
+    'sudo yum install -y -q mongodb-org',
+    'sudo systemctl start mongod',
+    'clear',
+  ])
+    pg = exec(pg, line).playground;
+  return pg;
+};

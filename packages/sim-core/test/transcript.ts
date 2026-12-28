@@ -1,4 +1,4 @@
-import { exec, prompt } from '../src';
+import { echoOf, exec, prompt } from '../src';
 import type { Note, Playground } from '../src';
 
 export interface Replay {
@@ -15,7 +15,7 @@ const TYPE = '#type:';
  * Replays a transcript: the exact text a terminal shows, prompts included. Each line that starts
  * with the sim's current prompt is input; everything up to the next prompt is the expected output.
  * `#note: TEXT` lines check that the command before them produced a lab note containing TEXT.
- * `#type: TEXT` after a password prompt is what was typed there, which the screen doesn't show.
+ * `#type: TEXT` after a password prompt is what was typed there: the screen shows nothing or stars.
  * Header lines at the top start with `#`. Trailing spaces don't count.
  */
 export function replay(text: string, start: Playground): Replay {
@@ -46,8 +46,7 @@ export function replay(text: string, start: Playground): Replay {
     let input = line.slice(prefix.length);
     actual[at] = (prefix + input).trimEnd();
     // A password isn't shown on screen; the transcript gives it on a `#type:` line instead.
-    const hidden = playground.ask?.kind === 'password' || playground.ask?.kind === 'polkit';
-    const typed = hidden ? expected[at + 1] : undefined;
+    const typed = echoOf(playground.ask) !== 'plain' ? expected[at + 1] : undefined;
     if (typed?.startsWith(TYPE)) {
       input = typed.slice(TYPE.length).replace(/^ /, '');
       actual.push(typed);

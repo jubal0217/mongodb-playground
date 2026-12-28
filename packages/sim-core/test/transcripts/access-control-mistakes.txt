@@ -1,0 +1,123 @@
+#playground: standalone
+# Mistakes on the way: a role that only admin has, the user made in another database, values
+# authorization doesn't take, the localhost exception, and passwords the lab doesn't ask for.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> db.createUser({ user: "myUserAdmin", pwd: "secret", roles: ["userAdminAnyDatabase"] })
+MongoServerError[RoleNotFound]: Could not find role: userAdminAnyDatabase@test
+#note: Only the admin database has that role. Name it there: { role: ..., db: "admin" }
+test> db.createUser({ user: "myUserAdmin", pwd: "secret", roles: [{ role: "userAdminAnyDatabase", db: "admin" }] })
+{ ok: 1 }
+test> db.createUser({ user: "myUserAdmin", pwd: "secret", roles: [] })
+MongoServerError[Location51003]: User "myUserAdmin@test" already exists
+test> db.createUser({ user: "a", roles: [] })
+MongoshInvalidInputError: [COMMON-10001] Missing required property: "pwd"
+test> db.createUser({ user: "a", pwd: passwordPrompt(), roles: [] })
+Enter password
+
+#type:
+MongoServerError[Location50687]: Error preflighting UTF-8 conversion: U_STRING_NOT_TERMINATED_WARNING
+test> db.createUser("a")
+MongoshInvalidInputError: [COMMON-10001] Argument at position 0 must be of type object, got string instead (Database.createUser)
+test> x = passwordPrompt()
+(the lab asks for one password at a time, typed at mongosh's prompt, and only in db.createUser(), db.auth(), db.updateUser() and db.changeUserPassword())
+test> db.getUser("nobody")
+null
+test> db.dropUser("nobody")
+MongoServerError[UserNotFound]: User 'nobody@test' not found
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --quiet -u myUserAdmin
+Enter password: ******
+#type: secret
+MongoServerError: Authentication failed.
+#note: The admin database has no user myUserAdmin. It was created in test, so log in there: --authenticationDatabase test
+[cloud-user@mongodb0 ~]$ mongosh --quiet -u nobody -p x
+MongoServerError: Authentication failed.
+#note: This server has no user nobody. A user has to be created before it can log in.
+[cloud-user@mongodb0 ~]$ mongosh -p secret
+MongoshInvalidInputError: [COMMON-10001] Invalid connection information: Password specified but no username provided (did you mean '--port' instead of '-p'?)
+[cloud-user@mongodb0 ~]$ mongosh --quiet "mongodb://myUserAdmin:secret@localhost:27017/test"
+test> db.updateUser("myUserAdmin", { roles: ["read"] })
+{ ok: 1 }
+test> db.grantRolesToUser("myUserAdmin", [{ role: "root", db: "admin" }])
+{ ok: 1 }
+test> db.revokeRolesFromUser("myUserAdmin", ["read"])
+{ ok: 1 }
+test> db.changeUserPassword("myUserAdmin", passwordPrompt())
+Enter password
+***********
+#type: secret four
+{ ok: 1 }
+test> show users
+[
+  {
+    _id: 'test.myUserAdmin',
+    userId: UUID('1f416a68-5beb-4542-8015-64a30a8fc679'),
+    user: 'myUserAdmin',
+    db: 'test',
+    roles: [ { role: 'root', db: 'admin' } ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+test> db.getUsers().users.length
+1
+test> db.dropUser("myUserAdmin")
+{ ok: 1 }
+test> db.runCommand({ shutdown: 1 })
+MongoServerError[Unauthorized]: shutdown may only be run against the admin database.
+test> exit
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#security:/security:\n  authorization: true/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+failed
+[cloud-user@mongodb0 ~]$ sudo journalctl -u mongod -n 4
+Dec 08 09:03:55 mongodb0.example.net mongod[1951]: {"t":{"$date":"2026-12-08T09:03:55.046+00:00"},"s":"F",  "c":"CONTROL",  "id":20574,   "ctx":"main","msg":"Error during global initialization","attr":{"error":{"code":2,"codeName":"BadValue","errmsg":"security.authorization expects either 'enabled' or 'disabled'"}}}
+Dec 08 09:03:55 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=1/FAILURE
+Dec 08 09:03:55 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 08 09:03:55 mongodb0.example.net systemd[1]: mongod.service: Consumed 34ms CPU time.
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/authorization: true/authorization: enabled/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> show dbs
+
+test> show users
+MongoServerError[Unauthorized]: not authorized on test to execute command { usersInfo: 1, lsid: { id: UUID("f892b284-3610-40a2-87d8-f55846977149") }, $db: "test" }
+#note: There is no user yet, so a connection from the server itself may create the first one, in the admin database, and do little else. The docs call this the localhost exception.
+test> use admin
+switched to db admin
+admin> db.createUser({ user: "myUserAdmin", pwd: "secret", roles: ["root"] })
+{ ok: 1 }
+admin> show users
+MongoServerError[Unauthorized]: Command usersInfo requires authentication
+#note: Access control is on, and this session has no login. Leave with exit and start mongosh with -u, -p and --authenticationDatabase, or use db.auth() in the database the user was created in.
+admin> db.auth("myUserAdmin")
+Enter password
+******
+#type: secret
+{ ok: 1 }
+admin> show users
+[
+  {
+    _id: 'admin.myUserAdmin',
+    userId: UUID('1a4055bc-8bf4-46a4-87b9-ac454ba6ca0a'),
+    user: 'myUserAdmin',
+    db: 'admin',
+    roles: [ { role: 'root', db: 'admin' } ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+admin> db.serverStatus({ none: 1 }).ok
+1
+admin> db.logout()
+{ ok: 1 }
+admin> db.serverStatus({ none: 1 }).ok
+MongoServerError[Unauthorized]: Command serverStatus requires authentication
+#note: Access control is on, and this session has no login. Leave with exit and start mongosh with -u, -p and --authenticationDatabase, or use db.auth() in the database the user was created in.
+admin> exit
+[cloud-user@mongodb0 ~]$ printf 'replication:\n  replSetName: rs0\n' | sudo tee -a /etc/mongod.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ sudo journalctl -u mongod -n 5
+Dec 08 09:06:03 mongodb0.example.net mongod[1968]: BadValue: security.keyFile is required when authorization is enabled with replica sets
+Dec 08 09:06:03 mongodb0.example.net mongod[1968]: try '/usr/bin/mongod --help' for more information
+Dec 08 09:06:03 mongodb0.example.net systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+Dec 08 09:06:03 mongodb0.example.net systemd[1]: mongod.service: Failed with result 'exit-code'.
+Dec 08 09:06:03 mongodb0.example.net systemd[1]: mongod.service: Consumed 28ms CPU time.

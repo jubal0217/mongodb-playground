@@ -56,6 +56,9 @@ function fatal(t: number, code: number, codeName: string, errmsg: string): strin
   return `{"t":{"$date":"${iso(t)}"},"s":"F",  "c":"CONTROL",  "id":20574,   "ctx":"main","msg":"Error during global initialization","attr":{"error":{"code":${code},"codeName":"${codeName}","errmsg":"${errmsg}"}}}`;
 }
 
+const terminating = (conn: number) =>
+  `{"t":{"$date":"{{date}}"},"s":"I",  "c":"COMMAND",  "id":4695400, "ctx":"conn${conn}","msg":"Terminating via shutdown command","attr":{"force":false,"timeoutMillis":15000}}`;
+
 const random32 = (pg: Playground) => Math.floor(nextRandom(pg) * 2 ** 32);
 
 function uuid(pg: Playground): string {
@@ -184,7 +187,25 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
   }
   const opts = parsed.options;
   const port = Number(opts.get('net.port') ?? '27017');
+  const authorization = opts.get('security.authorization');
+  if (authorization !== undefined && !/^(enabled|disabled)$/.test(authorization)) {
+    const msg = "security.authorization expects either 'enabled' or 'disabled'";
+    lines.push([6, fatal(t + 6, 2, 'BadValue', msg)]);
+    return exit(1, 9);
+  }
   lines.push([6, noFork(t + 6)]);
+  if (
+    authorization === 'enabled' &&
+    opts.has('replication.replSetName') &&
+    !opts.has('security.keyFile')
+  ) {
+    lines.push([
+      7,
+      'BadValue: security.keyFile is required when authorization is enabled with replica sets',
+    ]);
+    lines.push([7, "try '/usr/bin/mongod --help' for more information"]);
+    return exit(2, 9);
+  }
   if (port > 65535 || port < 0) {
     const bound = port > 65535 ? 'less than or equal to 65535' : 'greater than or equal to 0';
     lines.push([7, fatal(t + 7, 2, 'BadValue', `net.port must be ${bound}`)]);
@@ -278,7 +299,9 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
     let line = raw;
     if (line.startsWith('{{startupWarnings}}')) {
       line = line.slice('{{startupWarnings}}'.length);
-      out.push(fill(line, when, t0, vars), ...thpWarnings(server, when));
+      // Its first warning is that access control is off.
+      if (authorization !== 'enabled') out.push(fill(line, when, t0, vars));
+      out.push(...thpWarnings(server, when));
       continue;
     }
     if (line.includes('"id":21951,')) {
@@ -300,7 +323,10 @@ export function startMongod(pg: Playground, server: Server, t: number, pid: numb
 
   if (status !== null) return exit(status, 10 + rec[rec.length - 1]![0] + 2);
 
-  if (fresh) createDataFiles(server, dbPath, recorded.fresh as Recording, vars);
+  if (fresh) {
+    createDataFiles(server, dbPath, recorded.fresh as Recording, vars);
+    delete server.mongodStore?.[dbPath];
+  }
   const lock = server.fs.files[`${dbPath}/mongod.lock`];
   if (lock) lock.content = `${pid}\n`;
   server.mongod = {
@@ -379,17 +405,33 @@ function createDataFiles(
   });
 }
 
+/** The log ID of what a shutdown does first when nobody sent a signal. */
+const QUIESCE_ID = '"id":4794602,';
+
 /**
- * `systemctl stop`: SIGTERM from systemd, the recorded shutdown, the lock file emptied. Returns
- * how long it took in ms, and what went to stdout (only when the log has no file).
+ * mongod's shutdown as recorded, the lock file emptied: on SIGTERM from `systemctl stop`, or asked
+ * for in mongosh over connection `conn`. Returns how long it took in ms, and what went to stdout
+ * (only when the log has no file).
  */
 export function stopMongod(
   server: Server,
   t: number,
+  conn?: number,
 ): { after: number; lines: [number, string][] } {
   const run = server.mongod;
   if (!run) return { after: 0, lines: [] };
-  const rec = recorded.shutdown as Recording;
+  let rec = recorded.shutdown as Recording;
+  if (conn !== undefined) {
+    // No signal arrives, and the rest is logged by a thread of its own.
+    const rest = rec.slice(rec.findIndex(([, l]) => l.includes(QUIESCE_ID)));
+    rec = [
+      [0, terminating(conn)],
+      ...rest.map(([off, l]): [number, string] => [
+        off,
+        l.replace('"ctx":"SignalHandler"', '"ctx":"thread47"'),
+      ]),
+    ];
+  }
   const vars: Record<string, string> = {
     pid: String(run.pid),
     host: server.hostname,

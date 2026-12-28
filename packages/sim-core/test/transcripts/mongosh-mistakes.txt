@@ -26,7 +26,7 @@ test> rs.status
 (mongosh prints the function's own details here)
 #note: rs.status is a function. Add () to call it: rs.status()
 test> db.foo.find()
-(the lab doesn't keep data yet, so it doesn't act out db.foo.find())
+
 test> rs.status()
 MongoServerError[NoReplicationEnabled]: not running with --replSet
 #note: This mongod runs without replication. The replica set tutorial sets replication.replSetName in /etc/mongod.conf, then restarts mongod.
@@ -64,12 +64,16 @@ test> for (let i = 0; i < 3; i++) print(i)
 test> db.stats()
 (the lab doesn't act out db.stats() yet)
 test> show users
-(the lab doesn't act out show users yet)
+[]
 test> disableTelemetry()
 Telemetry is now disabled.
 test> exit(2)
 [cloud-user@mongodb0 ~]$ echo $?
 2
 [cloud-user@mongodb0 ~]$ mongosh --username admin
-(the lab doesn't act out mongosh --username yet)
-#note: The lab servers run without access control for now, as the replica set tutorial does.
+Enter password: ******
+#type: secret
+Current Mongosh Log ID:	6b17c7d451afe7c704e05dd6
+Connecting to:		mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+MongoServerError: Authentication failed.
+#note: This server has no user admin. A user has to be created before it can log in.

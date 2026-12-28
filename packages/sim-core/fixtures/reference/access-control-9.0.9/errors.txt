@@ -1,0 +1,25 @@
+# mongod.conf values mongod 9.0.9 refuses, as `journalctl -u mongod` shows them.
+security.authorization: true (also on, Enabled, yes, or no value)
+mongod[610]: {"t":{"$date":"2026-12-28T15:17:20.938+00:00"},"s":"F",  "c":"CONTROL",  "id":20574,   "ctx":"main","msg":"Error during global initialization","attr":{"error":{"code":2,"codeName":"BadValue","errmsg":"security.authorization expects either 'enabled' or 'disabled'"}}}
+systemd[1]: mongod.service: Main process exited, code=exited, status=1/FAILURE
+
+security.authorization: enabled with replication.replSetName and no security.keyFile
+mongod[740]: {"t":{"$date":"2026-12-28T15:22:49.695+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+mongod[740]: BadValue: security.keyFile is required when authorization is enabled with replica sets
+mongod[740]: try '/usr/bin/mongod --help' for more information
+systemd[1]: mongod.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+
+# db.runCommand({ shutdown: 1 }) in the database test
+MongoServerError: shutdown may only be run against the admin database.
+
+# A shutdown asked for in mongosh, in mongod.log. The rest is as after a signal, with thread47 as ctx.
+{"t":{"$date":"2026-12-28T15:06:14.218+00:00"},"s":"I",  "c":"COMMAND",  "id":4695400, "ctx":"conn5","msg":"Terminating via shutdown command","attr":{"force":false,"timeoutMillis":15000}}
+{"t":{"$date":"2026-12-28T15:06:14.218+00:00"},"s":"I",  "c":"REPL",     "id":4794602, "ctx":"thread47","msg":"Attempting to enter quiesce mode"}
+
+# db.system.users.find(), one user's SHA-256 credentials. The password is "secret one".
+'SCRAM-SHA-256': {
+  iterationCount: 15000,
+  salt: 'SaJPlWMgV/3sQ2WliHHC1td1RjuH09QcWIJ1sg==',
+  storedKey: 'Qa14+l1jxnapZlaOwSIWuP13GFfBngnElXSJMXytaOU=',
+  serverKey: '/03vVRdhI0tsroue4VVtRBBenH8a7ELnpR1ugBLCGo8='
+}

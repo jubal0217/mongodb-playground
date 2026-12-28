@@ -10,9 +10,9 @@ import { expandHistory, loadHistory, saveHistory } from './shell/history';
 import type { Ctl, Io, Line, Note, Session } from './shell/run';
 import { Screen, appendTo, bash, makeCall, runRest, runScript, wantsTerminal } from './shell/run';
 import type { Playground, ShellState } from './playground';
-import { clonePlayground, currentHost, loginShell, nameShell } from './playground';
+import { clonePlayground, currentHost, echoOf, loginShell, nameShell } from './playground';
 import { now } from './time';
-import { mongoshInput, mongoshPrompt } from './mongosh/repl';
+import { mongoshAnswer, mongoshInput, mongoshPrompt } from './mongosh/repl';
 import { settle } from './replset/set';
 import type { Server } from './playground';
 
@@ -26,7 +26,7 @@ export interface ExecResult {
   notes: Note[];
   /** `clear` ran: the terminal empties its screen before showing `output`. */
   clear: boolean;
-  /** The next line typed is a password: the terminal doesn't show it. */
+  /** The next line typed is a password: the terminal doesn't show it, or shows stars. */
   secret: boolean;
 }
 
@@ -82,7 +82,7 @@ function begin(prev: Playground, now?: number): Turn {
       partial: screen.open,
       notes: s.notes,
       clear: s.cleared,
-      secret: playground.ask?.kind === 'password' || playground.ask?.kind === 'polkit',
+      secret: echoOf(playground.ask) !== 'plain',
     }),
   };
 }
@@ -108,13 +108,7 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   if (host.mongosh && !playground.ask) {
     // Every Enter takes the lab clock on, a bare one too: mongosh prints an empty line for it.
     tick(SECONDS_PER_COMMAND);
-    const status = mongoshInput(s, host as Server, input);
-    if (status !== null) {
-      host.mongosh = undefined;
-      host.shell.status = status;
-      return finish(turn, ctl);
-    }
-    return done();
+    return after(turn, ctl, mongoshInput(s, host as Server, input));
   }
   if (playground.ask) {
     tick(ANSWER_SECONDS);
@@ -122,6 +116,15 @@ export function exec(prev: Playground, input: string, now?: number): ExecResult 
   }
   if (!playground.pending && !input.trim()) return done();
   runLines(turn, input.split('\n'), ctl);
+  return finish(turn, ctl);
+}
+
+/** After a command in mongosh: the shell goes on when mongosh ended with a status. */
+function after(turn: Turn, ctl: Ctl, status: number | null): ExecResult {
+  const { host } = turn.s;
+  if (status === null) return turn.done();
+  host.mongosh = undefined;
+  host.shell.status = status;
   return finish(turn, ctl);
 }
 
@@ -145,12 +148,32 @@ function reply(turn: Turn, ctl: Ctl, input: string): ExecResult {
   const { ask, askOutput: to } = playground;
   playground.ask = null;
   delete playground.askOutput;
+  if (ask!.kind === 'passwordPrompt')
+    return after(turn, ctl, mongoshAnswer(s, host as Server, ask!, input));
   const file = (path?: string) => path && appendTo(host, path, host.shell.user);
   const sinks = { ...io, out: file(to?.out) || io.out, err: file(to?.err) || io.err };
   host.shell.status = answer(makeCall(s, [], sinks, ctl), ask!, input);
   // The next question of the same command has the same redirects.
   if (ctl.ask && to) ctl.ask.output = to;
+  // The line that ran mongosh worked once the login did.
+  if (ask!.kind === 'login' && (ctl.mongosh || !host.shell.status))
+    (host as Server).worked.bash.push(host.shell.history.at(-1)!);
   return finish(turn, ctl);
+}
+
+/** Ctrl+C or Ctrl+D at one of mongosh's questions for a password. */
+function abandon(turn: Turn): ExecResult | null {
+  const { s, io } = turn;
+  const { playground, host } = s;
+  const { ask } = playground;
+  if (ask?.kind !== 'login' && ask?.kind !== 'passwordPrompt') return null;
+  playground.ask = null;
+  if (ask.kind === 'login') {
+    io.out('\n');
+    host.shell.status = 1;
+  }
+  io.err('Error: The request was aborted by the user\n');
+  return finish(turn, newCtl());
 }
 
 /**
@@ -276,6 +299,8 @@ export function interrupt(prev: Playground, typed: boolean, now?: number): ExecR
   const { s, io, done } = turn;
   const { playground, host } = s;
   const { ask } = playground;
+  const left = abandon(turn);
+  if (left) return left;
   if (ask?.kind === 'dnf') {
     // dnf catches the signal and ends by itself, so bash goes on with the rest of the line.
     io.out('^C');
@@ -298,7 +323,7 @@ export function interrupt(prev: Playground, typed: boolean, now?: number): ExecR
     return done();
   }
   // The terminal echoes no ^C while it hides a password.
-  io.out(ask?.kind === 'password' || ask?.kind === 'polkit' ? '\n' : '^C\n');
+  io.out(echoOf(ask) === 'nothing' ? '\n' : '^C\n');
   playground.ask = null;
   delete playground.askOutput;
   if (playground.pending) remember(host.shell, playground.pending.join('\n'));
@@ -317,9 +342,10 @@ export function endOfInput(prev: Playground, now?: number): ExecResult {
   const { s, io, done } = turn;
   const { playground, host } = s;
   const ctl = newCtl();
+  const left = abandon(turn);
+  if (left) return left;
   if (playground.ask) {
-    const { kind } = playground.ask;
-    if (kind === 'password' || kind === 'polkit') io.out('\n');
+    if (echoOf(playground.ask) === 'nothing') io.out('\n');
     return reply(turn, ctl, '');
   }
   if (host.mongosh) {

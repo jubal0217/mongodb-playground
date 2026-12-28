@@ -1,0 +1,95 @@
+[cloud-user@mongodb0 ~]$ mongosh --port 27017
+Current Mongosh Log ID: 6b327bf50f260174c731409a
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          undefined
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> show dbs
+MongoServerError[Unauthorized]: Command listDatabases requires authentication
+test> show collections
+MongoServerError[Unauthorized]: Command listCollections requires authentication
+test> show users
+MongoServerError[Unauthorized]: Command usersInfo requires authentication
+test> use admin
+switched to db admin
+admin> show users
+MongoServerError[Unauthorized]: Command usersInfo requires authentication
+admin> db.getUsers()
+MongoServerError[Unauthorized]: Command usersInfo requires authentication
+admin> db.foo.find()
+MongoServerError[Unauthorized]: Command find requires authentication
+admin> db.foo.insertOne({ x: 1 })
+MongoServerError[Unauthorized]: Command insert requires authentication
+admin> db.foo.countDocuments()
+MongoServerError[Unauthorized]: Command aggregate requires authentication
+admin> db.createUser({ user: "a", pwd: "b", roles: [] })
+MongoServerError[Unauthorized]: Command createUser requires authentication
+admin> db.adminCommand( { shutdown: 1 } )
+MongoServerError[Unauthorized]: Command shutdown requires authentication
+admin> db.adminCommand({ getCmdLineOpts: 1 })
+MongoServerError[Unauthorized]: Command getCmdLineOpts requires authentication
+admin> db.serverStatus({none: 1})
+MongoServerError[Unauthorized]: Command serverStatus requires authentication
+admin> db.runCommand({ connectionStatus: 1 })
+{
+  authInfo: { authenticatedUsers: [], authenticatedUserRoles: [] },
+  uuid: UUID('85234048-f3b5-4ec5-b8c6-15cbbb12cf17'),
+  ok: 1
+}
+admin> db.version()
+MongoServerError[Unauthorized]: Command buildInfo requires authentication
+admin> db.hello().isWritablePrimary
+true
+admin> db.runCommand({ping: 1})
+{ ok: 1 }
+admin> rs.status()
+MongoServerError[Unauthorized]: Command replSetGetStatus requires authentication
+admin> db.auth("myUserAdmin", "bad")
+MongoServerError[AuthenticationFailed]: Authentication failed.
+admin> db.auth("myUserAdmin", passwordPrompt())
+Enter password
+MongoServerError[AuthenticationFailed]: Authentication failed.
+admin> db.auth("nobody", "bad")
+MongoServerError[AuthenticationFailed]: Authentication failed.
+admin> db.auth("myUserAdmin")
+Enter password
+**********{ ok: 1 }
+admin> show dbs
+admin   100.00 KiB
+config   12.00 KiB
+local    40.00 KiB
+admin> db.runCommand({ connectionStatus: 1 })
+{
+  authInfo: {
+    authenticatedUsers: [ { user: 'myUserAdmin', db: 'admin' } ],
+    authenticatedUserRoles: [
+      { role: 'readWriteAnyDatabase', db: 'admin' },
+      { role: 'userAdminAnyDatabase', db: 'admin' }
+    ]
+  },
+  uuid: UUID('b1f4d27f-e607-434b-87d3-b37dff5ad7c8'),
+  ok: 1
+}
+admin> show users
+[
+  {
+    _id: 'admin.myUserAdmin',
+    userId: UUID('86810bcf-df7b-4f43-a127-e7935cded224'),
+    user: 'myUserAdmin',
+    db: 'admin',
+    roles: [
+      { role: 'readWriteAnyDatabase', db: 'admin' },
+      { role: 'userAdminAnyDatabase', db: 'admin' }
+    ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+admin> db.auth()
+MongoshInvalidInputError: [COMMON-10001] auth expects (username), (username, password), or ({ user: username, pwd: password })
+admin> db.logout()
+{ ok: 1 }
+admin> show dbs
+MongoServerError[Unauthorized]: Command listDatabases requires authentication
+admin> exit

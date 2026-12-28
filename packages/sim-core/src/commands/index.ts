@@ -63,7 +63,7 @@ const PROGRAMS = new Map<string, Cmd>([
   ['make', make],
   ['mkdir', mkdir],
   ['mongod', mongod],
-  ['mongosh', mongosh],
+  ['mongosh', (c) => mongosh(c)],
   ['mv', mv],
   ['printf', printf],
   ['rm', rm],
@@ -189,6 +189,8 @@ export function answer(c: Call, ask: Ask, input: string): number {
   if (ask.kind === 'polkit') return answerPolkit(c, ask.verb, ask.unit);
   if (ask.kind === 'rm') return answerRm(c, ask, input);
   if (ask.kind === 'overwrite') return answerCopy(c, ask, input);
+  if (ask.kind === 'login') return mongosh({ ...c, argv: ask.argv, user: ask.user }, input);
+  if (ask.kind === 'passwordPrompt') throw new Error('mongosh answers passwordPrompt() itself');
   // A cloud image sets no passwords (root's is locked, cloud-user logs in by key), so none is right.
   // PAM waits about 2 seconds after a failure, then su about 1. Only su's second is added here.
   c.s.playground.clock += 1;

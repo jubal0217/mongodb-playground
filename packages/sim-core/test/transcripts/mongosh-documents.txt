@@ -1,0 +1,148 @@
+#playground: standalone
+# Documents on a standalone, as in fixtures/reference/access-control-9.0.9/documents.txt: they
+# stay when mongod restarts, and go with the data directory.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> db.people.find()
+
+test> db.people.findOne()
+null
+test> db.people.countDocuments()
+0
+test> db.people.insertOne({ name: "Ada", born: 1815 })
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b17c76270259f6986619a81')
+}
+test> db.people.insertMany([ { name: "Grace", born: 1906 }, { name: "Alan", born: 1912, langs: ["a", "b"] } ])
+{
+  acknowledged: true,
+  insertedIds: {
+    '0': ObjectId('6b17c76970259f6986619a82'),
+    '1': ObjectId('6b17c76970259f6986619a83')
+  }
+}
+test> db.people.find()
+[
+  { _id: ObjectId('6b17c76270259f6986619a81'), name: 'Ada', born: 1815 },
+  {
+    _id: ObjectId('6b17c76970259f6986619a82'),
+    name: 'Grace',
+    born: 1906
+  },
+  {
+    _id: ObjectId('6b17c76970259f6986619a83'),
+    name: 'Alan',
+    born: 1912,
+    langs: [ 'a', 'b' ]
+  }
+]
+test> db.people.find({ born: { $gt: 1900 } })
+[
+  {
+    _id: ObjectId('6b17c76970259f6986619a82'),
+    name: 'Grace',
+    born: 1906
+  },
+  {
+    _id: ObjectId('6b17c76970259f6986619a83'),
+    name: 'Alan',
+    born: 1912,
+    langs: [ 'a', 'b' ]
+  }
+]
+test> db.people.findOne({ name: "Alan" })
+{
+  _id: ObjectId('6b17c76970259f6986619a83'),
+  name: 'Alan',
+  born: 1912,
+  langs: [ 'a', 'b' ]
+}
+test> db.people.find({ langs: "b" }).limit(1).toArray().length
+1
+test> db.people.countDocuments({ born: 1906 })
+1
+test> db.people.countDocuments({ name: { $in: ["Ada", "Alan"] }, born: { $lte: 1815 } })
+1
+test> db.people.countDocuments({ langs: { $exists: false } })
+2
+test> db.people.countDocuments({ $or: [] })
+(the lab doesn't act out $or in a query yet)
+test> db.people.insertMany({ a: 1 })
+MongoInvalidArgumentError: Argument "docs" must be an array of documents
+test> db.people.insertOne()
+MongoshInvalidInputError: [COMMON-10001] Missing required argument at position 0 (Collection.insertOne)
+test> db.people.insertOne({ _id: 1 })
+{ acknowledged: true, insertedId: 1 }
+test> db.people.insertOne({ _id: 1 })
+MongoServerError: E11000 duplicate key error collection: test.people index: _id_ dup key: { _id: 1 }
+test> db.people.deleteOne({ _id: 1 })
+(the lab doesn't act out db.people.deleteOne() yet)
+test> db.people.find().sort({ born: 1 })
+(the lab doesn't act out find().sort() yet)
+test> show collections
+people
+test> db.getCollectionNames()
+[ 'people' ]
+test> use admin
+switched to db admin
+admin> show collections
+system.version
+admin> use shop
+switched to db shop
+shop> db.orders.insertMany([{ n: 1 }, { n: 2 }, { n: 3 }, { n: 4 }, { n: 5 }, { n: 6 }, { n: 7 }, { n: 8 }, { n: 9 }, { n: 10 }, { n: 11 }, { n: 12 }, { n: 13 }, { n: 14 }, { n: 15 }, { n: 16 }, { n: 17 }, { n: 18 }, { n: 19 }, { n: 20 }, { n: 21 }, { n: 22 }]).acknowledged
+true
+shop> show dbs
+admin    8.00 KiB
+config  12.00 KiB
+local    8.00 KiB
+shop     8.00 KiB
+test    40.00 KiB
+shop> db.orders.find({ n: { $ne: 1 } })
+[
+  { _id: ObjectId('6b17c7f570259f6986619a85'), n: 2 },
+  { _id: ObjectId('6b17c7f570259f6986619a86'), n: 3 },
+  { _id: ObjectId('6b17c7f570259f6986619a87'), n: 4 },
+  { _id: ObjectId('6b17c7f570259f6986619a88'), n: 5 },
+  { _id: ObjectId('6b17c7f570259f6986619a89'), n: 6 },
+  { _id: ObjectId('6b17c7f570259f6986619a8a'), n: 7 },
+  { _id: ObjectId('6b17c7f570259f6986619a8b'), n: 8 },
+  { _id: ObjectId('6b17c7f570259f6986619a8c'), n: 9 },
+  { _id: ObjectId('6b17c7f570259f6986619a8d'), n: 10 },
+  { _id: ObjectId('6b17c7f570259f6986619a8e'), n: 11 },
+  { _id: ObjectId('6b17c7f570259f6986619a8f'), n: 12 },
+  { _id: ObjectId('6b17c7f570259f6986619a90'), n: 13 },
+  { _id: ObjectId('6b17c7f570259f6986619a91'), n: 14 },
+  { _id: ObjectId('6b17c7f570259f6986619a92'), n: 15 },
+  { _id: ObjectId('6b17c7f570259f6986619a93'), n: 16 },
+  { _id: ObjectId('6b17c7f570259f6986619a94'), n: 17 },
+  { _id: ObjectId('6b17c7f570259f6986619a95'), n: 18 },
+  { _id: ObjectId('6b17c7f570259f6986619a96'), n: 19 },
+  { _id: ObjectId('6b17c7f570259f6986619a97'), n: 20 },
+  { _id: ObjectId('6b17c7f570259f6986619a98'), n: 21 }
+]
+Type "it" for more
+shop> it
+[ { _id: ObjectId('6b17c7f570259f6986619a99'), n: 22 } ]
+shop> it
+no cursor
+shop> exit
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> show dbs
+admin    8.00 KiB
+config  12.00 KiB
+local    8.00 KiB
+shop    40.00 KiB
+test    40.00 KiB
+test> db.people.countDocuments()
+4
+test> db.people.drop()
+true
+test> show collections
+
+test> exit
+[cloud-user@mongodb0 ~]$ sudo systemctl stop mongod
+[cloud-user@mongodb0 ~]$ sudo rm -rf /var/lib/mongo/*
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'db.getMongo().getDBNames()'
+[ 'admin', 'config', 'local' ]

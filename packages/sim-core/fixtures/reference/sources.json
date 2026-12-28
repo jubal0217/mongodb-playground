@@ -300,5 +300,26 @@
       "tab.txt",
       "text.txt"
     ]
+  },
+  "access-control-9.0.9": {
+    "what": "mongosh 2.14.3 sessions on one standalone mongod 9.0.9, typed as cloud-user in a container: creating users with passwordPrompt(), stopping mongod from mongosh, connecting with access control on and no login, wrong and right passwords, what the roles readWrite and read allow, the localhost exception, and a few documents. Each file is the screen as a terminal emulator drew it, without colours, long lines wrapped at 200 columns.",
+    "image": "registry.access.redhat.com/ubi9/ubi-init:9.8",
+    "packages": [
+      "mongodb-mongosh-2.14.3-1.el8",
+      "mongodb-org-server-9.0.9-1.el9",
+      "systemd-252-79.el9_9.1 (AlmaLinux 9.9 build)"
+    ],
+    "terminal": "200 columns, 60 rows, TERM=xterm-256color, LANG=en_US.UTF-8",
+    "retrieved": "2026-12-28",
+    "notes": "The passwords typed were \"secret one\" (myUserAdmin), \"secret two\" (myTester) and \"bad\". mongosh shows a star for each character. After passwordPrompt() the result follows on the row of the stars, and an error overwrites them. The soft limit warning comes from the containers. login.txt joins three sessions. documents.txt ran without access control on the data directory of create-admin.txt, so admin is bigger than on a new server. errors.txt is copied from the journal, the log and mongosh, by hand.",
+    "files": [
+      "create-admin.txt",
+      "documents.txt",
+      "errors.txt",
+      "localhost-exception.txt",
+      "login.txt",
+      "no-login.txt",
+      "roles.txt"
+    ]
   }
 }

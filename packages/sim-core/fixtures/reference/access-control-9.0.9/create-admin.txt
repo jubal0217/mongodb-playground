@@ -1,0 +1,326 @@
+[cloud-user@mongodb0 ~]$ mongosh --port 27017
+Current Mongosh Log ID: 6b327aa8d8c0be7321cac601
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-28T15:05:12.002+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-28T15:05:12.002+00:00: Soft rlimits for open file descriptors too low
+   2026-12-28T15:05:12.002+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-28T15:05:12.002+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-28T15:05:12.002+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> use admin
+switched to db admin
+admin> db.createUser(
+|   {
+|     user: "myUserAdmin",
+|     pwd: passwordPrompt(), // or cleartext password
+|     roles: [
+|       { role: "userAdminAnyDatabase", db: "admin" },
+|       { role: "readWriteAnyDatabase", db: "admin" }
+|     ]
+|   }
+| )
+Enter password
+**********{ ok: 1 }
+admin> show users
+[
+  {
+    _id: 'admin.myUserAdmin',
+    userId: UUID('86810bcf-df7b-4f43-a127-e7935cded224'),
+    user: 'myUserAdmin',
+    db: 'admin',
+    roles: [
+      { role: 'readWriteAnyDatabase', db: 'admin' },
+      { role: 'userAdminAnyDatabase', db: 'admin' }
+    ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+admin> db.getUsers()
+{
+  users: [
+    {
+      _id: 'admin.myUserAdmin',
+      userId: UUID('86810bcf-df7b-4f43-a127-e7935cded224'),
+      user: 'myUserAdmin',
+      db: 'admin',
+      roles: [
+        { role: 'readWriteAnyDatabase', db: 'admin' },
+        { role: 'userAdminAnyDatabase', db: 'admin' }
+      ],
+      mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+    }
+  ],
+  ok: 1
+}
+admin> db.getUser("myUserAdmin")
+{
+  _id: 'admin.myUserAdmin',
+  userId: UUID('86810bcf-df7b-4f43-a127-e7935cded224'),
+  user: 'myUserAdmin',
+  db: 'admin',
+  roles: [
+    { role: 'readWriteAnyDatabase', db: 'admin' },
+    { role: 'userAdminAnyDatabase', db: 'admin' }
+  ],
+  mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+}
+admin> show roles
+[
+  {
+    role: '__queryableBackup',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'directShardOperations',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'readAnyDatabase',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'searchCoordinator',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'restore',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'dbAdmin',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'readWrite',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'userAdmin',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'read',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'dbOwner',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: '__system',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'userAdminAnyDatabase',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'root',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'enableSharding',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'clusterMonitor',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'dbAdminAnyDatabase',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'hostManager',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'clusterAdmin',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'clusterManager',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'readWriteAnyDatabase',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  },
+  {
+    role: 'backup',
+    db: 'admin',
+    isBuiltin: true,
+    roles: [],
+    inheritedRoles: []
+  }
+]
+admin> db.createUser({ user: "myUserAdmin", pwd: "x", roles: [] })
+MongoServerError[Location51003]: User "myUserAdmin@admin" already exists
+admin> db.createUser({ user: "u2", pwd: "x", roles: ["nosuch"] })
+MongoServerError[RoleNotFound]: Could not find role: nosuch@admin
+admin> db.createUser({ user: "u2", roles: [] })
+MongoshInvalidInputError: [COMMON-10001] Missing required property: "pwd"
+admin> db.createUser({ user: "u2", pwd: "x" })
+MongoshInvalidInputError: [COMMON-10001] Missing required property: "roles"
+admin> db.createUser({ user: "u2", pwd: "", roles: [] })
+MongoServerError[Location50687]: Error preflighting UTF-8 conversion: U_STRING_NOT_TERMINATED_WARNING
+admin> db.createUser({ pwd: "x", roles: [] })
+MongoshInvalidInputError: [COMMON-10001] Missing required property: "user"
+admin> db.createUser()
+MongoshInvalidInputError: [COMMON-10001] Missing required argument at position 0 (Database.createUser)
+admin> db.createUser("a")
+MongoshInvalidInputError: [COMMON-10001] Argument at position 0 must be of type object, got string instead (Database.createUser)
+admin> show dbs
+admin   20.00 KiB
+config  12.00 KiB
+local    8.00 KiB
+admin> show collections
+system.users
+system.version
+admin> db.runCommand({connectionStatus: 1})
+{
+  authInfo: { authenticatedUsers: [], authenticatedUserRoles: [] },
+  uuid: UUID('95fe3fd6-eab9-4feb-916d-618298e7ccec'),
+  ok: 1
+}
+admin> passwordPrompt()
+Enter password
+***abc
+admin> passwordPrompt()
+Enter password
+Error: The request was aborted by the user
+admin> db.createUser({user: "u3", pwd: passwordPrompt(), roles: []})
+Enter password
+Error: The request was aborted by the user
+admin> db.createUser({user: "u3", pwd: passwordPrompt(), roles: []})
+Enter password
+MongoServerError[Location50687]: Error preflighting UTF-8 conversion: U_STRING_NOT_TERMINATED_WARNING
+admin> db.createUser({user: "u4", pwd: passwordPrompt(), roles: ["read"]})
+Enter password
+Error: The request was aborted by the user
+admin> show users
+[
+  {
+    _id: 'admin.myUserAdmin',
+    userId: UUID('86810bcf-df7b-4f43-a127-e7935cded224'),
+    user: 'myUserAdmin',
+    db: 'admin',
+    roles: [
+      { role: 'readWriteAnyDatabase', db: 'admin' },
+      { role: 'userAdminAnyDatabase', db: 'admin' }
+    ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+admin> db.adminCommand( { shutdown: 1 } )
+MongoNetworkError: connection 4 to 127.0.0.1:27017 closed
+admin> show dbs
+exit
+Uncaught:
+MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+Error: connect ECONNREFUSED 127.0.0.1:27017
+admin> exit
+[cloud-user@mongodb0 ~]$ systemctl status mongod | cat
+○ mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: inactive (dead) since Mon 2026-12-28 15:06:14 UTC; 5s ago
+   Duration: 1min 9.465s
+       Docs: https://docs.mongodb.org/manual
+    Process: 138 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=0/SUCCESS)
+   Main PID: 138 (code=exited, status=0/SUCCESS)
+
+Dec 28 15:05:05 mongodb0.example.net systemd[1]: Started MongoDB Database Server.
+Dec 28 15:05:11 mongodb0.example.net mongod[138]: {"t":{"$date":"2026-12-28T15:05:11.344+00:00"},"s":"I",  "c":"-",        "id":8991200, "ctx":"main","msg":"Shuffling initializers","attr":{"seed":3753
+43933}}
+Dec 28 15:05:11 mongodb0.example.net mongod[138]: {"t":{"$date":"2026-12-28T15:05:11.629+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRID
+E_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+Dec 28 15:06:14 mongodb0.example.net systemd[1]: mongod.service: Deactivated successfully.
+[cloud-user@mongodb0 ~]$ cat ~/.mongodb/mongosh/mongosh_repl_history
+exit
+show dbs
+db.adminCommand( { shutdown: 1 } )
+show users
+passwordPrompt()
+db.runCommand({connectionStatus: 1})
+show collections
+show dbs
+show roles
+db.getUser("myUserAdmin")
+db.getUsers()
+show users
+db.createUser( { user: "myUserAdmin", pwd: passwordPrompt(), /* or cleartext password*/ roles: [ { role: "userAdminAnyDatabase", db: "admin" }, { role: "readWriteAnyDatabase", db: "admin" }] } )

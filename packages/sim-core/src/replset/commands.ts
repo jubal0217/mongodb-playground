@@ -1,3 +1,4 @@
+import { mongodLog } from '../mongod/log';
 import { ShellError } from '../mongosh/server';
 import type { Obj, Value } from '../mongosh/value';
 import { arr, asNumber, fromServer, getProp, isArr, isObj, obj } from '../mongosh/value';
@@ -12,7 +13,6 @@ import {
   majority,
   members,
   portOf,
-  replLog,
   replSetName,
   running,
   sees,
@@ -146,7 +146,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
   const given = doc
     ? readConfig(doc)
     : { _id: name, members: [{ _id: 0, host: `${sv.hostname}:${port}`, priority: 1, votes: 1 }] };
-  replLog(sv, now, 'REPL', 21356, 'conn5', 'replSetInitiate admin command received from client');
+  mongodLog(sv, now, 'REPL', 21356, 'conn5', 'replSetInitiate admin command received from client');
   if (given._id !== undefined && given._id !== name) {
     throw invalid(
       `Rejecting initiate with a set name that differs from command line set name, initiate set name: ${given._id}, command line set name: ${name}`,
@@ -226,7 +226,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
     settled: now,
   };
   setsOf(pg)[name] = set;
-  replLog(sv, now + 2, 'REPL', 21357, 'ReplCoord-0', 'replSetInitiate config object parses ok', {
+  mongodLog(sv, now + 2, 'REPL', 21357, 'ReplCoord-0', 'replSetInitiate config object parses ok', {
     numMembers: ms.length,
   });
   for (const m of ms) {
@@ -241,7 +241,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
     };
     node.repl = r;
     const at = j === k ? now + 16 : now + 300;
-    replLog(node, at, 'REPL', 21392, 'ReplCoord-1', 'New replica set config in use', {
+    mongodLog(node, at, 'REPL', 21392, 'ReplCoord-1', 'New replica set config in use', {
       config: configJson(config, 0),
     });
     r.counter++;
@@ -249,7 +249,7 @@ export function initiate(pg: Playground, sv: Server, doc: Obj | undefined, now: 
     if (j === k) {
       // The node that ran rs.initiate() finds no one to sync from: the others are still starting.
       r.noSyncSource = true;
-      replLog(
+      mongodLog(
         node,
         at,
         'REPL',
@@ -685,7 +685,7 @@ function applyConfig(
   now: number,
 ): void {
   const k = pg.servers.indexOf(sv);
-  replLog(sv, now, 'REPL', 21353, 'conn7', 'replSetReconfig admin command received from client');
+  mongodLog(sv, now, 'REPL', 21353, 'conn7', 'replSetReconfig admin command received from client');
   const removed = (sv.repl!.config!.members ?? []).filter(
     (m) => !next.members.some((n) => n.host === m.host),
   );
@@ -699,7 +699,7 @@ function applyConfig(
     node.repl ??= { config: null, state: 'STARTUP2', since: now, counter: 0, frozenUntil: 0 };
     node.repl.config = JSON.parse(JSON.stringify(next)) as ReplConfig;
     node.repl.counter++;
-    replLog(node, now + 8, 'REPL', 21392, 'ReplCoord-1', 'New replica set config in use', {
+    mongodLog(node, now + 8, 'REPL', 21392, 'ReplCoord-1', 'New replica set config in use', {
       config: configJson(next, set.term),
     });
     if (!had && node.mongod && j !== k) {
@@ -809,7 +809,7 @@ export function remove(pg: Playground, sv: Server, host: string, now: number): O
 export function stepDownCmd(pg: Playground, sv: Server, now: number, secsArg: number): Obj {
   const set = needPrimary(pg, sv, 'stepDown');
   const k = pg.servers.indexOf(sv);
-  replLog(
+  mongodLog(
     sv,
     now,
     'COMMAND',

@@ -12,6 +12,7 @@ import {
 import type { FwRuntime } from './firewalld/daemon';
 import { bootWithFirewalld } from './firewalld/install';
 import type { MongodRun } from './mongod/process';
+import type { Store } from './mongod/store';
 import type { MongoshSession } from './mongosh/repl';
 import type { NodeRepl, SetRuntime } from './replset/set';
 import { nextRandom } from './rng';
@@ -121,7 +122,12 @@ export interface Server extends Host {
    * What was typed here and worked, by any user, for the scenarios' checks: commands that exited
    * with status 0 or opened mongosh, and what mongosh ran without an error.
    */
-  worked: { bash: string[]; mongosh: string[] };
+  worked: {
+    bash: string[];
+    mongosh: string[];
+    /** Commands mongosh sent that access control turned down, by name. */
+    refused?: string[];
+  };
   /** dnf's cache: when each repository's metadata was fetched (lab time), and the imported keys. */
   dnf: { fetched: Record<string, number>; keys: string[] };
   systemd: Systemd;
@@ -129,6 +135,8 @@ export interface Server extends Host {
   mongod: MongodRun | null;
   /** The made-up UUIDs in each data directory's file names, so a restart finds the same files. */
   mongodData: Record<string, string[]>;
+  /** Users and documents, by data directory. */
+  mongodStore?: Record<string, Store>;
   /** SELinux: the running mode, and the priorities each policy module is installed at. */
   selinux: { enforcing: boolean; modules: Record<string, number[]> };
   /** firewalld's runtime configuration while firewalld.service runs, else null. */
@@ -165,6 +173,10 @@ export type Ask =
       command: string | null;
     }
   | { kind: 'password'; user: string }
+  /** mongosh -p: the password for the login, asked before it connects. */
+  | { kind: 'login'; argv: string[]; user: string }
+  /** passwordPrompt() in mongosh: what was typed, and which of its statements asked. */
+  | { kind: 'passwordPrompt'; src: string; at: number }
   | ({ kind: 'rm' } & RmState)
   | ({ kind: 'overwrite' } & CopyState)
   /** polkit's text agent asking for root's password, for systemctl run without sudo. */
@@ -180,6 +192,20 @@ export type Ask =
       /** RHEL's own packages, not MongoDB's. */
       rhel?: boolean;
     };
+
+/**
+ * How the terminal shows what is typed at a question: as it is, not at all, or as a star for each
+ * character. mongosh shows stars.
+ */
+export type Echo = 'plain' | 'nothing' | 'stars';
+
+const ECHO: Partial<Record<Ask['kind'], Echo>> = {
+  password: 'nothing',
+  polkit: 'nothing',
+  login: 'stars',
+  passwordPrompt: 'stars',
+};
+export const echoOf = (ask: Ask | null): Echo => (ask && ECHO[ask.kind]) ?? 'plain';
 
 /** The files a waiting command's output goes to, when its line redirected it. */
 export interface AskOutput {

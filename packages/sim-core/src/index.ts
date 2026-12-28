@@ -10,6 +10,7 @@ export {
   clonePlayground,
   createPlayground,
   currentHost,
+  echoOf,
   focusServer,
   SCHEMA_VERSION,
 } from './playground';
@@ -18,4 +19,4 @@ export type { RepoCheck, SetView } from './queries';
 export type { Outcome } from './net';
 export { serverStatus } from './status';
 export type { PortStatus, ServerStatus } from './status';
-export type { Host, Server, ServerSpec, Playground, PlaygroundSpec } from './playground';
+export type { Echo, Host, Server, ServerSpec, Playground, PlaygroundSpec } from './playground';

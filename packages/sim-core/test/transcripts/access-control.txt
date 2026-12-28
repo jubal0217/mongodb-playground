@@ -1,0 +1,196 @@
+#playground: standalone
+# The SCRAM tutorial and "Create a User" on one server: the user administrator, a restart with
+# access control on, what mongosh gives without a login and with a wrong password, and a second
+# user whose roles stop at two databases. Checked against fixtures/reference/access-control-9.0.9.
+[cloud-user@mongodb0 ~]$ mongosh --port 27017
+Current Mongosh Log ID:	6b17c74670259f6986619a80
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:00:40.072+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:00:40.072+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:00:40.072+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> use admin
+switched to db admin
+admin> db.createUser(
+|   {
+|     user: "myUserAdmin",
+|     pwd: passwordPrompt(), // or cleartext password
+|     roles: [
+|       { role: "userAdminAnyDatabase", db: "admin" },
+|       { role: "readWriteAnyDatabase", db: "admin" }
+|     ]
+|   }
+| )
+Enter password
+**********
+#type: secret one
+{ ok: 1 }
+admin> show users
+[
+  {
+    _id: 'admin.myUserAdmin',
+    userId: UUID('1f416a68-5beb-4542-8015-64a30a8fc679'),
+    user: 'myUserAdmin',
+    db: 'admin',
+    roles: [
+      { role: 'readWriteAnyDatabase', db: 'admin' },
+      { role: 'userAdminAnyDatabase', db: 'admin' }
+    ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+admin> db.adminCommand( { shutdown: 1 } )
+MongoNetworkError: connection 4 to 127.0.0.1:27017 closed
+admin> show dbs
+Uncaught:
+MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+Caused by:
+Error: connect ECONNREFUSED 127.0.0.1:27017
+admin> exit
+[cloud-user@mongodb0 ~]$ systemctl status mongod
+○ mongod.service - MongoDB Database Server
+     Loaded: loaded (/usr/lib/systemd/system/mongod.service; enabled; preset: disabled)
+     Active: inactive (dead) since Tue 2026-12-08 09:02:27 UTC; 22s ago
+   Duration: 1min 47.020s
+       Docs: https://docs.mongodb.org/manual
+    Process: 1947 ExecStart=/usr/bin/mongod $OPTIONS (code=exited, status=0/SUCCESS)
+   Main PID: 1947 (code=exited, status=0/SUCCESS)
+
+Dec 08 09:00:40 mongodb0.example.net systemd[1]: Started MongoDB Database Se…er.
+Dec 08 09:00:40 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…1}}
+Dec 08 09:00:40 mongodb0.example.net mongod[1947]: {"t":{"$date":"2026-12-08…e"}
+Dec 08 09:02:27 mongodb0.example.net systemd[1]: mongod.service: Deactivated…ly.
+Dec 08 09:02:27 mongodb0.example.net systemd[1]: mongod.service: Consumed 1.…me.
+Hint: Some lines were ellipsized, use -l to show in full.
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#security:/security:\n  authorization: enabled/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ mongosh --port 27017
+Current Mongosh Log ID:	6b17c7cfa54ce5cefdd763eb
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		undefined
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> show dbs
+MongoServerError[Unauthorized]: Command listDatabases requires authentication
+#note: Access control is on, and this session has no login. Leave with exit and start mongosh with -u, -p and --authenticationDatabase, or use db.auth() in the database the user was created in.
+test> db.version()
+MongoServerError[Unauthorized]: Command buildInfo requires authentication
+#note: Access control is on, and this session has no login. Leave with exit and start mongosh with -u, -p and --authenticationDatabase, or use db.auth() in the database the user was created in.
+test> db.auth("myUserAdmin", "wrong")
+MongoServerError[AuthenticationFailed]: Authentication failed.
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password: **********
+#type: secret two
+Current Mongosh Log ID:	6b17c7f403dac0a9030b1e36
+Connecting to:		mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=admin&appName=mongosh+2.14.3
+MongoServerError: Authentication failed.
+#note: There is a user myUserAdmin in the admin database, so the password is wrong.
+[cloud-user@mongodb0 ~]$ mongosh --port 27017  --authenticationDatabase \
+>     "admin" -u "myUserAdmin" -p
+Enter password: **********
+#type: secret one
+Current Mongosh Log ID:	6b17c7fd0aade1ea950c3ae4
+Connecting to:		mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=admin&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> show dbs
+admin   100.00 KiB
+config   12.00 KiB
+local     8.00 KiB
+test> use test
+already on db test
+test> db.createUser(
+|   {
+|     user: "myTester",
+|     pwd:  passwordPrompt(),   // or cleartext password
+|     roles: [ { role: "readWrite", db: "test" },
+|              { role: "read", db: "reporting" } ]
+|   }
+| )
+Enter password
+************
+#type: secret three
+{ ok: 1 }
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 -u "myTester" \
+>     --authenticationDatabase "test" -p
+Enter password: ************
+#type: secret three
+Current Mongosh Log ID:	6b17c85558bfaecb5ec75cfe
+Connecting to:		mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=test&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> db.foo.insertOne( { x: 1, y: 1 } )
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b17c85c58bfaecb5ec75cff')
+}
+test> db.foo.find()
+[ { _id: ObjectId('6b17c85c58bfaecb5ec75cff'), x: 1, y: 1 } ]
+test> use reporting
+switched to db reporting
+reporting> db.foo.find()
+
+reporting> db.foo.insertOne( { x: 1 } )
+MongoServerError[Unauthorized]: not authorized on reporting to execute command { insert: "foo", documents: [ { x: 1, _id: ObjectId('6b17c87858bfaecb5ec75d00') } ], ordered: true, lsid: { id: UUID("4361060a-247d-4f55-8469-77149023950e") }, $db: "reporting" }
+#note: myTester is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+reporting> db.runCommand({ connectionStatus: 1 })
+{
+  authInfo: {
+    authenticatedUsers: [ { user: 'myTester', db: 'test' } ],
+    authenticatedUserRoles: [
+      { role: 'read', db: 'reporting' },
+      { role: 'readWrite', db: 'test' }
+    ]
+  },
+  uuid: UUID('4361060a-247d-4f55-8469-77149023950e'),
+  ok: 1
+}
+reporting> exit
+[cloud-user@mongodb0 ~]$ sudo grep '"id":5286307' /var/log/mongodb/mongod.log
+{"t":{"$date":"2026-12-08T09:03:32.000+00:00"},"s":"I",  "c":"ACCESS",   "id":5286307, "ctx":"conn2","msg":"Failed to authenticate","attr":{"client":"127.0.0.1:42302","isSpeculative":false,"isClusterMember":false,"mechanism":"SCRAM-SHA-256","user":"myUserAdmin","db":"test","error":"UserNotFound: Could not find user \"myUserAdmin\" for db \"test\"","result":11}}
+{"t":{"$date":"2026-12-08T09:03:48.000+00:00"},"s":"I",  "c":"ACCESS",   "id":5286307, "ctx":"conn4","msg":"Failed to authenticate","attr":{"client":"127.0.0.1:42302","isSpeculative":true,"isClusterMember":false,"mechanism":"SCRAM-SHA-256","user":"myUserAdmin","db":"admin","error":"AuthenticationFailed: SCRAM authentication failed, storedKey mismatch","result":18}}
+[cloud-user@mongodb0 ~]$ cat ~/.mongodb/mongosh/mongosh_repl_history
+exit
+db.runCommand({ connectionStatus: 1 })
+db.foo.insertOne( { x: 1 } )
+db.foo.find()
+use reporting
+db.foo.find()
+db.foo.insertOne( { x: 1, y: 1 } )
+exit
+db.createUser( { user: "myTester", pwd:  passwordPrompt(),   /* or cleartext password*/ roles: [ { role: "readWrite", db: "test" }, { role: "read", db: "reporting" } ] } )
+use test
+show dbs
+exit
+db.version()
+show dbs
+exit
+show dbs
+db.adminCommand( { shutdown: 1 } )
+show users
+db.createUser( { user: "myUserAdmin", pwd: passwordPrompt(), /* or cleartext password*/ roles: [ { role: "userAdminAnyDatabase", db: "admin" }, { role: "readWriteAnyDatabase", db: "admin" } ] } )
+use admin

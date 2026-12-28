@@ -1,0 +1,179 @@
+[cloud-user@mongodb0 ~]$ mongosh --port 27017  --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password: ***
+Current Mongosh Log ID: 6b327cc641c2789fbe3f4da9
+Connecting to:          mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=admin&appName=mongosh+2.14.3
+MongoServerError: Authentication failed.
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --port 27017  --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password:
+Error: The request was aborted by the user
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh --port 27017  --authenticationDatabase \
+>     "admin" -u "myUserAdmin" -p
+Enter password: **********
+Current Mongosh Log ID: 6b327ccb13e4beb817e5660f
+Connecting to:          mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=admin&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> use test
+already on db test
+test> db.createUser(
+|   {
+|     user: "myTester",
+|     pwd:  passwordPrompt(),   // or cleartext password
+|     roles: [ { role: "readWrite", db: "test" },
+|              { role: "read", db: "reporting" } ]
+|   }
+| )
+Enter password
+**********{ ok: 1 }
+test> show users
+[
+  {
+    _id: 'test.myTester',
+    userId: UUID('8a671532-465c-4844-beb3-a3539ee6d5aa'),
+    user: 'myTester',
+    db: 'test',
+    roles: [
+      { role: 'readWrite', db: 'test' },
+      { role: 'read', db: 'reporting' }
+    ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+test> db.getUsers()
+{
+  users: [
+    {
+      _id: 'test.myTester',
+      userId: UUID('8a671532-465c-4844-beb3-a3539ee6d5aa'),
+      user: 'myTester',
+      db: 'test',
+      roles: [
+        { role: 'readWrite', db: 'test' },
+        { role: 'read', db: 'reporting' }
+      ],
+      mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+    }
+  ],
+  ok: 1
+}
+test> use admin
+switched to db admin
+admin> show users
+[
+  {
+    _id: 'admin.myUserAdmin',
+    userId: UUID('86810bcf-df7b-4f43-a127-e7935cded224'),
+    user: 'myUserAdmin',
+    db: 'admin',
+    roles: [
+      { role: 'readWriteAnyDatabase', db: 'admin' },
+      { role: 'userAdminAnyDatabase', db: 'admin' }
+    ],
+    mechanisms: [ 'SCRAM-SHA-1', 'SCRAM-SHA-256' ]
+  }
+]
+admin> db.system.users.find()
+[
+  {
+    _id: 'admin.myUserAdmin',
+    userId: UUID('86810bcf-df7b-4f43-a127-e7935cded224'),
+    user: 'myUserAdmin',
+    db: 'admin',
+    credentials: {
+      'SCRAM-SHA-1': {
+        iterationCount: 10000,
+        salt: 'I+dXDGAoltOYPAdQhHjVmA==',
+        storedKey: 'jbkh5NZiY4PaSig9rdS4vLG4ddU=',
+        serverKey: 'Sdu9pIM5Pkkv7Sq83/7e77yxd4s='
+      },
+      'SCRAM-SHA-256': {
+        iterationCount: 15000,
+        salt: 'SaJPlWMgV/3sQ2WliHHC1td1RjuH09QcWIJ1sg==',
+        storedKey: 'Qa14+l1jxnapZlaOwSIWuP13GFfBngnElXSJMXytaOU=',
+        serverKey: '/03vVRdhI0tsroue4VVtRBBenH8a7ELnpR1ugBLCGo8='
+      }
+    },
+    roles: [
+      { role: 'readWriteAnyDatabase', db: 'admin' },
+      { role: 'userAdminAnyDatabase', db: 'admin' }
+    ]
+  },
+  {
+    _id: 'test.myTester',
+    userId: UUID('8a671532-465c-4844-beb3-a3539ee6d5aa'),
+    user: 'myTester',
+    db: 'test',
+    credentials: {
+      'SCRAM-SHA-1': {
+        iterationCount: 10000,
+        salt: 'DV/InkEmyKdOTDEv3+W/ZA==',
+        storedKey: 'pRANAm0N77kK124RvDdLT+EoSPw=',
+        serverKey: 'LDdKLVTqcgL4WkmaUafaqDYyrO4='
+      },
+      'SCRAM-SHA-256': {
+        iterationCount: 15000,
+        salt: 'KaHUlCSPcL4HqsTXPAx0hI5KElAMexdd3H4YKA==',
+        storedKey: 'dttFC1e7VcfSkshHpEZ3BlmfobTuOBglHeYq7BIzmok=',
+        serverKey: 'tXTPj03LlXaYaVNQMAiNAdixL1v1ovChFvNLywIy1qI='
+      }
+    },
+    roles: [
+      { role: 'readWrite', db: 'test' },
+      { role: 'read', db: 'reporting' }
+    ]
+  }
+]
+admin> db.adminCommand( { shutdown: 1 } )
+MongoServerError[Unauthorized]: not authorized on admin to execute command { shutdown: 1, lsid: { id: UUID("9929bef6-7b27-4379-9dd2-d6025fc2122f") }, $db: "admin" }
+admin> db.adminCommand({ getCmdLineOpts: 1 })
+MongoServerError[Unauthorized]: not authorized on admin to execute command { getCmdLineOpts: 1, lsid: { id: UUID("9929bef6-7b27-4379-9dd2-d6025fc2122f") }, $db: "admin" }
+admin> db.updateUser("myUserAdmin", { roles: [ "userAdminAnyDatabase", "readWriteAnyDatabase", "hostManager" ] })
+{ ok: 1 }
+admin> db.changeUserPassword("myUserAdmin", passwordPrompt())
+Enter password
+**********{ ok: 1 }
+admin> db.dropUser("nobody")
+MongoServerError[UserNotFound]: User 'nobody@admin' not found
+admin> use test
+switched to db test
+test> db.foo.insertOne( { x: 1, y: 1 } )
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b327cdb13e4beb817e56610')
+}
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh -u myUserAdmin -p "secret one"
+Current Mongosh Log ID: 6b327cc5cbe4eaa467e6d1b4
+Connecting to:          mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh -u myUserAdmin -p bad --quiet
+MongoServerError: Authentication failed.
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ mongosh -u myTester
+Enter password: **********
+Current Mongosh Log ID: 6b327cc9c14c46c736d2e2f0
+Connecting to:          mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+MongoServerError: Authentication failed.
+[cloud-user@mongodb0 ~]$ mongosh "mongodb://myUserAdmin@127.0.0.1:27017/?authSource=admin"
+Enter password: *
+Current Mongosh Log ID: 6b327ccbf9d4e6be9d794391
+Connecting to:          mongodb://<credentials>@127.0.0.1:27017/?authSource=admin&directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+MongoServerError: Authentication failed.
+[cloud-user@mongodb0 ~]$ mongosh --username myUserAdmin --password --eval 'db.version()'
+Enter password: **********
+9.0.9
+[cloud-user@mongodb0 ~]$ mongosh -u myUserAdmin -p "secret one" --eval 'db.getUsers().users.length' admin
+1

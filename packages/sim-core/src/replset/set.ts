@@ -1,4 +1,5 @@
 import { connect } from '../net';
+import { mongodLog } from '../mongod/log';
 import { resolve } from '../mongod/process';
 import type { Playground, Server } from '../playground';
 
@@ -145,30 +146,8 @@ export function lastOp(pg: Playground, set: SetRuntime, now: number): { ms: numb
  */
 const OFFSET_MS = 900;
 
-const iso = (ms: number) => new Date(ms).toISOString().replace('Z', '+00:00');
-
-/** Adds a line to the server's mongod.log, when mongod logs to a file. */
-export function replLog(
-  sv: Server,
-  ms: number,
-  c: 'REPL' | 'ELECTION' | 'INITSYNC' | 'COMMAND',
-  id: number,
-  ctx: string,
-  msg: string,
-  attr?: Record<string, unknown>,
-): void {
-  const path = sv.mongod?.options['systemLog.path'];
-  if (!path || sv.mongod?.options['systemLog.destination'] !== 'file') return;
-  const f = sv.fs.files[path];
-  if (!f) return;
-  const comp = `"c":"${c}",`.padEnd(15);
-  const idf = `"id":${id},`.padEnd(14);
-  f.content += `{"t":{"$date":"${iso(ms)}"},"s":"I",  ${comp} ${idf}"ctx":"${ctx}","msg":"${msg}"${attr ? `,"attr":${JSON.stringify(attr)}` : ''}}\n`;
-  delete f.size;
-}
-
 export function transition(sv: Server, ms: number, from: string, to: MemberState): void {
-  replLog(sv, ms, 'REPL', 21358, 'ReplCoord-1', 'Replica set state transition', {
+  mongodLog(sv, ms, 'REPL', 21358, 'ReplCoord-1', 'Replica set state transition', {
     newState: to,
     oldState: from,
   });
@@ -223,7 +202,7 @@ export function elect(
   const before = lastOp(pg, set, at);
   set.term++;
   if (reason === 'electionTimeout') {
-    replLog(
+    mongodLog(
       sv,
       at,
       'ELECTION',
@@ -233,16 +212,24 @@ export function elect(
       { electionTimeoutPeriodMillis: ELECTION_TIMEOUT },
     );
   } else if (reason === 'stepUpRequestSkipDryRun') {
-    replLog(sv, at, 'ELECTION', 4615661, 'conn7', 'Starting an election due to step up request');
+    mongodLog(sv, at, 'ELECTION', 4615661, 'conn7', 'Starting an election due to step up request');
   }
   const won = at + 3;
-  replLog(sv, won, 'ELECTION', 21450, 'ReplCoord-1', 'Election succeeded, assuming primary role', {
-    term: set.term,
-  });
+  mongodLog(
+    sv,
+    won,
+    'ELECTION',
+    21450,
+    'ReplCoord-1',
+    'Election succeeded, assuming primary role',
+    {
+      term: set.term,
+    },
+  );
   transition(sv, won, 'SECONDARY', 'PRIMARY');
   // The new term goes into the config too: another topology change on the primary.
   sv.repl!.counter++;
-  replLog(
+  mongodLog(
     sv,
     won + 20,
     'REPL',
@@ -300,7 +287,7 @@ export function settle(pg: Playground, now: number): void {
       const r = pg.servers[k]!.repl!;
       if (r.state === 'STARTUP2' && r.syncUntil !== undefined && r.syncUntil <= now) {
         const sv = pg.servers[k]!;
-        replLog(sv, r.syncUntil, 'INITSYNC', 21163, 'ReplCoordExtern-0', 'Initial sync done', {
+        mongodLog(sv, r.syncUntil, 'INITSYNC', 21163, 'ReplCoordExtern-0', 'Initial sync done', {
           durationSeconds: 1,
         });
         transition(sv, r.syncUntil, 'STARTUP2', 'RECOVERING');
@@ -328,7 +315,7 @@ export function settle(pg: Playground, now: number): void {
         set.lostMajoritySince ??= Math.max(set.settled, set.departed ?? 0);
         const at = set.lostMajoritySince + RELINQUISH_MS;
         if (at <= now) {
-          replLog(
+          mongodLog(
             sv,
             at,
             'REPL',
@@ -392,14 +379,14 @@ export function onStop(pg: Playground, sv: Server, at: number): number {
   if (!name || !r?.config) return 0;
   const set = setsOf(pg)[name];
   const k = pg.servers.indexOf(sv);
-  replLog(sv, at, 'REPL', 4695102, 'SignalHandler', 'Entering quiesce mode for shutdown', {
+  mongodLog(sv, at, 'REPL', 4695102, 'SignalHandler', 'Entering quiesce mode for shutdown', {
     quiesceTimeMillis: QUIESCE_MS - 1,
   });
   if (set && set.primary === k) {
     stepDown(pg, set, at);
     handOver(pg, set, k, at);
   }
-  replLog(
+  mongodLog(
     sv,
     at + QUIESCE_MS - 1,
     'REPL',

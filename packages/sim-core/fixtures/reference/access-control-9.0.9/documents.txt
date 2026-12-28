@@ -1,0 +1,162 @@
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID: 6b327bf5465e964e1225b37f
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-28T15:10:42.522+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-28T15:10:42.522+00:00: Soft rlimits for open file descriptors too low
+   2026-12-28T15:10:42.522+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-28T15:10:42.522+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-28T15:10:42.522+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> db.people.find()
+
+test> db.people.countDocuments()
+0
+test> db.people.findOne()
+null
+test> show collections
+
+test> db.people.insertOne({ name: "Ada", born: 1815 })
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b327bf9465e964e1225b380')
+}
+test> db.people.insertMany([ { name: "Grace", born: 1906 }, { name: "Alan", born: 1912, langs: ["a", "b"] } ])
+{
+  acknowledged: true,
+  insertedIds: {
+    '0': ObjectId('6b327bf9465e964e1225b381'),
+    '1': ObjectId('6b327bf9465e964e1225b382')
+  }
+}
+test> db.people.find()
+[
+  { _id: ObjectId('6b327bf9465e964e1225b380'), name: 'Ada', born: 1815 },
+  {
+    _id: ObjectId('6b327bf9465e964e1225b381'),
+    name: 'Grace',
+    born: 1906
+  },
+  {
+    _id: ObjectId('6b327bf9465e964e1225b382'),
+    name: 'Alan',
+    born: 1912,
+    langs: [ 'a', 'b' ]
+  }
+]
+test> db.people.find({ name: "Ada" })
+[
+  { _id: ObjectId('6b327bf9465e964e1225b380'), name: 'Ada', born: 1815 }
+]
+test> db.people.find({ born: { $gt: 1900 } })
+[
+  {
+    _id: ObjectId('6b327bf9465e964e1225b381'),
+    name: 'Grace',
+    born: 1906
+  },
+  {
+    _id: ObjectId('6b327bf9465e964e1225b382'),
+    name: 'Alan',
+    born: 1912,
+    langs: [ 'a', 'b' ]
+  }
+]
+test> db.people.findOne({ name: "Alan" })
+{
+  _id: ObjectId('6b327bf9465e964e1225b382'),
+  name: 'Alan',
+  born: 1912,
+  langs: [ 'a', 'b' ]
+}
+test> db.people.countDocuments({ born: 1906 })
+1
+test> db.people.insertOne()
+MongoshInvalidInputError: [COMMON-10001] Missing required argument at position 0 (Collection.insertOne)
+test> db.people.insertOne("a")
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b327bfe465e964e1225b383')
+}
+test> db.people.insertOne([{a: 1}])
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b327bff465e964e1225b384')
+}
+test> db.people.insertMany({ a: 1 })
+MongoInvalidArgumentError: Argument "docs" must be an array of documents
+test> db.people.insertOne({ _id: 1 })
+{ acknowledged: true, insertedId: 1 }
+test> db.people.insertOne({ _id: 1 })
+MongoServerError: E11000 duplicate key error collection: test.people index: _id_ dup key: { _id: 1 }
+test> show collections
+people
+test> show dbs
+admin   100.00 KiB
+config   12.00 KiB
+local    40.00 KiB
+test      8.00 KiB
+test> db.getCollectionNames()
+[ 'people' ]
+test> db.people.estimatedDocumentCount()
+6
+test> db.people.insertOne({})
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b327c04465e964e1225b385')
+}
+test> use shop
+switched to db shop
+shop> show dbs
+admin   100.00 KiB
+config   12.00 KiB
+local    40.00 KiB
+test      8.00 KiB
+shop> db.orders.insertOne({ n: 1 })
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b327c06465e964e1225b386')
+}
+shop> show dbs
+admin   100.00 KiB
+config   12.00 KiB
+local    40.00 KiB
+shop      8.00 KiB
+test      8.00 KiB
+shop> db.adminCommand( { shutdown: 1 } )
+MongoNetworkError: connection 4 to 127.0.0.1:27017 closed
+shop> exit
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID: 6b327c0a1bd2fbd5877b42fd
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-28T15:11:05.665+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-28T15:11:05.665+00:00: Soft rlimits for open file descriptors too low
+   2026-12-28T15:11:05.665+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-28T15:11:05.665+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-28T15:11:05.666+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+test> show dbs
+admin   100.00 KiB
+config   12.00 KiB
+local    72.00 KiB
+shop     40.00 KiB
+test     40.00 KiB
+test> db.people.countDocuments()
+7
+test> exit

@@ -1,13 +1,15 @@
 import upstream from '../../../../content/upstream/mongosh.json';
 import { fileNow, readFile } from '../fs';
-import type { Playground, Server } from '../playground';
-import type { LineKind, Session } from '../shell/run';
-import { now } from '../time';
+import { access, accessControl, localhostException } from '../mongod/auth';
+import type { Login } from '../mongod/auth';
+import { storeOf } from '../mongod/store';
+import type { Ask, Playground, Server } from '../playground';
+import type { Session } from '../shell/run';
+import { shutdownMongod } from '../systemd/jobs';
 import {
   add,
   clusterTime,
   conf,
-  databases,
   freeze,
   initiate,
   memberHello,
@@ -19,26 +21,39 @@ import {
   stepDownCmd,
 } from '../replset/commands';
 import { running, selfMember, setsOf } from '../replset/set';
-import { connect } from '../net';
 import { inspect } from './inspect';
 import type { InspectEnv } from './inspect';
 import { codeFrame, parseJs } from './parse';
 import type { Node, Stmt } from './parse';
 import {
-  accept,
+  collectionMethod,
+  collectionNames,
+  cursorMethod,
+  databaseList,
+  isCursor,
+  PAGE,
+} from './data';
+import type { Ev } from './ev';
+import {
+  allow,
+  invalidInput,
+  missingArg,
+  noDb,
+  notActedOut,
+  newId,
+  nowMs,
+  reach,
+  serverError,
+  SKIP,
+  typeError,
+} from './ev';
+import {
   cmdLineOpts,
-  cutError,
-  DATABASES,
-  dial,
   hello,
   processId,
   MONGOSH_VERSION,
   noReplication,
-  notPrimaryOrSecondary,
   notYetInitialized,
-  objectIdHex,
-  openOutcome,
-  reconnectError,
   replicationOn,
   serverVersion,
   ShellError,
@@ -57,6 +72,16 @@ import {
   setProp,
   UNDEFINED,
 } from './value';
+import {
+  asksPassword,
+  connectionStatus,
+  kept,
+  SENSITIVE,
+  showRoles,
+  showUsers,
+  USER_METHODS,
+  userMethod,
+} from './users';
 
 /**
  * An open mongosh session: what the learner types goes here until they leave it. Plain JSON, so
@@ -83,6 +108,14 @@ export interface MongoshSession {
   history: string[];
   /** Connected through a replica set connection string: commands go to its primary. */
   rs?: string;
+  /** Who it is logged in as. */
+  login?: Login;
+  /** The ID of its session on the server, once a message has shown it. */
+  lsid?: string;
+  /** The end of the last ObjectId it made: the next one counts on from there. */
+  lastId?: string;
+  /** What `it` prints next: the rest of the last find(). */
+  more?: Value[];
 }
 
 export const HELP = upstream as { usage: string; shellHelp: string; rsHelp: string };
@@ -93,7 +126,9 @@ const TELEMETRY =
 
 export function greeting(client: Server, sess: MongoshSession, server: Server | null): string {
   let text = '';
-  if (server) text += `Using MongoDB:\t\t${serverVersion(server)}\n`;
+  // Without a login, mongod doesn't tell its version either.
+  const known = server && mayAsk(server, sess);
+  if (server) text += `Using MongoDB:\t\t${known ? serverVersion(server) : undefined}\n`;
   text += `Using Mongosh:\t\t${MONGOSH_VERSION}\n`;
   text += `${MONGOSH_WIKI}\n`;
   const config = readConfig(client, sess);
@@ -105,7 +140,9 @@ export function greeting(client: Server, sess: MongoshSession, server: Server | 
       disableGreetingMessage: true,
     });
   }
-  const warnings = server?.mongod?.warnings ?? [];
+  const reads =
+    server && access(server, sess.login, !!sess.target?.loopback, 'getLog', 'admin') === 'yes';
+  const warnings = (reads && server.mongod?.warnings) || [];
   if (warnings.length) {
     text += '------\n   The server generated these startup warnings when booting\n';
     for (const w of warnings) text += `   ${w}\n`;
@@ -113,6 +150,12 @@ export function greeting(client: Server, sess: MongoshSession, server: Server | 
   }
   return text;
 }
+
+/** Whether a session may run the commands that need a login and no role. */
+const mayAsk = (server: Server, sess: MongoshSession): boolean =>
+  !accessControl(server) ||
+  !!sess.login ||
+  localhostException(storeOf(server), !!sess.target?.loopback);
 
 interface Config {
   enableTelemetry?: boolean;
@@ -130,20 +173,39 @@ export function ensureDir(client: Server, sess: { home: string; user: string }):
 
 /**
  * mongosh keeps what was typed in ~/.mongodb/mongosh/mongosh_repl_history, newest first, with
- * no newline after the last entry (as recorded with mongosh 2.14.3). exit is saved too.
+ * no newline after the last entry (as recorded with mongosh 2.14.3). exit is saved too. A command
+ * read as several lines becomes one. A line with a password in it is forgotten.
  */
-function saveHistory(client: Server, sess: MongoshSession, entry: string): void {
+function remember(client: Server, sess: MongoshSession, src: string): void {
   ensureDir(client, sess);
   const path = `${dir(sess)}/mongosh_repl_history`;
-  const old = client.fs.files[path];
+  const saved = client.fs.files[path]?.content ?? '';
+  let old = saved ? saved.split('\n') : [];
+  if (sess.pending) {
+    const before = oneLine(sess.pending);
+    if (sess.history.at(-1) === before) sess.history.pop();
+    if (old[0] === before) old = old.slice(1);
+  }
+  const entry = oneLine(src.split('\n'));
+  const lines = sess.pending ? /passwordPrompt\(/ : /^$/;
+  if (SENSITIVE.test(entry) && !lines.test(entry)) return;
+  sess.history.push(entry);
   client.fs.files[path] = {
-    content: old?.content ? `${entry}\n${old.content}` : entry,
+    content: [entry, ...old].join('\n'),
     owner: sess.user,
     group: sess.user,
     mode: 0o600,
     mtime: fileNow(),
   };
 }
+
+const oneLine = (lines: string[]): string =>
+  lines.length < 2
+    ? (lines[0] ?? '')
+    : lines
+        .map((l) => l.trim().replace(/\/\/(.*)$/, '/*$1*/'))
+        .filter(Boolean)
+        .join(' ');
 
 function readConfig(client: Server, sess: MongoshSession): Config {
   const f = readFile(client, `${dir(sess)}/config`, 'root');
@@ -182,24 +244,6 @@ export function mongoshPrompt(pg: Playground, sess: MongoshSession): string {
   return `${sess.db}> `;
 }
 
-interface Ev {
-  s: Session;
-  pg: Playground;
-  client: Server;
-  sess: MongoshSession;
-  interactive: boolean;
-  src: string;
-  write(text: string, kind?: LineKind): void;
-  info(text: string): void;
-  exit: number | null;
-}
-
-const typeError = (message: string) => new ShellError('TypeError', message);
-const invalidInput = (message: string) =>
-  new ShellError('MongoshInvalidInputError', `[COMMON-10001] ${message}`);
-const missingArg = (where: string, at = 0) =>
-  invalidInput(`Missing required argument at position ${at} (${where})`);
-
 /** Shell commands bash users type into mongosh by mistake. */
 const SHELL_WORDS = new Set([
   'sudo',
@@ -228,17 +272,7 @@ const SHELL_WORDS = new Set([
  */
 export function mongoshInput(s: Session, client: Server, input: string): number | null {
   const sess = s.host.mongosh!;
-  const ev: Ev = {
-    s,
-    pg: s.playground,
-    client,
-    sess,
-    interactive: true,
-    src: '',
-    write: (text, kind = 'out') => s.screen.write(text, kind),
-    info: (text) => s.screen.write(text + '\n', 'info'),
-    exit: null,
-  };
+  const ev = interactive(s, client);
   delete sess.interrupted;
   if (!sess.pending && !input.trim()) {
     // The REPL prints the empty line's undefined as an empty line.
@@ -246,9 +280,8 @@ export function mongoshInput(s: Session, client: Server, input: string): number 
     return null;
   }
   const src = sess.pending ? [...sess.pending, input].join('\n') : input;
-  if (!sess.pending) sess.history.push(input);
+  remember(client, sess, src);
   sess.pending = null;
-  saveHistory(client, sess, src);
   if (!src.includes('\n')) {
     const direct = directCommand(ev, src.trim());
     if (direct !== undefined) return ev.exit ?? direct;
@@ -276,39 +309,86 @@ export function mongoshInput(s: Session, client: Server, input: string): number 
     }
     return null;
   }
+  return runTyped(ev, r, src);
+}
+
+/** The password typed at passwordPrompt()'s question: the statement that asked runs with it. */
+export function mongoshAnswer(
+  s: Session,
+  client: Server,
+  ask: Extract<Ask, { kind: 'passwordPrompt' }>,
+  password: string,
+): number | null {
+  const ev = interactive(s, client);
+  ev.password = password;
+  const r = parseJs(ask.src);
+  return r.kind === 'ok' ? runTyped(ev, r, ask.src, ask.at) : null;
+}
+
+function interactive(s: Session, client: Server): Ev {
+  return {
+    s,
+    pg: s.playground,
+    client,
+    sess: s.host.mongosh!,
+    interactive: true,
+    src: '',
+    write: (text, kind = 'out') => s.screen.write(text, kind),
+    info: (text) => s.screen.write(text + '\n', 'info'),
+    exit: null,
+  };
+}
+
+function runTyped(ev: Ev, r: { stmts: Stmt[]; src: string }, src: string, from = 0): number | null {
   ev.src = r.src;
-  const v = runStatements(ev, r.stmts);
-  if (v !== null) client.worked.mongosh.push(src);
-  if (v !== null && ev.exit === null) printResult(ev, v);
+  const v = runStatements(ev, r.stmts, src, from);
+  if (v !== undefined) ev.client.worked.mongosh.push(kept(src));
+  if (v !== undefined && ev.exit === null) printResult(ev, v);
   return ev.exit;
 }
 
 /**
- * Runs parsed statements. Returns the value of the last one, or null after an error (printed).
+ * Runs parsed statements, starting at one of them. Returns the value of the last one, or nothing
+ * after an error (printed) or when one waits for a password.
  */
-function runStatements(ev: Ev, stmts: Stmt[]): Value | null {
+function runStatements(ev: Ev, stmts: Stmt[], src: string, from = 0): Value | undefined {
   try {
     let last: Value = UNDEFINED;
-    for (const st of stmts) {
+    for (const [k, st] of stmts.entries()) {
+      if (k < from) continue;
       last = UNDEFINED;
+      const asks = asksPassword(st);
+      if (asks === 'elsewhere' || (asks === 'yes' && !ev.interactive)) {
+        ev.info(
+          "(the lab asks for one password at a time, typed at mongosh's prompt, and only in db.createUser(), db.auth(), db.updateUser() and db.changeUserPassword())",
+        );
+        return undefined;
+      }
+      if (asks === 'yes' && ev.password === undefined) {
+        ev.write('Enter password\n');
+        ev.pg.ask = { kind: 'passwordPrompt', src, at: k };
+        return undefined;
+      }
       if (st.k === 'decl') {
         for (const [name, init] of st.names) {
           ev.sess.vars[name] = init ? evaluate(ev, init) : UNDEFINED;
         }
       } else last = evaluate(ev, st.e);
+      delete ev.password;
       if (ev.exit !== null) return UNDEFINED;
     }
     return last;
   } catch (e) {
     if (!(e instanceof ShellError)) throw e;
     printError(ev, e);
-    return null;
+    return undefined;
   }
 }
 
 /** The REPL prints each result; undefined prints as an empty line. */
 function printResult(ev: Ev, v: Value): void {
   if (v === SKIP) return;
+  if (isCursor(v)) return printPage(ev, v.items);
   if (typeof v === 'object' && v !== null && v.t === 'object' && v.abridged) {
     ev.info(`(${v.abridged})`);
     return;
@@ -327,8 +407,14 @@ function printResult(ev: Ev, v: Value): void {
   ev.write(formatResult(ev, v) + '\n');
 }
 
-/** A result the lab already answered with a dim line: nothing more to print. */
-const SKIP: Value = { t: 'undefined' };
+/** A page of a cursor's documents. The rest wait for `it`. An empty one prints an empty line. */
+function printPage(ev: Ev, items: Value[]): void {
+  const more = items.slice(PAGE);
+  ev.sess.more = more.length ? more : undefined;
+  const page = items.slice(0, PAGE);
+  ev.write(page.length ? `${formatResult(ev, arr(page, true))}\n` : '\n');
+  if (more.length) ev.write('Type "it" for more\n');
+}
 
 function env(ev: Ev): InspectEnv {
   return { deep: ev.interactive, uri: ev.sess.uri };
@@ -401,6 +487,26 @@ function note(ev: Ev, e: ShellError): void {
     );
   } else if (e.codeName === 'NotYetInitialized') {
     push('The set has no config yet: run rs.initiate() on one member, once.', 'info');
+  } else if (e.codeName === 'Unauthorized') accessNote(ev, e.message, push);
+  else if (e.codeName === 'RoleNotFound' && /AnyDatabase@|root@|cluster/.test(e.message)) {
+    push('Only the admin database has that role. Name it there: { role: ..., db: "admin" }');
+  }
+}
+
+function accessNote(ev: Ev, message: string, push: (text: string) => void): void {
+  const { login } = ev.sess;
+  if (message.endsWith('requires authentication')) {
+    push(
+      'Access control is on, and this session has no login. Leave with exit and start mongosh with -u, -p and --authenticationDatabase, or use db.auth() in the database the user was created in.',
+    );
+  } else if (login && message.startsWith('not authorized on')) {
+    push(
+      `${login.user} is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.`,
+    );
+  } else if (message.startsWith('not authorized on')) {
+    push(
+      'There is no user yet, so a connection from the server itself may create the first one, in the admin database, and do little else. The docs call this the localhost exception.',
+    );
   }
 }
 
@@ -420,7 +526,8 @@ function directCommand(ev: Ev, line: string): number | null | undefined {
       case 'show':
         return show(ev, arg);
       case 'it':
-        ev.write('no cursor\n');
+        if (ev.sess.more) printPage(ev, ev.sess.more);
+        else ev.write('no cursor\n');
         return null;
       case 'help':
         if (arg) return undefined;
@@ -445,16 +552,15 @@ function useDb(ev: Ev, name: string): string {
   return `switched to db ${name}`;
 }
 
-const noDb = () =>
-  new ShellError('MongoshInvalidInputError', '[SHAPI-10004] No connected database');
-
 function show(ev: Ev, what: string | undefined): null {
   switch (what) {
     case 'dbs':
     case 'databases': {
-      const server = reach(ev);
-      if (replicationOn(server) && !server.repl?.config) throw notPrimaryOrSecondary();
-      const rows = server.repl?.config ? databases(ev.pg, server) : DATABASES;
+      const rows = databaseList(ev);
+      if (!rows.length) {
+        ev.write('\n');
+        return null;
+      }
       const width = Math.max(...rows.map(([n]) => n.length));
       const sizes = rows.map(([, b]) => `${(b / 1024).toFixed(2)} KiB`);
       const sw = Math.max(...sizes.map((x) => x.length));
@@ -465,12 +571,16 @@ function show(ev: Ev, what: string | undefined): null {
     }
     case 'collections':
     case 'tables':
-      reach(ev);
-      // A fresh server has no collections of yours, so the table is empty.
-      ev.write('\n');
+      ev.write(collectionNames(ev, ev.sess.db).join('\n') + '\n');
       return null;
     case 'users':
-    case 'roles':
+      ev.write(formatResult(ev, showUsers(ev, ev.sess.db)) + '\n');
+      return null;
+    case 'roles': {
+      const roles = showRoles(ev, ev.sess.db);
+      if (roles !== SKIP) ev.write(formatResult(ev, roles) + '\n');
+      return null;
+    }
     case 'profile':
     case 'log':
     case 'logs':
@@ -483,52 +593,6 @@ function show(ev: Ev, what: string | undefined): null {
       throw invalidInput(`'${what}' is not a valid argument for "show".`);
   }
 }
-
-/** The server for a command, over the open connection or a new one. Throws when neither works. */
-function reach(ev: Ev): Server {
-  const { sess, pg, client } = ev;
-  const t = sess.target;
-  if (!t) throw noDb();
-  if (sess.rs) {
-    // A replica set connection string: the driver finds the primary, wherever it is now.
-    const k = setsOf(pg)[sess.rs]?.primary ?? null;
-    const primary = k !== null ? pg.servers[k]! : null;
-    if (primary?.mongod && connect(pg, client, primary, t.port) === 'ok') {
-      if (sess.pid !== primary.mongod.pid) {
-        accept(primary);
-        sess.conn = accept(primary);
-        sess.pid = primary.mongod.pid;
-      }
-      return primary;
-    }
-    pg.clock += t.selectMs / 1000;
-    throw new ShellError(
-      'MongoServerSelectionError',
-      `Server selection timed out after ${t.selectMs} ms`,
-    );
-  }
-  const server = t.server !== null ? pg.servers[t.server]! : null;
-  if (server && sess.pid !== null && server.mongod?.pid === sess.pid) {
-    if (openOutcome(pg, client, server, t) === 'ok') return server;
-    sess.pid = null;
-    const { error, wait } = cutError(t);
-    pg.clock += wait;
-    throw error;
-  }
-  sess.pid = null;
-  const d = dial(pg, client, t);
-  if (d.outcome === 'ok' && d.server?.mongod) {
-    accept(d.server);
-    sess.conn = accept(d.server);
-    sess.pid = d.server.mongod.pid;
-    return d.server;
-  }
-  const { error, wait } = reconnectError(t, d.outcome === 'ok' ? 'refused' : d.outcome);
-  pg.clock += wait;
-  throw error;
-}
-
-const nowMs = (ev: Ev) => now(ev.pg) * 1000;
 
 /** Methods of `db`; any other name is a collection. */
 const DB_METHODS = new Set([
@@ -554,14 +618,9 @@ const DB_METHODS = new Set([
   'dropDatabase',
   'createCollection',
   'createView',
-  'createUser',
-  'getUser',
-  'getUsers',
-  'dropUser',
+  ...USER_METHODS,
   'createRole',
   'getRoles',
-  'auth',
-  'logout',
   'shutdownServer',
   'fsyncLock',
   'fsyncUnlock',
@@ -862,6 +921,15 @@ function call(ev: Ev, n: Extract<Node, { k: 'call' }>): Value {
       );
       if (r !== undefined) return r;
     }
+    if (isCursor(self)) {
+      const name = propName(ev, n.callee.prop);
+      return cursorMethod(
+        ev,
+        self,
+        name,
+        n.args.map((a) => evaluate(ev, a)),
+      );
+    }
   }
   const callee = evaluate(ev, n.callee);
   const args = n.args.map((a) => evaluate(ev, a));
@@ -877,17 +945,8 @@ function call(ev: Ev, n: Extract<Node, { k: 'call' }>): Value {
     case 'mongo':
       return callMongo(ev, callee.name, args);
     case 'collection':
-      ev.info(
-        `(the lab doesn't keep data yet, so it doesn't act out db.${callee.self.name}.${callee.name}())`,
-      );
-      return SKIP;
+      return collectionMethod(ev, callee.self.db!, callee.self.name!, callee.name, args);
   }
-}
-
-/** Calls the lab leaves to later lessons: one dim line instead of a made-up answer. */
-function notActedOut(ev: Ev, what: string): Value {
-  ev.info(`(the lab doesn't act out ${what} yet)`);
-  return SKIP;
 }
 
 function callGlobal(ev: Ev, name: string, args: Value[]): Value {
@@ -921,10 +980,11 @@ function callGlobal(ev: Ev, name: string, args: Value[]): Value {
       writeConfig(ev.client, ev.sess, { ...readConfig(ev.client, ev.sess), enableTelemetry: on });
       return on ? 'Telemetry is now enabled.' : 'Telemetry is now disabled.';
     }
+    case 'passwordPrompt':
+      return ev.password ?? SKIP;
     case 'load':
     case 'Mongo':
     case 'connect':
-    case 'passwordPrompt':
     case 'convertShardKeyToHashed':
       return notActedOut(ev, `${name}()`);
     default:
@@ -955,7 +1015,7 @@ function bsonValue(ev: Ev, name: string, args: Value[]): Value {
           'input must be a 24 character hex string, 12 byte Uint8Array, or an integer',
         );
       }
-      return { t: 'ObjectId', hex: str?.toLowerCase() ?? objectIdHex(ev.pg, now(ev.pg)) };
+      return { t: 'ObjectId', hex: str?.toLowerCase() ?? newId(ev) };
     case 'ISODate':
     case 'Date': {
       const ms = str !== undefined ? Date.parse(str) : (asNumber(a ?? UNDEFINED) ?? nowMs(ev));
@@ -1029,26 +1089,40 @@ function callDb(ev: Ev, self: Api, name: string, args: Value[]): Value {
       return name === 'getSiblingDB'
         ? { t: 'api', kind: 'db', db: args[0] }
         : { t: 'api', kind: 'collection', db: self.db, name: args[0] };
-    case 'version':
-      return serverVersion(reach(ev));
+    case 'version': {
+      const server = reach(ev);
+      if (!mayAsk(server, ev.sess))
+        allow(ev, server, 'listDatabases', 'admin', () => [['buildInfo', 1]]);
+      return serverVersion(server);
+    }
     case 'hello':
     case 'isMaster': {
       return helloOf(ev, reach(ev), name === 'isMaster');
     }
     case 'serverCmdLineOpts':
-      return cmdLineOpts(reach(ev));
+      return runCommand(ev, 'admin', 'getCmdLineOpts');
     case 'getCollectionNames':
-    case 'getCollectionInfos':
-      reach(ev);
-      return arr([], true);
+      return arr(collectionNames(ev, self.db!), true);
+    case 'serverStatus': {
+      const options = args[0];
+      const extra = options && isObj(options) ? options : obj([]);
+      return serverStatus(
+        ev,
+        obj([['serverStatus', 1], ...extra.keys.map((k): [string, Value] => [k, extra.props[k]!])]),
+      );
+    }
+    case 'shutdownServer':
+      return runCommand(ev, 'admin', 'shutdown');
     case 'runCommand':
     case 'adminCommand':
       return runCommand(ev, name === 'adminCommand' ? 'admin' : self.db!, args[0]);
     case 'printReplicationInfo':
     case 'printSecondaryReplicationInfo':
       return callRs(ev, name, args);
-    default:
-      return notActedOut(ev, `db.${name}()`);
+    default: {
+      const answer = userMethod(ev, self.db!, name, args);
+      return answer === undefined ? notActedOut(ev, `db.${name}()`) : answer;
+    }
   }
 }
 
@@ -1065,9 +1139,16 @@ function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
     case 'isMaster':
     case 'ismaster':
       return helloOf(ev, reach(ev), name !== 'hello');
-    case 'getCmdLineOpts':
+    case 'getCmdLineOpts': {
       if (db !== 'admin') return notActedOut(ev, 'getCmdLineOpts outside the admin database');
-      return cmdLineOpts(reach(ev));
+      const server = reach(ev);
+      allow(ev, server, 'getCmdLineOpts', db, () => [['getCmdLineOpts', 1]]);
+      return cmdLineOpts(server);
+    }
+    case 'connectionStatus':
+      return connectionStatus(ev);
+    case 'shutdown':
+      return shutdown(ev, db);
     case 'serverStatus':
       return serverStatus(ev, cmd);
     case 'replSetGetStatus':
@@ -1081,6 +1162,23 @@ function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
   }
 }
 
+/** mongod stops, and with it the connection the command came over. */
+function shutdown(ev: Ev, db: string): Value {
+  const server = reach(ev);
+  if (db !== 'admin')
+    throw serverError('shutdown may only be run against the admin database.', 'Unauthorized');
+  allow(ev, server, 'shutdown', db, () => [['shutdown', 1]]);
+  const { host, port } = ev.sess.target!;
+  shutdownMongod(ev.pg, server, nowMs(ev), ev.sess.conn);
+  // It worked, though all that comes back is the end of the connection.
+  ev.client.worked.mongosh.push(kept(ev.src));
+  ev.sess.pid = null;
+  throw new ShellError(
+    'MongoNetworkError',
+    `connection ${ev.interactive ? 4 : 1} to ${host === 'localhost' ? '127.0.0.1' : host}:${port} closed`,
+  );
+}
+
 /**
  * serverStatus as the install page runs it, with `none: 1`: only the top-level fields (recorded
  * with mongod 9.0.9; `mem: 1` adds nothing there). A member of a set adds the cluster time. The
@@ -1088,6 +1186,9 @@ function runCommand(ev: Ev, db: string, cmd: Value | undefined): Value {
  */
 function serverStatus(ev: Ev, cmd: Value): Value {
   const server = reach(ev);
+  allow(ev, server, 'serverStatus', 'admin', () =>
+    isObj(cmd) ? cmd.keys.map((k): [string, Value] => [k, cmd.props[k]!]) : [['serverStatus', 1]],
+  );
   const none = isObj(cmd) && cmd.props.none !== undefined && truthy(cmd.props.none);
   const run = server.mongod!;
   const now = nowMs(ev);
@@ -1124,6 +1225,14 @@ function helloOf(ev: Ev, server: Server, legacy: boolean): Value {
   return hello(server, nowMs(ev), ev.sess.conn, legacy);
 }
 
+/** The command each rs method sends first, for the message when access control refuses it. */
+const RS_COMMANDS: Record<string, string> = {
+  status: 'replSetGetStatus',
+  initiate: 'replSetInitiate',
+  stepDown: 'replSetStepDown',
+  freeze: 'replSetFreeze',
+};
+
 function callRs(ev: Ev, name: string, args: Value[]): Value {
   if (name === 'help') {
     ev.write(HELP.rsHelp + '\n');
@@ -1131,6 +1240,7 @@ function callRs(ev: Ev, name: string, args: Value[]): Value {
   }
   if (name === 'hello' || name === 'isMaster') return helloOf(ev, reach(ev), name === 'isMaster');
   const server = reach(ev);
+  allow(ev, server, 'replSet', 'admin', () => [[RS_COMMANDS[name] ?? 'replSetGetConfig', 1]]);
   if (!replicationOn(server)) {
     if (
       name === 'printReplicationInfo' ||
@@ -1198,11 +1308,8 @@ function callMongo(ev: Ev, name: string, args: Value[]): Value {
   switch (name) {
     case 'getURI':
       return ev.sess.uri;
-    case 'getDBNames': {
-      const server = reach(ev);
-      if (replicationOn(server) && !server.repl?.config) throw notPrimaryOrSecondary();
-      return arr(DATABASES.map(([n]) => n));
-    }
+    case 'getDBNames':
+      return arr(databaseList(ev).map(([n]) => n));
     case 'getDB':
       if (typeof args[0] !== 'string') throw missingArg('Mongo.getDB');
       return { t: 'api', kind: 'db', db: args[0] };
@@ -1406,8 +1513,8 @@ export function evalScripts(
       return 1;
     }
     ev.src = r.src;
-    const v = runStatements(ev, r.stmts);
-    if (failed || v === null) return 1;
+    const v = runStatements(ev, r.stmts, script);
+    if (failed || v === undefined) return 1;
     if (ev.exit !== null) return ev.exit;
     if (k === scripts.length - 1 && v !== SKIP && !isUndef(v)) {
       if (typeof v === 'object' && v !== null && v.t === 'object' && v.abridged) {

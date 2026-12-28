@@ -1,0 +1,43 @@
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID: 6b327cfa6569a550c16841de
+Connecting to:          mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:          9.0.9
+Using Mongosh:          2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> show dbs
+
+test> show users
+MongoServerError[Unauthorized]: not authorized on test to execute command { usersInfo: 1, lsid: { id: UUID("328cfbf1-3cce-456d-89b9-20c114b2f707") }, $db: "test" }
+test> db.foo.insertOne({ a: 1 })
+MongoServerError[Unauthorized]: not authorized on test to execute command { insert: "foo", documents: [ { a: 1, _id: ObjectId('6b327cfc6569a550c16841df') } ], ordered: true, lsid: { id: UUID("328cfbf1
+-3cce-456d-89b9-20c114b2f707") }, $db: "test" }
+test> db.createUser({ user: "x", pwd: "y", roles: [] })
+MongoServerError[Unauthorized]: not authorized on test to execute command { createUser: "x", pwd: "xxx", roles: [], lsid: { id: UUID("328cfbf1-3cce-456d-89b9-20c114b2f707") }, $db: "test" }
+test> use admin
+switched to db admin
+admin> db.createUser({ user: "myUserAdmin", pwd: passwordPrompt(), roles: [ { role: "userAdminAnyDatabase", db: "admin" }, { role: "readWriteAnyDatabase", db: "admin" } ] })
+Enter password
+**********{ ok: 1 }
+admin> show users
+MongoServerError[Unauthorized]: Command usersInfo requires authentication
+admin> db.createUser({ user: "two", pwd: "y", roles: [] })
+MongoServerError[Unauthorized]: Command createUser requires authentication
+admin> exit
+[cloud-user@mongodb0 ~]$ sudo grep '"ACCESS"' /var/log/mongodb/mongod.log | tail -4
+{"t":{"$date":"2026-12-28T15:15:07.734+00:00"},"s":"I",  "c":"ACCESS",   "id":20436,   "ctx":"conn4","msg":"Checking authorization failed","attr":{"error":{"code":13,"codeName":"Unauthorized","errmsg"
+:"not authorized on test to execute command { usersInfo: 1, lsid: { id: UUID(\"328cfbf1-3cce-456d-89b9-20c114b2f707\") }, $db: \"test\" }"}}}
+{"t":{"$date":"2026-12-28T15:15:08.459+00:00"},"s":"I",  "c":"ACCESS",   "id":20436,   "ctx":"conn4","msg":"Checking authorization failed","attr":{"error":{"code":13,"codeName":"Unauthorized","errmsg"
+:"not authorized on test to execute command { insert: \"foo\", documents: [ { a: 1, _id: ObjectId('6b327cfc6569a550c16841df') } ], ordered: true, lsid: { id: UUID(\"328cfbf1-3cce-456d-89b9-20c114b2f70
+7\") }, $db: \"test\" }"}}}
+{"t":{"$date":"2026-12-28T15:15:09.136+00:00"},"s":"I",  "c":"ACCESS",   "id":20436,   "ctx":"conn4","msg":"Checking authorization failed","attr":{"error":{"code":13,"codeName":"Unauthorized","errmsg"
+:"not authorized on test to execute command { createUser: \"x\", pwd: \"xxx\", roles: [], lsid: { id: UUID(\"328cfbf1-3cce-456d-89b9-20c114b2f707\") }, $db: \"test\" }"}}}
+{"t":{"$date":"2026-12-28T15:15:09.796+00:00"},"s":"I",  "c":"ACCESS",   "id":20436,   "ctx":"conn5","msg":"Checking authorization failed","attr":{"error":{"code":13,"codeName":"Unauthorized","errmsg"
+:"not authorized on admin to execute command { listCollections: 1, filter: {}, cursor: {}, nameOnly: true, authorizedCollections: false, lsid: { id: UUID(\"cbe61a9c-8750-4b44-8d79-4eef34b8e51b\") }, $
+db: \"admin\" }"}}}
+[cloud-user@mongodb0 ~]$ sudo mongosh --port 27017 -u myUserAdmin --authenticationDatabase test -p
+Enter password: **********
+Current Mongosh Log ID: 6b327d038d25b2abf96ea8f9
+Connecting to:          mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=test&appName=mongosh+2.14.3
+MongoServerError: Authentication failed.

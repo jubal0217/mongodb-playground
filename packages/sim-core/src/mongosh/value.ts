@@ -36,6 +36,8 @@ export interface Arr {
   t: 'array';
   items: Value[];
   server?: boolean;
+  /** What find() gives: mongosh prints a page of it at a time. */
+  cursor?: boolean;
 }
 
 export type Bson =
