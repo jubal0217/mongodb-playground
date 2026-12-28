@@ -16,8 +16,8 @@ export const CPUS = 2;
 export const MEM_TOTAL_MB = 3735;
 export const MEM_TOTAL_KB = MEM_TOTAL_MB * 1024;
 
-export const bootTime = (pg: Playground): number => pg.start - BOOT_LEAD;
-export const uptimeSeconds = (pg: Playground): number => now(pg) - bootTime(pg);
+export const bootTime = (pg: Playground, sv: Server): number => sv.booted ?? pg.start - BOOT_LEAD;
+export const uptimeSeconds = (pg: Playground, sv: Server): number => now(pg) - bootTime(pg, sv);
 
 /** A made-up hex string, always the same for one `seed`, such as a server's machine ID. */
 export function hexId(seed: string, n = 32): string {
@@ -394,7 +394,7 @@ export function assignShellPid(sv: Server, shell: ShellState, login: boolean): v
 
 /** Everything running on a server right now, by PID. The caller adds itself. */
 export function processes(pg: Playground, sv: Server, loggedIn: boolean): Proc[] {
-  const boot = bootTime(pg);
+  const boot = bootTime(pg, sv);
   const up = Math.max(1, now(pg) - boot);
   const machine = hexId(`${sv.name}:machine`);
   const procs: Proc[] = IMAGE_PROCS.map(([pid, ppid, user, at, comm, cmd, vsz, rss, shr]) => ({

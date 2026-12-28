@@ -1,0 +1,126 @@
+#playground: standalone
+# The production notes on one server: huge pages with a service of their own, a TuneD profile,
+# swappiness and keepalive in sysctl.conf, one setting made only for now, and a restart that shows
+# which of them stay. TuneD's output follows fixtures/reference/rhel-9.8-os-config/tuned.txt.
+[cloud-user@mongodb0 ~]$ mongosh --quiet --eval 'db.version()'
+9.0.9
+[cloud-user@mongodb0 ~]$ sudo tee /etc/systemd/system/enable-transparent-huge-pages.service > /dev/null <<'END'
+> [Unit]
+> Description=Enable Transparent Hugepages (THP)
+> DefaultDependencies=no
+> After=sysinit.target local-fs.target
+> Before=mongod.service
+>
+> [Service]
+> Type=oneshot
+> ExecStart=/bin/sh -c 'echo always | tee /sys/kernel/mm/transparent_hugepage/enabled > /dev/null && echo defer+madvise | tee /sys/kernel/mm/transparent_hugepage/defrag > /dev/null && echo 0 | tee /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none > /dev/null && echo 1 | tee /proc/sys/vm/overcommit_memory > /dev/null'
+>
+> [Install]
+> WantedBy=basic.target
+> END
+[cloud-user@mongodb0 ~]$ sudo systemctl daemon-reload
+[cloud-user@mongodb0 ~]$ sudo systemctl start enable-transparent-huge-pages
+[cloud-user@mongodb0 ~]$ sudo systemctl enable enable-transparent-huge-pages
+Created symlink /etc/systemd/system/basic.target.wants/enable-transparent-huge-pages.service → /etc/systemd/system/enable-transparent-huge-pages.service.
+[cloud-user@mongodb0 ~]$ tuned-adm active
+Current active profile: virtual-guest
+[cloud-user@mongodb0 ~]$ tuned-adm recommend
+virtual-guest
+[cloud-user@mongodb0 ~]$ sysctl vm.swappiness vm.dirty_ratio
+vm.swappiness = 30
+vm.dirty_ratio = 30
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+8192
+[cloud-user@mongodb0 ~]$ sudo mkdir /etc/tuned/virtual-guest-thp
+[cloud-user@mongodb0 ~]$ printf '[main]\ninclude=virtual-guest\n\n[vm]\ntransparent_hugepages=always\n\n[disk]\nreadahead=32 s\n' | sudo tee /etc/tuned/virtual-guest-thp/tuned.conf
+[main]
+include=virtual-guest
+
+[vm]
+transparent_hugepages=always
+
+[disk]
+readahead=32 s
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile virtual-guest-thp
+[cloud-user@mongodb0 ~]$ tuned-adm active
+Current active profile: virtual-guest-thp
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+32
+[cloud-user@mongodb0 ~]$ cat /sys/block/vda/queue/read_ahead_kb /sys/block/vda/queue/scheduler
+16
+[none] mq-deadline kyber bfq
+[cloud-user@mongodb0 ~]$ echo "vm.swappiness = 1" | sudo tee -a /etc/sysctl.conf
+vm.swappiness = 1
+[cloud-user@mongodb0 ~]$ sudo sysctl -p
+vm.swappiness = 1
+[cloud-user@mongodb0 ~]$ sudo sysctl -w net.ipv4.tcp_keepalive_time=120
+net.ipv4.tcp_keepalive_time = 120
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile virtual-guest-thp
+[cloud-user@mongodb0 ~]$ sysctl vm.swappiness
+vm.swappiness = 1
+[cloud-user@mongodb0 ~]$ tuned-adm list
+Available profiles:
+- accelerator-performance     - Throughput performance based tuning with disabled higher latency STOP states
+- aws                         - Optimize for aws ec2 instances
+- balanced                    - General non-specialized tuned profile
+- balanced-battery            - Balanced profile biased towards power savings changes for battery
+- desktop                     - Optimize for the desktop use-case
+- hpc-compute                 - Optimize for HPC compute workloads
+- intel-sst                   - Configure for Intel Speed Select Base Frequency
+- latency-performance         - Optimize for deterministic performance at the cost of increased power consumption
+- network-latency             - Optimize for deterministic performance at the cost of increased power consumption, focused on low latency network performance
+- network-throughput          - Optimize for streaming network throughput, generally only necessary on older CPUs or 40G+ networks
+- optimize-serial-console     - Optimize for serial console use.
+- powersave                   - Optimize for low power consumption
+- throughput-performance      - Broadly applicable tuning that provides excellent performance across a variety of common server workloads
+- virtual-guest               - Optimize for running inside a virtual guest
+- virtual-guest-thp
+- virtual-host                - Optimize for running KVM guests
+Current active profile: virtual-guest-thp
+[cloud-user@mongodb0 ~]$ sudo reboot
+Connection to 10.0.0.10 closed by remote host.
+Connection to 10.0.0.10 closed.
+#note: mongodb0 went down and came back, so the login ended. Log in again with ssh cloud-user@10.0.0.10
+you@laptop:~$ ssh cloud-user@10.0.0.10
+Last login: Tue Dec  8 09:00:00 2026 from 10.0.0.1
+[cloud-user@mongodb0 ~]$ uptime -p
+up 0 minutes
+[cloud-user@mongodb0 ~]$ cat /sys/kernel/mm/transparent_hugepage/enabled /sys/kernel/mm/transparent_hugepage/defrag /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none /proc/sys/vm/overcommit_memory
+[always] madvise never
+always defer [defer+madvise] madvise never
+0
+1
+[cloud-user@mongodb0 ~]$ sysctl vm.swappiness net.ipv4.tcp_keepalive_time vm.dirty_ratio
+vm.swappiness = 1
+net.ipv4.tcp_keepalive_time = 7200
+vm.dirty_ratio = 30
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+32
+[cloud-user@mongodb0 ~]$ tuned-adm active
+Current active profile: virtual-guest-thp
+[cloud-user@mongodb0 ~]$ systemctl is-active mongod
+active
+[cloud-user@mongodb0 ~]$ sudo journalctl -u mongod -n 1
+Dec 08 09:03:35 mongodb0.example.net mongod[1268]: {"t":{"$date":"2026-12-08T09:03:35.006+00:00"},"s":"I",  "c":"CONTROL",  "id":7484500, "ctx":"main","msg":"Environment variable MONGODB_CONFIG_OVERRIDE_NOFORK == 1, overriding \"processManagement.fork\" to false"}
+[cloud-user@mongodb0 ~]$ history | tail -n 3
+   43  systemctl is-active mongod
+   44  sudo journalctl -u mongod -n 1
+   45  history | tail -n 3
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID:	6b17c839afe7c704e05dd6cd
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:03:35.409+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+------
+
+test> exit

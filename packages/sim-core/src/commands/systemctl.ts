@@ -23,7 +23,9 @@ import {
   unitState,
   wantsLink,
 } from '../systemd/manager';
+import { switchProfile, tunedState } from '../tuned';
 import { getopt } from './getopt';
+import { restart } from './oschecks';
 
 /**
  * systemctl from systemd 252 (RHEL 9.8: 252-67.el9_8.6). Every systemctl message here was seen
@@ -51,6 +53,11 @@ const POLKIT: Record<
     action: 'org.freedesktop.systemd1.reload-daemon',
     message: () => 'Authentication is required to reload the systemd state.',
     error: () => 'Failed to reload daemon: Access denied\n',
+  },
+  reboot: {
+    action: 'org.freedesktop.login1.reboot',
+    message: () => 'Authentication is required to reboot the system.',
+    error: () => 'Call to Reboot failed: Access denied\n',
   },
 };
 
@@ -91,8 +98,12 @@ export function answerPolkit(c: Call, verb: string, unit: string): number {
       '==== AUTHENTICATION FAILED ====\n',
   );
   c.err(POLKIT[verb]!.error(unit));
-  c.note('Starting, stopping or enabling a service needs root: put sudo in front of systemctl.');
-  return ['enable', 'disable', 'daemon-reload'].includes(verb) ? 1 : 4;
+  c.note(
+    verb === 'reboot'
+      ? 'Restarting the server needs root: sudo reboot'
+      : 'Starting, stopping or enabling a service needs root: put sudo in front of systemctl.',
+  );
+  return ['enable', 'disable', 'daemon-reload', 'reboot'].includes(verb) ? 1 : 4;
 }
 
 const ms = (c: Call) => (c.s.playground.start + c.s.playground.clock) * MS;
@@ -161,6 +172,11 @@ export const systemctl: Cmd = (c) => {
   if (verb === 'daemon-reload') {
     daemonReload(sv);
     return 0;
+  }
+  if (verb === 'reboot') return restart(c);
+  if (verb === 'poweroff' || verb === 'halt') {
+    c.info("(the lab's servers don't stay off: sudo reboot restarts one)");
+    return 1;
   }
   if (!names.length && verb === 'status') {
     c.info(
@@ -361,6 +377,11 @@ function imageUnit(c: Call, verb: string, name: string): number {
     c.out('enabled\n');
     return 0;
   }
+  if (name === 'tuned.service' && verb === 'restart') {
+    const sv = server(c);
+    switchProfile(sv, tunedState(sv).profiles);
+    return 0;
+  }
   c.info(`(${name} runs on the RHEL 9 image, but the lab doesn't act it out yet)`);
   return 0;
 }
@@ -441,7 +462,7 @@ const suffix = (s: number) => {
  * systemd runs `ExecStart=/bin/sh -c '...'` as root in /, its output going to the journal. The
  * lab drops the output.
  */
-function runAsRoot(c: Call, sv: Server, script: string): number {
+export function runAsRoot(c: Call, sv: Server, script: string): number {
   const r = parse(script);
   if (r.kind !== 'ok') return 2;
   const saved: Pick<Host, 'shell' | 'outer'> = { shell: sv.shell, outer: sv.outer };

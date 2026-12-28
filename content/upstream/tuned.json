@@ -1,0 +1,84 @@
+{
+  "_about": "Files from tuned-2.27.0-2.el9_8.noarch.rpm, the TuneD of RHEL 9.8, copied unchanged from AlmaLinux 9.8's build of the same package (RHEL's repositories need a subscription to read). GPL v2 or later. `files` are the ones the lab reads, each with its sha256. `profiles` has every profile in the package with its one-line summary.",
+  "retrieved": "2026-12-28",
+  "package": "tuned-2.27.0-2.el9_8.noarch",
+  "url": "https://repo.almalinux.org/vault/9.8/BaseOS/x86_64/os/Packages/tuned-2.27.0-2.el9_8.noarch.rpm",
+  "sha256": "546c7aff02ea08cab7f53679601172c7c4ab4d95d8b3e366d760fea134e1252b",
+  "license": "GPL-2.0-or-later",
+  "files": {
+    "/etc/tuned/tuned-main.conf": {
+      "text": "# Global tuned configuration file.\n\n# Whether to use daemon. Without daemon it just applies tuning. It is\n# not recommended, because many functions don't work without daemon,\n# e.g. there will be no D-Bus, no rollback of settings, no hotplug,\n# no dynamic tuning, ...\ndaemon = 1\n\n# Dynamically tune devices, if disabled only static tuning will be used.\ndynamic_tuning = 0\n\n# How long to sleep before checking for events (in seconds)\n# higher number means lower overhead but longer response time.\nsleep_interval = 1\n\n# Update interval for dynamic tunings (in seconds).\n# It must be multiply of the sleep_interval.\nupdate_interval = 10\n\n# Recommend functionality, if disabled \"recommend\" command will be not\n# available in CLI, daemon will not parse recommend.conf but will return\n# one hardcoded profile (by default \"balanced\").\nrecommend_command = 1\n\n# Whether to reapply sysctl from /run/sysctl.d/, /etc/sysctl.d/ and\n# /etc/sysctl.conf.  If enabled, these sysctls will be reappliead\n# after TuneD sysctls are applied, i.e. TuneD sysctls will not\n# override user-provided system sysctls.\nreapply_sysctl = 1\n\n# Sysctl parameters matching these patterns will be excluded from\n# reapplication even when reapply_sysctl is enabled. Useful for\n# protecting runtime sysctl changes made by Kubernetes CNI plugins\n# or other services that set sysctls dynamically.\n# Supports shell-style wildcards (*, ?, [seq]). Separated by , or ;\n# Example: net.ipv4.ip_forward, net.ipv6.conf.*.forwarding\n# reapply_sysctl_exclude =\n\n# Default priority assigned to instances\ndefault_instance_priority = 0\n\n# Udev buffer size\nudev_buffer_size = 1MB\n\n# Log file count\nlog_file_count = 2\n\n# Log file max size\nlog_file_max_size = 1MB\n\n# Preset system uname string for architecture specific tuning.\n# It can be used to force tuning for specific architecture.\n# If commented, \"uname\" will be called to fill its content.\n# uname_string = x86_64\n\n# Preset system cpuinfo string for architecture specific tuning.\n# It can be used to force tuning for specific architecture.\n# If commented, \"/proc/cpuinfo\" will be read to fill its content.\n# cpuinfo_string = Intel\n\n# Enable TuneD listening on dbus\n# enable_dbus = 1\n\n# Enable TuneD listening on unix domain socket\n# As this functionality is not used commonly, we disable it by default\n# and it is needed to allow it manually\n# enable_unix_socket = 0\n\n# Path to socket for TuneD to listen\n# Existing files on given path will be removed\n# unix_socket_path = /run/tuned/tuned.sock\n\n# Paths to sockets for TuneD to send signals to separated by , or ;\n# unix_socket_signal_paths =\n\n# Default unix socket ownership\n# Can be set as id or name, -1 or non-existing name leaves unchanged\n# unix_socket_ownership = -1 -1\n\n# Permissions for listening sockets\n# unix_socket_permissions = 0o600\n\n# Size of connections backlog for listen function on socket\n# Higher value allows to process requests from more clients\n# connections_backlog = 1024\n\n# TuneD daemon rollback strategy. Supported values: auto|not_on_exit\n# - auto: rollbacks are always performed on a profile switch or\n#   graceful TuneD process exit\n# - not_on_exit: rollbacks are always performed on a profile\n#   switch, but not on any kind of TuneD process exit\n# rollback = auto\n\n# Directories to search for profiles separated by , or ;\n# In case of conflicts in profile names, the later directory\n# takes precedence\n# profile_dirs = /usr/lib/tuned,/etc/tuned\n\n# Timeout in seconds to wait until udev settles. Value 0 disables the wait.\n# With non-zero wait TuneD startup is delayed until there are no pending\n# udev events or the specified timeout occurs.\n# The delay can help in situations where there are a lot of udev events\n# during TuneD startup and TuneD is too slow to handle them.\n# In environments where systemd is utilised for starting TuneD\n# it is better to keep this feature disabled and rely on systemd\n# functionality (systemd-udev-settle).\nstartup_udev_settle_wait = 0\n",
+      "sha256": "f2b592e8aa838930e7d400cf2fa19674a8965c33a7bfc164213921d800d82bfb"
+    },
+    "/usr/lib/tuned/throughput-performance/tuned.conf": {
+      "text": "#\n# tuned configuration\n#\n\n[main]\nsummary=Broadly applicable tuning that provides excellent performance across a variety of common server workloads\n\n[variables]\nthunderx_cpuinfo_regex=CPU part\\s+:\\s+(0x0?516)|(0x0?af)|(0x0?a[0-3])|(0x0?b8)\\b\n\n[cpu]\ngovernor=performance\nenergy_perf_bias=performance\nmin_perf_pct=100\nenergy_performance_preference=performance\nboost=1\n\n[acpi]\nplatform_profile=performance\n\n[vm]\n# If a workload mostly uses anonymous memory and it hits this limit, the entire\n# working set is buffered for I/O, and any more write buffering would require\n# swapping, so it's time to throttle writes until I/O can catch up.  Workloads\n# that mostly use file mappings may be able to use even higher values.\n#\n# The generator of dirty data starts writeback at this percentage (system default\n# is 20%)\ndirty_bytes = 40%\n\n# Start background writeback (via writeback threads) at this percentage (system\n# default is 10%)\ndirty_background_bytes = 10%\n\n# Marvell ThunderX\n[vm.thunderx]\ntype=vm\nuname_regex=aarch64\ncpuinfo_regex=${thunderx_cpuinfo_regex}\ntransparent_hugepages=never\n\n[disk]\n# The default unit for readahead is KiB.  This can be adjusted to sectors\n# by specifying the relevant suffix, eg. (readahead => 8192 s). There must\n# be at least one space between the number and suffix (if suffix is specified).\nreadahead=>4096\n\n[sysctl]\n# PID allocation wrap value.  When the kernel's next PID value\n# reaches this value, it wraps back to a minimum PID value.\n# PIDs of value pid_max or larger are not allocated.\n#\n# A suggested value for pid_max is 1024 * <# of cpu cores/threads in system>\n# e.g., a box with 32 cpus, the default of 32768 is reasonable, for 64 cpus,\n# 65536, for 4096 cpus, 4194304 (which is the upper limit possible).\n#kernel.pid_max = 65536\n\n# The swappiness parameter controls the tendency of the kernel to move\n# processes out of physical memory and onto the swap disk.\n# 0 tells the kernel to avoid swapping processes out of physical memory\n# for as long as possible\n# 100 tells the kernel to aggressively swap processes out of physical memory\n# and move them to swap cache\nvm.swappiness=10\n\n# The default kernel value 128 was over twenty years old default,\n# kernel-5.4 increased it to 4096, thus do not have it lower than 2048\n# on older kernels\nnet.core.somaxconn=>2048\n\n# Marvell ThunderX\n[sysctl.thunderx]\ntype=sysctl\nuname_regex=aarch64\ncpuinfo_regex=${thunderx_cpuinfo_regex}\nkernel.numa_balancing=0\n\n[video]\npanel_power_savings=0\n",
+      "sha256": "fa23c1dc86260e5effa4aa816c598c022ecf04e8a15f7176a7945cf14642ae9b"
+    },
+    "/usr/lib/tuned/virtual-guest/tuned.conf": {
+      "text": "#\n# tuned configuration\n#\n\n[main]\nsummary=Optimize for running inside a virtual guest\ninclude=throughput-performance\n\n[vm]\n# If a workload mostly uses anonymous memory and it hits this limit, the entire\n# working set is buffered for I/O, and any more write buffering would require\n# swapping, so it's time to throttle writes until I/O can catch up.  Workloads\n# that mostly use file mappings may be able to use even higher values.\n#\n# The generator of dirty data starts writeback at this percentage (system default\n# is 20%)\ndirty_bytes = 30%\n\n[sysctl]\n# Filesystem I/O is usually much more efficient than swapping, so try to keep\n# swapping low.  It's usually safe to go even lower than this on systems with\n# server-grade storage.\nvm.swappiness = 30\n",
+      "sha256": "4b5ccad74c1f5c81e36d12671e8788ed5e1dc1f43dd525c135bf0f4b106e4d5f"
+    }
+  },
+  "profiles": [
+    [
+      "accelerator-performance",
+      "Throughput performance based tuning with disabled higher latency STOP states"
+    ],
+    [
+      "aws",
+      "Optimize for aws ec2 instances"
+    ],
+    [
+      "balanced",
+      "General non-specialized tuned profile"
+    ],
+    [
+      "balanced-battery",
+      "Balanced profile biased towards power savings changes for battery"
+    ],
+    [
+      "desktop",
+      "Optimize for the desktop use-case"
+    ],
+    [
+      "hpc-compute",
+      "Optimize for HPC compute workloads"
+    ],
+    [
+      "intel-sst",
+      "Configure for Intel Speed Select Base Frequency"
+    ],
+    [
+      "latency-performance",
+      "Optimize for deterministic performance at the cost of increased power consumption"
+    ],
+    [
+      "network-latency",
+      "Optimize for deterministic performance at the cost of increased power consumption, focused on low latency network performance"
+    ],
+    [
+      "network-throughput",
+      "Optimize for streaming network throughput, generally only necessary on older CPUs or 40G+ networks"
+    ],
+    [
+      "optimize-serial-console",
+      "Optimize for serial console use."
+    ],
+    [
+      "powersave",
+      "Optimize for low power consumption"
+    ],
+    [
+      "throughput-performance",
+      "Broadly applicable tuning that provides excellent performance across a variety of common server workloads"
+    ],
+    [
+      "virtual-guest",
+      "Optimize for running inside a virtual guest"
+    ],
+    [
+      "virtual-host",
+      "Optimize for running KVM guests"
+    ]
+  ]
+}

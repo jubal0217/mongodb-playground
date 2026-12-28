@@ -321,5 +321,19 @@
       "no-login.txt",
       "roles.txt"
     ]
+  },
+  "rhel-9.8-os-config": {
+    "what": "TuneD's commands with a profile of one's own and with broken ones (tuned.txt), the commands that look at the disk, the clock and swap (checks.txt), and asking for a restart without root (restart.txt, a login as cloud-user). tuned.txt and checks.txt ran as root. '$ ' starts each command and '### exit N' follows one that failed.",
+    "image": "registry.access.redhat.com/ubi9/ubi-init:9.8",
+    "packages": [
+      "tuned-2.27.0-2.el9_8 (AlmaLinux 9.8 build)",
+      "chrony-4.8-1.el9 (AlmaLinux 9 build)",
+      "util-linux-2.37.4-28.el9_9.1 (AlmaLinux 9.9 build)",
+      "systemd-252-79.el9_9.1 (AlmaLinux 9.9 build)",
+      "polkit-0.117-16.el9"
+    ],
+    "retrieved": "2026-12-28",
+    "notes": "The container has no NTP access, no swap, the host's disks (vdh stands for the lab's vda) and the host's kernel, whose own values were swappiness 60 and dirty_ratio 20. chronyd ran with -x. The lab uses chronyc's and timedatectl's layouts from here, and its values for a synchronized virtual machine are illustrative. What a restart really prints is ssh's own text (openssh-9.9p1/strings.txt), since a container can't restart as a server does.",
+    "files": ["checks.txt", "restart.txt", "tuned.txt"]
   }
 }

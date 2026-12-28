@@ -11,8 +11,10 @@ const CHOICES: Record<string, string[]> = {
     'madvise',
     'never',
   ],
+  '/sys/block/vda/queue/scheduler': ['mq-deadline', 'kyber', 'bfq', 'none'],
 };
 const RANGES: Record<string, [number, number]> = {
+  '/sys/block/vda/queue/read_ahead_kb': [0, 2 ** 31 - 1],
   '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': [0, 511],
   '/proc/sys/vm/overcommit_memory': [0, 2],
   '/proc/sys/vm/swappiness': [0, 200],
@@ -31,6 +33,8 @@ export function writeSetting(path: string, content: string): string | 'Invalid a
   const choices = CHOICES[path];
   if (choices) {
     if (!choices.includes(value)) return 'Invalid argument';
+    // The disk lists its schedulers with none last, unless that is the one it uses.
+    if (value === 'none') return `[none] ${choices.slice(0, -1).join(' ')}\n`;
     return choices.map((c) => (c === value ? `[${c}]` : c)).join(' ') + '\n';
   }
   const range = RANGES[path];

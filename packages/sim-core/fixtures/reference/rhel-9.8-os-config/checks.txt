@@ -1,0 +1,55 @@
+$ chronyc sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample               
+===============================================================================
+^? 166.88.142.52                 0   8     0     -     +0ns[   +0ns] +/-    0ns
+^? 69.10.208.170                 0   8     0     -     +0ns[   +0ns] +/-    0ns
+^? 23.93.251.58                  0   8     0     -     +0ns[   +0ns] +/-    0ns
+^? 199.85.8.46                   0   8     0     -     +0ns[   +0ns] +/-    0ns
+^? 198.12.95.197                 0   8     0     -     +0ns[   +0ns] +/-    0ns
+^? 23.186.168.129                0   8     0     -     +0ns[   +0ns] +/-    0ns
+^? 23.168.24.210                 0   8     0     -     +0ns[   +0ns] +/-    0ns
+^? 66.80.7.130                   0   8     0     -     +0ns[   +0ns] +/-    0ns
+$ chronyc tracking
+Reference ID    : 00000000 ()
+Stratum         : 0
+Ref time (UTC)  : Thu Jan 01 00:00:00 1970
+System time     : 0.000000000 seconds fast of NTP time
+Last offset     : +0.000000000 seconds
+RMS offset      : 0.000000000 seconds
+Frequency       : 0.000 ppm slow
+Residual freq   : +0.000 ppm
+Skew            : 0.000 ppm
+Root delay      : 1.000000000 seconds
+Root dispersion : 1.000000000 seconds
+Update interval : 0.0 seconds
+Leap status     : Not synchronised
+$ timedatectl
+               Local time: Mon 2026-12-28 15:33:04 UTC
+           Universal time: Mon 2026-12-28 15:33:04 UTC
+                 RTC time: n/a
+                Time zone: UTC (UTC, +0000)
+System clock synchronized: no
+              NTP service: inactive
+          RTC in local TZ: no
+$ swapon --show
+$ blockdev --getra /dev/nope
+blockdev: cannot open /dev/nope: No such file or directory
+### exit 1
+$ blockdev --getra
+blockdev: no device specified
+Try 'blockdev --help' for more information.
+### exit 1
+$ blockdev --setra abc /dev/null
+blockdev: failed to parse command argument: 'abc'
+### exit 1
+$ findmnt -o TARGET,SOURCE,FSTYPE /proc
+TARGET SOURCE FSTYPE
+/proc  proc   proc
+$ findmnt /nope
+### exit 1
+$ findmnt -T /proc/sys -no FSTYPE,TARGET
+proc   /proc
+$ pidof nope
+### exit 1
+$ cat /sys/block/vdh/queue/scheduler
+none [mq-deadline] kyber 

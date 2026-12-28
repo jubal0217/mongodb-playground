@@ -22,6 +22,8 @@ const RULES: [RegExp, string][] = [
   [/^\/etc\/yum\.repos\.d(\/.*)?$/, 'system_u:object_r:system_conf_t:s0'],
   [/^\/etc\/sysctl\.(conf|d(\/.*)?)$/, 'system_u:object_r:system_conf_t:s0'],
   [/^\/etc\/firewalld(\/.*)?$/, 'system_u:object_r:firewalld_etc_rw_t:s0'],
+  [/^\/etc\/tuned\/(active_profile|profile_mode)$/, 'system_u:object_r:tuned_rw_etc_t:s0'],
+  [/^\/etc\/tuned(\/.*)?$/, 'system_u:object_r:tuned_etc_t:s0'],
   [/^\/etc\/ssh\/ssh_host.*_key(\.pub)?$/, 'system_u:object_r:sshd_key_t:s0'],
   [/^\/etc\/systemd\/system(\/.*)?$/, 'system_u:object_r:systemd_unit_file_t:s0'],
   [/^\/etc(\/.*)?$/, 'system_u:object_r:etc_t:s0'],

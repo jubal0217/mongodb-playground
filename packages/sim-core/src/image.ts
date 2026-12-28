@@ -1,3 +1,4 @@
+import tuned from '../../../content/upstream/tuned.json';
 import { rfc2822 } from './time';
 
 /**
@@ -155,6 +156,10 @@ export const baseFiles = (boot: number): Record<string, string> => ({
   '/etc/sudoers.d/90-cloud-init-users': cloudInitSudoers(boot + 12),
   '/etc/selinux/config': SELINUX_CONFIG,
   '/etc/sysctl.conf': SYSCTL_CONF,
+  '/etc/fstab': FSTAB,
+  '/etc/tuned/active_profile': 'virtual-guest\n',
+  '/etc/tuned/profile_mode': 'auto\n',
+  ...Object.fromEntries(Object.entries(tuned.files).map(([path, { text }]) => [path, text])),
   ...KERNEL_SETTINGS,
 });
 
@@ -168,6 +173,9 @@ export const SELINUX_CONFIG =
  * gets (virtual-guest, from throughput-performance) keeps it at always.
  */
 export const KERNEL_SETTINGS: Record<string, string> = {
+  // A virtio disk with a queue for each CPU gets no scheduler. The read-ahead is TuneD's.
+  '/sys/block/vda/queue/scheduler': '[none] mq-deadline kyber bfq\n',
+  '/sys/block/vda/queue/read_ahead_kb': '4096\n',
   '/sys/kernel/mm/transparent_hugepage/enabled': '[always] madvise never\n',
   '/sys/kernel/mm/transparent_hugepage/defrag': 'always defer defer+madvise [madvise] never\n',
   '/sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none': '511\n',
@@ -186,12 +194,27 @@ export const KERNEL_SETTINGS: Record<string, string> = {
   '/proc/sys/kernel/threads-max': '29674\n',
   '/proc/sys/kernel/numa_balancing': '0\n',
   '/proc/sys/net/core/somaxconn': '4096\n',
+  '/proc/sys/net/ipv4/ip_forward': '0\n',
   '/proc/sys/net/ipv4/ip_local_port_range': '32768\t60999\n',
   '/proc/sys/net/ipv4/tcp_fin_timeout': '60\n',
   '/proc/sys/net/ipv4/tcp_keepalive_time': '7200\n',
   '/proc/sys/net/ipv4/tcp_keepalive_intvl': '75\n',
   '/proc/sys/net/ipv4/tcp_keepalive_probes': '9\n',
 };
+
+/** The kernel's own values of what TuneD's virtual-guest profile changes, as they are at boot. */
+export const BEFORE_TUNED: Record<string, string> = {
+  '/sys/block/vda/queue/read_ahead_kb': '128\n',
+  '/proc/sys/vm/swappiness': '60\n',
+  '/proc/sys/vm/dirty_ratio': '20\n',
+  '/proc/sys/vm/dirty_background_ratio': '10\n',
+};
+
+/** What the image definition (osbuild/images, RHEL 9 qcow2) writes. The UUIDs are illustrative. */
+const FSTAB =
+  'UUID=2c5d8f8a-4d8e-4b5f-8e4c-9b1f8d3a6e21\t/\txfs\tdefaults\t0\t0\n' +
+  'UUID=d8c0dc68-e3cc-4c7c-b5c1-5cf7cba0d1ff\t/boot\txfs\tdefaults\t0\t0\n' +
+  'UUID=7B77-95E7\t/boot/efi\tvfat\tdefaults,uid=0,gid=0,umask=077,shortname=winnt\t0\t2\n';
 
 /** /etc/sysctl.conf from systemd-udev 252: comments only. */
 export const SYSCTL_CONF =
@@ -274,6 +297,13 @@ export const BASE_DIRS: [string, number][] = [
   ['/sys/kernel/mm', 0o755],
   ['/sys/kernel/mm/transparent_hugepage', 0o755],
   ['/sys/kernel/mm/transparent_hugepage/khugepaged', 0o755],
+  ['/sys/block', 0o755],
+  ['/sys/block/vda', 0o755],
+  ['/sys/block/vda/queue', 0o755],
+  ['/etc/tuned', 0o755],
+  ['/usr/lib/tuned', 0o755],
+  ['/usr/lib/tuned/throughput-performance', 0o755],
+  ['/usr/lib/tuned/virtual-guest', 0o755],
 ];
 
 /**

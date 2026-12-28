@@ -28,7 +28,7 @@ function linkLocal(sv: Server): string {
 
 /** NetworkManager's DHCP lease from the cloud: a day, from a few seconds after boot. */
 function leaseLeft(c: Call): number {
-  const t = now(c.s.playground) - bootTime(c.s.playground) - 5;
+  const t = now(c.s.playground) - bootTime(c.s.playground, server(c)) - 5;
   return 86400 - (t % 86400);
 }
 

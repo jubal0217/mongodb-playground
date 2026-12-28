@@ -1,0 +1,142 @@
+#playground: standalone
+# Looking at the disk, the clock, swap and mongod's limits, and mistakes with TuneD, blockdev and a
+# restart. Layouts and messages follow fixtures/reference/rhel-9.8-os-config; the values of the
+# lab's virtual machine are illustrative.
+[cloud-user@mongodb0 ~]$ findmnt /
+TARGET SOURCE    FSTYPE OPTIONS
+/      /dev/vda4 xfs    rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,noquota
+[cloud-user@mongodb0 ~]$ findmnt -T /var/lib/mongo
+TARGET SOURCE    FSTYPE OPTIONS
+/      /dev/vda4 xfs    rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,noquota
+[cloud-user@mongodb0 ~]$ findmnt -no FSTYPE,OPTIONS -T /boot/efi
+vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=winnt,errors=remount-ro
+[cloud-user@mongodb0 ~]$ findmnt /nope
+[cloud-user@mongodb0 ~]$ cat /etc/fstab
+UUID=2c5d8f8a-4d8e-4b5f-8e4c-9b1f8d3a6e21	/	xfs	defaults	0	0
+UUID=d8c0dc68-e3cc-4c7c-b5c1-5cf7cba0d1ff	/boot	xfs	defaults	0	0
+UUID=7B77-95E7	/boot/efi	vfat	defaults,uid=0,gid=0,umask=077,shortname=winnt	0	2
+[cloud-user@mongodb0 ~]$ chronyc tracking
+Reference ID    : A29FC801 (time.cloudflare.com)
+Stratum         : 4
+Ref time (UTC)  : Tue Dec 08 09:00:48 2026
+System time     : 0.000018324 seconds fast of NTP time
+Last offset     : +0.000021847 seconds
+RMS offset      : 0.000119302 seconds
+Frequency       : 4.182 ppm slow
+Residual freq   : +0.011 ppm
+Skew            : 0.216 ppm
+Root delay      : 0.003914712 seconds
+Root dispersion : 0.000641388 seconds
+Update interval : 64.4 seconds
+Leap status     : Normal
+[cloud-user@mongodb0 ~]$ chronyc sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^* 162.159.200.1                 3   6    17    48    +18us[  +22us] +/- 2310us
+^+ 162.159.200.123               3   6    17    48    -41us[  -37us] +/- 2494us
+^- 198.51.100.40                 2   6    17    48   +712us[ +716us] +/-   21ms
+^- 203.0.113.7                   2   6    17    48  -1088us[-1084us] +/-   34ms
+[cloud-user@mongodb0 ~]$ timedatectl
+               Local time: Tue 2026-12-08 09:01:43 UTC
+           Universal time: Tue 2026-12-08 09:01:43 UTC
+                 RTC time: Tue 2026-12-08 09:01:43
+                Time zone: UTC (UTC, +0000)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+[cloud-user@mongodb0 ~]$ swapon --show
+[cloud-user@mongodb0 ~]$ pidof mongod
+1947
+[cloud-user@mongodb0 ~]$ grep -E 'open files|processes' /proc/$(pidof mongod)/limits
+Max processes             64000                64000                processes
+Max open files            64000                64000                files
+[cloud-user@mongodb0 ~]$ pidof nope
+[cloud-user@mongodb0 ~]$ blockdev --getra /dev/vda
+blockdev: cannot open /dev/vda: Permission denied
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/sda
+blockdev: cannot open /dev/sda: No such file or directory
+#note: This server's disk is /dev/vda: lsblk lists it.
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra
+blockdev: no device specified
+Try 'blockdev --help' for more information.
+[cloud-user@mongodb0 ~]$ sudo blockdev --setra 64 --getra /dev/vda
+64
+[cloud-user@mongodb0 ~]$ sudo blockdev --setra x /dev/vda
+blockdev: failed to parse command argument: 'x'
+[cloud-user@mongodb0 ~]$ echo kyber | sudo tee /sys/block/vda/queue/scheduler
+kyber
+[cloud-user@mongodb0 ~]$ cat /sys/block/vda/queue/scheduler
+mq-deadline [kyber] bfq none
+[cloud-user@mongodb0 ~]$ echo none | sudo tee /sys/block/vda/queue/scheduler
+none
+[cloud-user@mongodb0 ~]$ cat /sys/block/vda/queue/scheduler
+[none] mq-deadline kyber bfq
+[cloud-user@mongodb0 ~]$ tuned-adm profile virtual-guest
+Unable to switch profile: Unauthorized
+#note: Switching a TuneD profile needs root: put sudo in front of tuned-adm.
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile nosuch
+Unable to switch profile: Requested profile 'nosuch' doesn't exist.
+#note: A profile is a directory in /etc/tuned with a file tuned.conf in it: /etc/tuned/nosuch/tuned.conf
+[cloud-user@mongodb0 ~]$ sudo mkdir -p /etc/tuned/bad
+[cloud-user@mongodb0 ~]$ printf '[main\ninclude=x\n' | sudo tee /etc/tuned/bad/tuned.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile bad
+Unable to switch profile: Cannot load profile(s) 'bad': ("Cannot parse '/etc/tuned/bad/tuned.conf'.", File contains no section headers.
+file: '/etc/tuned/bad/tuned.conf', line: 1
+'[main\n')
+[cloud-user@mongodb0 ~]$ printf '[main]\ninclude=nosuch\n' | sudo tee /etc/tuned/bad/tuned.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile bad
+Unable to switch profile: Cannot load profile(s) 'bad': Cannot find profile 'nosuch' in '['/etc/tuned', '/usr/lib/tuned']'.
+[cloud-user@mongodb0 ~]$ printf '[vm]\ntransparent_hugepages always\n' | sudo tee /etc/tuned/bad/tuned.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile bad
+Unable to switch profile: Cannot load profile(s) 'bad': ("Cannot parse '/etc/tuned/bad/tuned.conf'.", Source contains parsing errors: '/etc/tuned/bad/tuned.conf'
+	[line  2]: 'transparent_hugepages always\n')
+[cloud-user@mongodb0 ~]$ printf '[main]\ninclude=virtual-guest\n[vm]\ntransparent_hugepages=never\n[sysctl]\nvm.max_map_count=>131060\nvm.swappiness=abc\n' | sudo tee /etc/tuned/bad/tuned.conf > /dev/null
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile bad
+[cloud-user@mongodb0 ~]$ sysctl vm.max_map_count vm.swappiness
+vm.max_map_count = 131060
+vm.swappiness = 60
+[cloud-user@mongodb0 ~]$ cat /sys/kernel/mm/transparent_hugepage/enabled
+always madvise [never]
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile balanced
+(the lab has the files of virtual-guest and the profile it builds on, not those of balanced)
+[cloud-user@mongodb0 ~]$ sudo tuned-adm off
+[cloud-user@mongodb0 ~]$ tuned-adm active
+No current active profile.
+[cloud-user@mongodb0 ~]$ sysctl vm.max_map_count vm.swappiness vm.dirty_ratio
+vm.max_map_count = 65530
+vm.swappiness = 60
+vm.dirty_ratio = 20
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+256
+[cloud-user@mongodb0 ~]$ sudo systemctl restart tuned
+[cloud-user@mongodb0 ~]$ reboot
+Call to Reboot failed: Interactive authentication required.
+#note: Restarting the server needs root: sudo reboot
+[cloud-user@mongodb0 ~]$ systemctl reboot
+==== AUTHENTICATING FOR org.freedesktop.login1.reboot ====
+Authentication is required to reboot the system.
+Authenticating as: root
+Password:
+#type:
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+==== AUTHENTICATION FAILED ====
+Call to Reboot failed: Access denied
+#note: Restarting the server needs root: sudo reboot
+[cloud-user@mongodb0 ~]$ sudo shutdown -h now
+(the lab's servers restart at once and don't stay off: sudo reboot, or sudo shutdown -r now)
+[cloud-user@mongodb0 ~]$ echo "$(sudo reboot)"
+(the lab restarts a server only for a command typed on its own at its prompt)
+
+[cloud-user@mongodb0 ~]$ sudo shutdown -r now
+Connection to 10.0.0.10 closed by remote host.
+Connection to 10.0.0.10 closed.
+#note: mongodb0 went down and came back, so the login ended. Log in again with ssh cloud-user@10.0.0.10
+you@laptop:~$ sudo reboot
+(the lab doesn't simulate your laptop's own tools; ssh to a server first)
+you@laptop:~$ ssh cloud-user@10.0.0.10
+Last login: Tue Dec  8 09:00:00 2026 from 10.0.0.1
+[cloud-user@mongodb0 ~]$ tuned-adm active
+No current active profile.
+[cloud-user@mongodb0 ~]$ sysctl vm.swappiness vm.dirty_ratio
+vm.swappiness = 60
+vm.dirty_ratio = 20

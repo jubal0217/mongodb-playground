@@ -494,7 +494,7 @@ export function procFile(pg: Playground, host: Host, path: string): string | und
       return `${la.map((n) => n.toFixed(2)).join(' ')} 1/${count + 40} ${sv.systemd.nextPid}\n`;
     }
     case '/proc/uptime': {
-      const up = uptimeSeconds(pg);
+      const up = uptimeSeconds(pg, sv);
       return `${up.toFixed(2)} ${(up * CPUS * 0.97).toFixed(2)}\n`;
     }
     case '/proc/version':
@@ -634,7 +634,7 @@ export function imageStatus(c: Call, name: string): string | null {
     entries.push({
       t: t(0),
       ...ident('NetworkManager', p.pid),
-      msg: `<info>  [${p.start}.0711] NetworkManager (version 1.54.4-3.el9) is starting... (boot:${hexId(`${sv.name}:boot:${pg.start}`)})`,
+      msg: `<info>  [${p.start}.0711] NetworkManager (version 1.54.4-3.el9) is starting... (boot:${hexId(`${sv.name}:boot:${sv.booted ?? pg.start}`)})`,
     });
     sd(0, `Started ${info.desc}.`);
     entries.push({

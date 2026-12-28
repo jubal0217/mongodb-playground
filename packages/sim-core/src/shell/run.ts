@@ -89,6 +89,8 @@ export interface Ctl {
   enter?: ShellState;
   /** ssh logged in to this server: the learner types there next. */
   login?: number;
+  /** The server went down under the login: the terminal is back on the laptop. */
+  closed?: boolean;
   /** A question to put to the learner (ssh's host key check, a password). */
   ask?: { ask: Ask; prompt: string; output?: AskOutput };
   mongosh?: MongoshSession;
@@ -99,6 +101,7 @@ export interface Ctl {
 /** Whether a command wants the terminal for a new shell, ssh, mongosh or a question. */
 export const wantsTerminal = (ctl: Ctl): boolean =>
   ctl.enter !== undefined ||
+  ctl.closed !== undefined ||
   ctl.login !== undefined ||
   ctl.ask !== undefined ||
   ctl.mongosh !== undefined;

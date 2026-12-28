@@ -287,7 +287,7 @@ export const top: Cmd = (c) => {
   const { procs, self } = table(c);
   self.comm = 'top';
   const t = now(pg);
-  const up = uptimeSeconds(pg);
+  const up = uptimeSeconds(pg, server(c));
   const days = Math.floor(up / 86400);
   const hours = Math.floor(up / 3600) % 24;
   const mins = Math.floor(up / 60) % 60;

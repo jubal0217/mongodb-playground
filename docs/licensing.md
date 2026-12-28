@@ -34,6 +34,10 @@ The lab copies these files so that a simulated install shows exactly what a real
 
 The simulator's code prints firewall-cmd's and firewalld's messages as the recordings show them. Two are Python tracebacks the daemon logs, and they quote a few lines of firewalld's source.
 
+## TuneD's files
+
+`content/upstream/tuned.json` holds three files of the tuned-2.27.0-2.el9_8 package, copied unchanged from AlmaLinux 9.8's build: `/etc/tuned/tuned-main.conf` and the profiles `virtual-guest` and `throughput-performance`. It also has the name and the one-line summary of every profile in the package. All of it is under the GPL, version 2 or later. Every server in the lab starts with these files, and the tests check each one against its sha256.
+
 ## Files from the RHEL image
 
 `packages/sim-core/src/image.ts` holds the text of five files every server starts with, as the packages ship them. The login user's `.bash_logout`, `.bash_profile` and `.bashrc` are bash's `/etc/skel` files from bash-5.1.8, under the GPL, version 3 or later. `/etc/sysctl.conf`, which holds comments and no settings, comes from systemd-udev 252, under the LGPL, version 2.1 or later. `/etc/selinux/config` comes from selinux-policy 38.1.75, under the GPL, version 2 or later.

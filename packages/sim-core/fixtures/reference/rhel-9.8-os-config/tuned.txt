@@ -1,0 +1,98 @@
+$ rpm -q tuned
+tuned-2.27.0-2.el9_8.noarch
+$ tuned-adm active
+Current active profile: virtual-guest
+$ tuned-adm recommend
+virtual-guest
+$ tuned-adm list
+Available profiles:
+- accelerator-performance     - Throughput performance based tuning with disabled higher latency STOP states
+- aws                         - Optimize for aws ec2 instances
+- balanced                    - General non-specialized tuned profile
+- balanced-battery            - Balanced profile biased towards power savings changes for battery
+- desktop                     - Optimize for the desktop use-case
+- hpc-compute                 - Optimize for HPC compute workloads
+- intel-sst                   - Configure for Intel Speed Select Base Frequency
+- latency-performance         - Optimize for deterministic performance at the cost of increased power consumption
+- network-latency             - Optimize for deterministic performance at the cost of increased power consumption, focused on low latency network performance
+- network-throughput          - Optimize for streaming network throughput, generally only necessary on older CPUs or 40G+ networks
+- optimize-serial-console     - Optimize for serial console use.
+- powersave                   - Optimize for low power consumption
+- throughput-performance      - Broadly applicable tuning that provides excellent performance across a variety of common server workloads
+- virtual-guest               - Optimize for running inside a virtual guest
+- virtual-host                - Optimize for running KVM guests
+Current active profile: virtual-guest
+$ sysctl vm.swappiness vm.dirty_ratio vm.dirty_background_ratio
+vm.swappiness = 30
+vm.dirty_ratio = 30
+vm.dirty_background_ratio = 10
+$ mkdir /etc/tuned/virtual-guest-thp
+$ printf '[main]\ninclude=virtual-guest\n\n[vm]\ntransparent_hugepages=always\n\n[disk]\nreadahead=32 s\n' > /etc/tuned/virtual-guest-thp/tuned.conf
+$ tuned-adm profile virtual-guest-thp
+$ tuned-adm active
+Current active profile: virtual-guest-thp
+$ cat /sys/block/vdh/queue/read_ahead_kb
+16
+$ echo 'vm.swappiness = 1' >> /etc/sysctl.conf
+$ sysctl -p
+vm.swappiness = 1
+$ tuned-adm profile virtual-guest-thp
+$ sysctl vm.swappiness
+vm.swappiness = 1
+$ grep -E 'swappiness|reapplying|applied' /var/log/tuned/tuned.log | tail -n 3
+2026-12-28 15:33:02,018 INFO     tuned.plugins.plugin_sysctl: Overriding sysctl parameter 'vm.swappiness' from '30' to '1'
+2026-12-28 15:33:02,019 INFO     tuned.plugins.plugin_sysctl: Overriding sysctl parameter 'vm.swappiness' from '30' to '1'
+2026-12-28 15:33:02,019 INFO     tuned.daemon.daemon: static tuning from profile 'virtual-guest-thp' applied
+$ tuned-adm profile
+Available profiles:
+- accelerator-performance     - Throughput performance based tuning with disabled higher latency STOP states
+- aws                         - Optimize for aws ec2 instances
+- balanced                    - General non-specialized tuned profile
+- balanced-battery            - Balanced profile biased towards power savings changes for battery
+- desktop                     - Optimize for the desktop use-case
+- hpc-compute                 - Optimize for HPC compute workloads
+- intel-sst                   - Configure for Intel Speed Select Base Frequency
+- latency-performance         - Optimize for deterministic performance at the cost of increased power consumption
+- network-latency             - Optimize for deterministic performance at the cost of increased power consumption, focused on low latency network performance
+- network-throughput          - Optimize for streaming network throughput, generally only necessary on older CPUs or 40G+ networks
+- optimize-serial-console     - Optimize for serial console use.
+- powersave                   - Optimize for low power consumption
+- throughput-performance      - Broadly applicable tuning that provides excellent performance across a variety of common server workloads
+- virtual-guest               - Optimize for running inside a virtual guest
+- virtual-guest-thp
+- virtual-host                - Optimize for running KVM guests
+Current active profile: virtual-guest-thp
+$ su cloud-user -c 'tuned-adm profile virtual-guest'
+Unable to switch profile: Unauthorized
+### exit 1
+$ tuned-adm profile nosuch
+Unable to switch profile: Requested profile 'nosuch' doesn't exist.
+### exit 1
+$ mkdir /etc/tuned/bad
+$ printf '[main]\ninclude=nosuch\n' > /etc/tuned/bad/tuned.conf
+$ tuned-adm profile bad
+Unable to switch profile: Cannot load profile(s) 'bad': Cannot find profile 'nosuch' in '['/etc/tuned', '/usr/lib/tuned']'.
+### exit 1
+$ printf '[main\ninclude=x\n' > /etc/tuned/bad/tuned.conf
+$ tuned-adm profile bad
+Unable to switch profile: Cannot load profile(s) 'bad': ("Cannot parse '/etc/tuned/bad/tuned.conf'.", File contains no section headers.
+file: '/etc/tuned/bad/tuned.conf', line: 1
+'[main\n')
+### exit 1
+$ printf '[vm]\ntransparent_hugepages always\n' > /etc/tuned/bad/tuned.conf
+$ tuned-adm profile bad
+Unable to switch profile: Cannot load profile(s) 'bad': ("Cannot parse '/etc/tuned/bad/tuned.conf'.", Source contains parsing errors: '/etc/tuned/bad/tuned.conf'
+	[line  2]: 'transparent_hugepages always\n')
+### exit 1
+$ tuned-adm off
+$ tuned-adm active
+No current active profile.
+### exit 1
+$ sysctl vm.dirty_ratio
+vm.dirty_ratio = 20
+$ tuned-adm
+usage: tuned-adm [-h] [--version] [--debug] [--async] [--timeout TIMEOUT]
+                 [--loglevel LOGLEVEL]
+                 {list,active,off,profile,profile_info,recommend,verify,auto_profile,profile_mode,instance_acquire_devices,get_instances,instance_get_devices}
+                 ...
+### exit 1

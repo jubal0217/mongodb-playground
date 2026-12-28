@@ -17,6 +17,7 @@ import type { MongoshSession } from './mongosh/repl';
 import type { NodeRepl, SetRuntime } from './replset/set';
 import { nextRandom } from './rng';
 import type { AndOr, Script } from './shell/parse';
+import type { TunedState } from './tuned';
 import type { Systemd } from './systemd/manager';
 
 /** Bumped whenever a saved playground can no longer be read as is. */
@@ -146,6 +147,10 @@ export interface Server extends Host {
    * default zone). cloud-init's eth0 profile sets none.
    */
   nmZones: Record<string, string>;
+  /** TuneD, once its profile changed. Until then it runs the image's own, virtual-guest. */
+  tuned?: TunedState;
+  /** When it last started, in seconds since 1970, if it restarted during the lab. */
+  booted?: number;
   /** Its replica set config and state. Like local.system.replset, they outlast a mongod restart. */
   repl?: NodeRepl;
 }

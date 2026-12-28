@@ -40,6 +40,16 @@ import { mongod } from './mongod';
 import { mongosh } from './mongosh';
 import { getenforce, semodule, sestatus, setenforce } from './selinux';
 import { answerPolkit, systemctl } from './systemctl';
+import {
+  blockdev,
+  chronyc,
+  findmnt,
+  pidof,
+  rebootCmd,
+  swapon,
+  timedatectl,
+  tunedAdm,
+} from './oschecks';
 
 /** Programs on the lab servers, looked up after the builtins. sudo sees only these. */
 const PROGRAMS = new Map<string, Cmd>([
@@ -108,6 +118,18 @@ const PROGRAMS = new Map<string, Cmd>([
   ['who', who],
   ['whoami', whoami],
   ['yum', (c) => dnf(c)],
+  ['blockdev', blockdev],
+  ['chronyc', chronyc],
+  ['findmnt', findmnt],
+  ['pidof', pidof],
+  // As systemctl: the units' scripts run through the shell runner.
+  ['reboot', (c) => rebootCmd(c)],
+  ['shutdown', (c) => rebootCmd(c)],
+  ['poweroff', (c) => rebootCmd(c)],
+  ['halt', (c) => rebootCmd(c)],
+  ['swapon', swapon],
+  ['timedatectl', timedatectl],
+  ['tuned-adm', (c) => tunedAdm(c)],
 ]);
 
 /**

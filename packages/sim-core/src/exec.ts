@@ -257,7 +257,7 @@ function finish(turn: Turn, ctl: Ctl): ExecResult {
   for (;;) {
     const host = s.host;
     if (wantsTerminal(ctl)) {
-      if (ctl.rest) host.shell.rest = ctl.rest;
+      if (ctl.rest && !ctl.closed) host.shell.rest = ctl.rest;
       handOver(s, ctl, io);
       return done();
     }
@@ -415,6 +415,11 @@ function handOver(s: Session, ctl: Ctl, io: Io): void {
         text: `The command is waiting for an answer, but its question went to ${to} with the rest of its output: ${prompt.trim()}`,
       });
     } else io.out(prompt);
+  } else if (ctl.closed) {
+    const { ip } = host as Server;
+    io.out(`Connection to ${ip} closed by remote host.\nConnection to ${ip} closed.\n`);
+    playground.at = null;
+    playground.laptop.shell.status = 255;
   } else if (ctl.mongosh) {
     host.mongosh = ctl.mongosh;
   } else if (ctl.enter) {

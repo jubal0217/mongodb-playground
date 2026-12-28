@@ -1,0 +1,54 @@
+[cloud-user@mongodb0 ~]$ reboot
+Call to Reboot failed: Interactive authentication required.
+[cloud-user@mongodb0 ~]$ x
+-bash: x: command not found
+[cloud-user@mongodb0 ~]$ echo $?
+127
+[cloud-user@mongodb0 ~]$ systemctl reboot
+==== AUTHENTICATING FOR org.freedesktop.login1.reboot ====
+Authentication is required to reboot the system.
+Authenticating as: root
+Password:
+echo $?
+shutdown -r now
+x
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+==== AUTHENTICATION FAILED ====
+Call to Reboot failed: Access denied
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ shutdown -r now
+Call to Reboot failed: Interactive authentication required.
+[cloud-user@mongodb0 ~]$ x
+-bash: x: command not found
+[cloud-user@mongodb0 ~]$ echo $?
+127
+[cloud-user@mongodb0 ~]$ reboot --no-ask-password
+reboot: unrecognized option '--no-ask-password'
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ tuned-adm profile balanced
+Unable to switch profile: Unauthorized
+[cloud-user@mongodb0 ~]$ echo $?
+1
+[cloud-user@mongodb0 ~]$ tuned-adm active
+Current active profile: virtual-guest
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile
+Available profiles:
+- accelerator-performance     - Throughput performance based tuning with disabled higher latency STOP states
+- aws                         - Optimize for aws ec2 instances
+- balanced                    - General non-specialized tuned profile
+- balanced-battery            - Balanced profile biased towards power savings changes for battery
+- desktop                     - Optimize for the desktop use-case
+- hpc-compute                 - Optimize for HPC compute workloads
+- intel-sst                   - Configure for Intel Speed Select Base Frequency
+- latency-performance         - Optimize for deterministic performance at the cost of increased power consumption
+- network-latency             - Optimize for deterministic performance at the cost of increased power consumption, focused on low latency network performance
+- network-throughput          - Optimize for streaming network throughput, generally only necessary on older CPUs or 40G+ networks
+- optimize-serial-console     - Optimize for serial console use.
+- powersave                   - Optimize for low power consumption
+- throughput-performance      - Broadly applicable tuning that provides excellent performance across a variety of common server workloads
+- virtual-guest               - Optimize for running inside a virtual guest
+- virtual-guest-thp
+- virtual-host                - Optimize for running KVM guests
+Current active profile: virtual-guest

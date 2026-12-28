@@ -222,7 +222,7 @@ function hostnamectlStatus(pg: Playground, sv: Server): string {
     ['Icon name', 'computer-vm'],
     ['Chassis', 'vm 🖴'],
     ['Machine ID', hexId(`${sv.name}:machine`)],
-    ['Boot ID', hexId(`${sv.name}:boot:${pg.start}`)],
+    ['Boot ID', hexId(`${sv.name}:boot:${sv.booted ?? pg.start}`)],
     ['Virtualization', 'kvm'],
     ['Operating System', pretty],
     ['CPE OS Name', cpe],
@@ -277,7 +277,7 @@ const hms = (t: number) => {
 /** procps' uptime line: ` 15:37:48 up 8 min,  1 user,  load average: 0.07, 0.03, 0.01`. */
 function uptimeLine(c: Call): string {
   const pg = c.s.playground;
-  const up = uptimeSeconds(pg);
+  const up = uptimeSeconds(pg, server(c));
   const days = Math.floor(up / 86400);
   const hours = Math.floor(up / 3600) % 24;
   const mins = Math.floor(up / 60) % 60;
@@ -295,12 +295,12 @@ export const uptime: Cmd = (c) => {
   if (typeof o === 'number') return o;
   const pg = c.s.playground;
   if (o.has('s')) {
-    const d = new Date(bootTime(pg) * 1000);
-    c.out(`${d.toISOString().slice(0, 10)} ${hms(bootTime(pg))}\n`);
+    const d = new Date(bootTime(pg, server(c)) * 1000);
+    c.out(`${d.toISOString().slice(0, 10)} ${hms(bootTime(pg, server(c)))}\n`);
     return 0;
   }
   if (o.has('p')) {
-    const up = uptimeSeconds(pg);
+    const up = uptimeSeconds(pg, server(c));
     const parts: string[] = [];
     const days = Math.floor(up / 86400);
     const hours = Math.floor(up / 3600) % 24;
@@ -346,7 +346,7 @@ export const who: Cmd = (c) => {
     return `${d.toISOString().slice(0, 10)} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
   };
   if (o.has('b')) {
-    c.out(`         system boot  ${iso(bootTime(c.s.playground))}\n`);
+    c.out(`         system boot  ${iso(bootTime(c.s.playground, server(c)))}\n`);
     return 0;
   }
   if (loggedIn(c)) {
