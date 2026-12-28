@@ -29,9 +29,9 @@ export default function PrivacyPage() {
         </p>
         <p>
           One lab has you choose passwords for MongoDB users. The browser never saves an answer to a
-          password question. It saves what MongoDB would save: a random number, and a key made from
-          that and the password in 15,000 rounds. A password you type inside a command is saved with
-          the rest of the screen. Don&apos;t use a password here that you use elsewhere.
+          password question. For each user it saves a random number, and a key made from that and
+          the password in 15,000 rounds. A password you type inside a command is saved with the rest
+          of the screen. Don&apos;t use a password here that you use elsewhere.
         </p>
         <p>
           The browser also keeps the step you are at in each lab, your settings from the Guide, your

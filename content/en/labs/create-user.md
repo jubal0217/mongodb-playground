@@ -75,7 +75,7 @@ Start mongod with the new setting.
 
 #### Why
 
-From now on, a client that doesn't log in can still connect, but it can't do anything.
+From now on, a client that doesn't log in can still connect, but mongod refuses nearly every command.
 
 ### without-a-login
 

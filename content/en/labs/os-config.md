@@ -104,7 +104,7 @@ Set the TCP keepalive to 120 seconds in the same file, and apply it.
 
 #### Why
 
-A connection that is idle for a long time can be dropped by a firewall or a load balancer on the way. With this setting, Linux checks each one after two minutes and not after two hours. A running mongod picks it up when it restarts.
+A connection that is idle for a long time can be dropped by a firewall or a load balancer on the way. With this setting, Linux checks an idle connection after two minutes. Its default is two hours, and mongod waits five minutes at most for its own. A running mongod picks it up when it restarts.
 
 ### file-system
 

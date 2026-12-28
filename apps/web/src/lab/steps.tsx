@@ -83,22 +83,33 @@ export function stepInfos(sc: Scenario, docmap: Docmap, text: LabText): StepInfo
 }
 
 /**
- * The commands of a lab without mistakes, to do it again on real servers. A command for the shell
- * comes after an exit when mongosh is open on that server.
+ * The commands of a lab without its mistakes, to do it again on real servers. A command for the
+ * shell comes after an exit when mongosh is open on that server, and a comment in mongosh is one
+ * that JavaScript reads.
  */
 export function script(sc: Scenario, docmap: Docmap): string {
   const open = new Set<number>();
   return inOrder(sc)
-    .map(({ step, server }) => {
+    .flatMap(({ step, server }) => {
       const st = sc.steps.find((s) => s.id === step)!;
+      if (st.onPurpose) return [];
       const where = sc.nodes.length > 1 ? `On ${sc.nodes[server]!.name}: ` : '';
-      const lines = stepCommands(st, docmap, server).flatMap(({ text }) => {
-        const lines = !forMongosh(text) && open.delete(server) ? ['exit', text] : [text];
-        if (triesConnection(text)) return [...lines, 'exit'];
-        if (/^mongosh\b(?!.*--(?:eval|version))/.test(text)) open.add(server);
-        return lines;
-      });
-      return [`# ${where}${st.title}`, ...lines].join('\n');
+      const commands = stepCommands(st, docmap, server).map(({ text }) => text);
+      const lines: string[] = [];
+      const comment = (text: string) => lines.push(`${open.has(server) ? '//' : '#'} ${text}`);
+      if (open.has(server) && !forMongosh(commands[0]!)) {
+        lines.push('exit');
+        open.delete(server);
+      }
+      comment(where + st.title);
+      for (const text of commands) {
+        if (!forMongosh(text) && open.delete(server)) lines.push('exit');
+        if (text.startsWith('ssh ')) comment('On your own computer, once the server is back:');
+        lines.push(text);
+        if (triesConnection(text)) lines.push('exit');
+        else if (/^mongosh\b(?!.*--(?:eval|version))/.test(text)) open.add(server);
+      }
+      return [lines.join('\n')];
     })
     .join('\n\n');
 }

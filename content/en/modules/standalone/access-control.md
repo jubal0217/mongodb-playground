@@ -37,7 +37,7 @@ A user is created in one database, and logs in there. That is its [authenticatio
 
 It doesn't limit what the user may do. Roles name their own database, so a user of `test` can have a role in `reporting`. MongoDB [stores all users](docs:user-stored) in the `admin` database, whichever one they belong to.
 
-Many people create every user in `admin`, so that all of them log in the same way. If you do that, `--authenticationDatabase admin` is right for everyone.
+Many people create every user in `admin`, so that all of them log in the same way. If you do that, `admin` is the right `--authenticationDatabase` for everyone.
 
 ```terminal create-user
 #title: One user with roles in two databases
@@ -51,13 +51,11 @@ MongoDB doesn't store the password. It takes a random number, the salt, and comp
 
 This method is called [SCRAM](docs:user-scram-features). The login uses it as well: mongosh proves that it knows the password without sending it, and mongod proves that it knows the user. The data that follows is not hidden. For that you need [TLS](docs:user-tls), which encrypts the connection.
 
-`passwordPrompt()` protects the password on your side. A password inside a command stays on the screen, and it can end up in the history of the shell.
+`passwordPrompt()` protects the password on your side. A password inside a command stays on the screen, and it can end up in the history of the shell. The lab treats passwords the same way: it keeps a salt and a key in your browser, and never the answer you type at the prompt.
 
 ```docs user-create-admin
 In mongosh, in the admin database
 ```
-
-> Lab only: The lab makes a salt and keys as MongoDB does with SCRAM-SHA-256, and keeps them in your browser. The password you type at the prompt isn't stored anywhere.
 
 ## What the roles allow
 
@@ -65,16 +63,16 @@ A role is a list of actions on a database, and a user can have several. MongoDB 
 
 Be careful with the roles that manage users. `userAdminAnyDatabase` doesn't let a user read data, but such a user can give itself any other role. The docs call it [effectively a superuser](docs:user-superuser-roles), and you should guard its password like one.
 
-| Role                   | What it allows                                 |
-| ---------------------- | ---------------------------------------------- |
-| `read`                 | Read the data of one database                  |
-| `readWrite`            | Read and change the data of one database       |
-| `dbAdmin`              | Manage indexes and statistics of one database  |
-| `userAdmin`            | Manage users and roles of one database         |
-| `readWriteAnyDatabase` | Read and change the data of all databases      |
-| `userAdminAnyDatabase` | Manage users and roles of all databases        |
-| `clusterMonitor`       | Read the server's status, for monitoring tools |
-| `root`                 | Everything                                     |
+| Role                   | What it allows                                                     |
+| ---------------------- | ------------------------------------------------------------------ |
+| `read`                 | Read the data of one database                                      |
+| `readWrite`            | Read and change the data of one database                           |
+| `dbAdmin`              | Manage indexes and statistics of one database                      |
+| `userAdmin`            | Manage users and roles of one database                             |
+| `readWriteAnyDatabase` | Read and change the data of all databases but `local` and `config` |
+| `userAdminAnyDatabase` | Manage users and roles of the same databases                       |
+| `clusterMonitor`       | Read the server's status, for monitoring tools                     |
+| `root`                 | Everything                                                         |
 
 ## Turning it on
 

@@ -253,6 +253,17 @@ describe('the lab at the terminal', () => {
     l.type(ADMIN);
     l.keys('hunter2\x03');
     expect(l.screen().at(-2)).toMatch(/^\*{7}/);
+    // What Ctrl+U took off the line comes back with Ctrl+Y in the question, and not after it.
+    l.type(ADMIN);
+    l.keys('hunter2\x15');
+    expect(l.last()).toBe('');
+    l.keys('\x19\x15');
+    l.type('');
+    l.keys('\x19');
+    expect(l.last()).toBe('admin>');
+    l.type(ADMIN);
+    l.keys('hunter2\x17\x03\x19');
+    expect(l.last()).toBe('admin>');
     l.type('exit', 'mongosh --quiet -u ann -p');
     l.keys('hunter2');
     expect(l.last()).toBe('Enter password: *******');

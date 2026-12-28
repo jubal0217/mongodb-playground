@@ -54,7 +54,7 @@ db.adminCommand( { getCmdLineOpts: 1 } )
 
 `net.port` is the port mongod listens on, and `net.bindIp` lists the addresses. The package sets `127.0.0.1`, which only programs on the same server can reach. [The lesson on replica sets](lesson:replica-set/prepare) shows what to change so that others can connect.
 
-A new port concerns more than the file. Every client must name it, as `mongosh --port` does. The firewall must let it through when clients are on other machines. SELinux must allow it as well: RHEL's rules let mongod use 27017, 27018 and 27019, and for any other port you [add a rule](docs:selinux-customize).
+A new port concerns more than the file. Every client must name it, as `mongosh --port` does. The firewall must let it through when clients are on other machines. SELinux must allow it as well: RHEL's rules let mongod use 27017 to 27019 and 28017 to 28019, and for any other port you [add a rule](docs:selinux-customize).
 
 ```terminal mongod-conf
 #title: After the change to port 27018
@@ -97,10 +97,10 @@ sudo journalctl -u mongod -n 6
 #only: Unrecognized | Main process | Failed
 ```
 
-| The journal says                         | What to look for                                              |
-| ---------------------------------------- | ------------------------------------------------------------- |
-| `Unrecognized option`                    | A misspelled name, or a setting under the wrong section       |
-| `Error parsing YAML config file`         | A tab, a missing space after `:`, or lines that don't line up |
-| `Error parsing option "net.port" as int` | A word where a number belongs                                 |
-| `duplicate key`                          | The same section or setting twice                             |
-| `expects either 'enabled' or 'disabled'` | `true`, `yes` or `Enabled` as the value of `authorization`    |
+| The journal says                         | What to look for                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| `Unrecognized option`                    | A misspelled name, or a setting under the wrong section          |
+| `Error parsing YAML config file`         | A tab, a missing space after `:`, or lines that don't line up    |
+| `Error parsing option "net.port" as int` | A word where a number belongs                                    |
+| `duplicate key`                          | The same setting twice, often because its section is there twice |
+| `expects either 'enabled' or 'disabled'` | `true`, `yes` or `Enabled` as the value of `authorization`       |

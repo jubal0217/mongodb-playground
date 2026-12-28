@@ -368,7 +368,7 @@ export class LabSession {
     const { pane, secret, unfinished } = this;
     this.used = true;
     pane.view.close();
-    const typed = pane.editor.take();
+    const typed = secret ? pane.editor.takeSecret() : pane.editor.take();
     const echoed = this.echoed(typed);
     if (this.pg.ask?.kind === 'passwordPrompt') {
       // mongosh prints the result right after the stars. An error takes their place.
@@ -409,10 +409,10 @@ export class LabSession {
 
   /** Ctrl+C and Ctrl+D: what they print goes on right after the line. */
   private signal(send: (typed: boolean) => ExecResult): void {
-    const { pane } = this;
+    const { pane, secret } = this;
     this.used = true;
     pane.view.close();
-    const typed = pane.editor.take();
+    const typed = secret ? pane.editor.takeSecret() : pane.editor.take();
     const echoed = this.echoed(typed);
     this.show(send(typed !== ''), pane.lead, echoed);
   }

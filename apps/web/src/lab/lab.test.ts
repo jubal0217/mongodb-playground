@@ -142,7 +142,13 @@ describe('what the panel shows of a lab', () => {
     expect(at('# On mongodb0: Restart mongod')).toBeLessThan(at('# On mongodb1: Set the server'));
     expect(rs!.trimEnd()).toMatch(/rs\.status\(\)$/);
     // Commands for the shell come after an exit, and those for mongosh stay in it.
-    expect(user).toMatch(/shutdown: 1 } \)\n\n# Turn on access control\nexit\nsudo sed /);
-    expect(os).toMatch(/\nsudo reboot\nssh cloud-user@10\.0\.0\.10\n\n/);
+    expect(user).toMatch(
+      /\n\/\/ Shut mongod down\ndb\.adminCommand\( { shutdown: 1 } \)\n\nexit\n# Turn on access control\nsudo sed /,
+    );
+    expect(os).toMatch(
+      /\nsudo reboot\n# On your own computer[^\n]*\nssh cloud-user@10\.0\.0\.10\n\n/,
+    );
+    // A real mongod doesn't need the typo.
+    expect(script(lab('mongod-conf'), DOCMAP)).not.toContain('prot');
   });
 });

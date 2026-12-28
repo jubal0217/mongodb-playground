@@ -43,7 +43,7 @@ cat /sys/block/vda/queue/scheduler
 
 ## Limits
 
-Linux limits how many files and processes a program may have. For mongod, a network connection counts as an open file too. When it reaches the limit, new clients can't connect. The docs want [64000 for both](docs:os-ulimit-values), and mongod warns you when it gets less.
+Linux limits how many files and processes a program may have. For mongod, a network connection counts as an open file too. When it reaches the limit, new clients can't connect. The docs want [64000 for both](docs:os-ulimit-values), and mongod warns you when it may open fewer files.
 
 `ulimit` in your terminal shows the limits of your shell. The service has its own, which come from its service file. MongoDB's package sets them there. Look at the running process to be sure.
 

@@ -14,7 +14,7 @@ Linux hands out memory in pages of 4 KB, and the processor has to look up where 
 
 MongoDB 8.0 brought a new version of its memory allocator, TCMalloc, that works best with these large pages. With MongoDB 7.0 and older it is the other way round, and the docs tell you to [turn them off](docs:os-thp-disable). Many guides on the web are about those versions, so look at the version before you follow one.
 
-mongod checks the settings when it starts, and [warns you](docs:os-thp) in its log and in mongosh.
+The docs have a [service file](docs:os-thp) that sets what MongoDB needs. mongod checks the values when it starts, and warns you in its log and in mongosh.
 
 ```terminal os-config
 #title: The warnings of a new server
@@ -56,7 +56,7 @@ systemctl status enable-transparent-huge-pages
 
 ## TuneD sets some of them too
 
-RHEL runs TuneD, a service that sets many kernel options at once for one purpose. Such a set is called a profile. TuneD chooses one during the installation: `virtual-guest` on a virtual machine, and usually `throughput-performance` on a physical server.
+RHEL runs TuneD, a service that sets many kernel options at once for one purpose. Such a set is called a profile. TuneD chooses one for the machine it runs on. On a virtual machine that is `virtual-guest`. On a physical server, ask `tuned-adm active` which one you have.
 
 If you change a value by hand that belongs to the profile, TuneD can change it back at the next boot. The docs therefore ask for a [profile of your own](docs:os-tuned-file). It takes everything from the one you had, with `include`, and adds what MongoDB needs. When a new RHEL version improves the original profile, yours follows.
 
@@ -71,12 +71,14 @@ tuned-adm active
 
 ## Swapping
 
-When memory gets short, Linux can move pages to the disk. A database that waits for its own memory to come back from the disk is very slow. `vm.swappiness` says how readily Linux does this, from 0 to 100. RHEL starts with 60, and the profile `virtual-guest` sets 30.
+When memory gets short, Linux can move pages to the disk. A database that waits for its own memory to come back from the disk is very slow. `vm.swappiness` says how readily Linux does this: the higher the number, the sooner. RHEL starts with 60, and the profile `virtual-guest` sets 30.
 
-The docs recommend `1` or `0`. With `1`, Linux swaps only when it would run out of memory otherwise. With `0` it doesn't swap at all, and may stop a program to get memory. That program can be mongod, because it uses the most. The lab uses `1`.
+The docs recommend `1` or `0`. With `1`, Linux swaps only when it would run out of memory otherwise. With `0` it waits even longer, and may stop a program to get memory. That program can be mongod, because it uses the most. The lab uses `1`.
 
 ```docs os-swappiness
 /etc/sysctl.conf
 ```
 
-> Docs note: The [production notes](docs:os-swappiness) also ask you to set `vm.force_cgroup_v2_swappiness` on RHEL. RHEL 9 has no such setting. They also tell you to put `vm.swappiness` into your TuneD profile. On RHEL 9, TuneD reads `/etc/sysctl.conf` after its profile, so the line there is enough.
+> Docs note: The [production notes](docs:os-swappiness) give a range from 0 to 100 and say that `0` turns swapping off. RHEL 9's kernel takes up to 200, and with `0` it still swaps when memory is almost gone.
+
+> Docs note: The production notes also ask you to set `vm.force_cgroup_v2_swappiness` on RHEL. RHEL 9 has no such setting. They also tell you to put `vm.swappiness` into your TuneD profile. On RHEL 9, TuneD reads `/etc/sysctl.conf` after its profile, so the line there is enough.

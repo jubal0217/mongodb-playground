@@ -40,6 +40,12 @@ export class LineEditor {
     return text;
   }
 
+  /** The finished answer to a question for a password. Ctrl+Y can't bring any of it back. */
+  takeSecret(): string {
+    this.killed = '';
+    return this.take();
+  }
+
   /** Does what a key does to the line. False when it can do nothing, and the bell rings. */
   press(key: KeyName): boolean {
     const { text, cursor } = this;
