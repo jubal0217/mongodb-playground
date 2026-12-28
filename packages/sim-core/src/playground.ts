@@ -126,8 +126,10 @@ export interface Server extends Host {
   worked: {
     bash: string[];
     mongosh: string[];
-    /** Commands mongosh sent that access control turned down, by name. */
-    refused?: string[];
+    /** Commands from mongosh that access control turned down. */
+    refused?: { command: string; db: string; user?: string }[];
+    /** How many of `bash` were typed before the server last restarted. */
+    beforeRestart?: number;
   };
   /** dnf's cache: when each repository's metadata was fetched (lab time), and the imported keys. */
   dnf: { fetched: Record<string, number>; keys: string[] };

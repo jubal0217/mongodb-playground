@@ -160,7 +160,7 @@ export function allow(
   const answer = access(server, sess.login, !!sess.target?.loopback, action, db);
   if (answer === 'yes') return;
   const doc = command();
-  (ev.client.worked.refused ??= []).push(doc[0]![0]);
+  (ev.client.worked.refused ??= []).push({ command: doc[0]![0], db, user: sess.login?.user });
   if (answer === 'log in first')
     throw serverError(`Command ${doc[0]![0]} requires authentication`, 'Unauthorized');
   const lsid: Obj = obj([['id', { t: 'UUID', hex: (sess.lsid ??= randomUuid(ev.pg)) }]]);

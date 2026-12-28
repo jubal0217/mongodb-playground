@@ -1,0 +1,72 @@
+#scenario: create-user
+# Users in the wrong place or without their roles, a password that is wrong twice, and the way back
+# to the user administrator's account on a server where nobody knows it.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> db.createUser({ user: "myUserAdmin", pwd: passwordPrompt(), roles: [{ role: "userAdminAnyDatabase", db: "admin" }] })
+Enter password
+#hint: Choose a password for the user and type it. Don't use one you have elsewhere. The lab keeps only a scrambled form of it, as MongoDB does. Go to the admin database and create myUserAdmin there. mongosh asks for a password you choose:
+**************
+#type: first password
+{ ok: 1 }
+#hint: myUserAdmin was created in the test database, and the next steps log in to admin. Drop that user, and create it in admin:
+test> db.dropUser("myUserAdmin")
+{ ok: 1 }
+test> use admin
+switched to db admin
+admin> db.createUser({ user: "myUserAdmin", pwd: passwordPrompt(), roles: ["userAdminAnyDatabase"] })
+Enter password
+**************
+#type: first password
+{ ok: 1 }
+#hint: myUserAdmin is there without all of the tutorial's roles. Give it both:
+admin> db.updateUser("myUserAdmin", { roles: [ { role: "userAdminAnyDatabase", db: "admin" }, { role: "readWriteAnyDatabase", db: "admin" } ] })
+{ ok: 1 }
+#hint: Stop mongod from mongosh. The connection ends with it:
+admin> exit
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#security:/security:\n  authorization: yes/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+#hint: authorization takes enabled or disabled, and nothing else. Set it to enabled:
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/authorization:.*/authorization: enabled/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+#hint: Connect without a name or password, and ask for the list of databases:
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 --quiet
+#hint: Ask for the list of databases, without a login:
+test> show dbs
+MongoServerError[Unauthorized]: Command listDatabases requires authentication
+#note: Access control is on, and this session has no login. Leave with exit and start mongosh with -u, -p and --authenticationDatabase, or use db.auth() in the database the user was created in.
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --quiet --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password: ************
+#type: not this one
+MongoServerError: Authentication failed.
+#note: There is a user myUserAdmin in the admin database, so the password is wrong.
+#hint: Connect as myUserAdmin, and type the password you chose:
+[cloud-user@mongodb0 ~]$ mongosh --quiet --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password: ************
+#type: nor this one
+MongoServerError: Authentication failed.
+#note: There is a user myUserAdmin in the admin database, so the password is wrong.
+#hint: The password was wrong again. If you don't remember it, start mongod without access control, and give myUserAdmin a new one. The steps after that turn access control on again:
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/authorization: enabled/authorization: disabled/' /etc/mongod.conf
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 --quiet
+test> use admin
+switched to db admin
+admin> db.changeUserPassword("myUserAdmin", passwordPrompt())
+Enter password
+***************
+#type: second password
+{ ok: 1 }
+#hint: Stop mongod from mongosh. The connection ends with it:
+admin> exit
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/authorization:.*/authorization: enabled/' /etc/mongod.conf
+#hint: mongod.conf has access control on, but mongod read the file before. Restart it:
+[cloud-user@mongodb0 ~]$ sudo systemctl restart mongod
+[cloud-user@mongodb0 ~]$ mongosh --quiet --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password: ***************
+#type: second password
+#hint: Go to the test database and create myTester there. mongosh asks for a password you choose:
+test> db.createUser({ user: "myTester", pwd: "typed", roles: ["read"] })
+{ ok: 1 }
+test> exit
+#hint: Only a user administrator may do this now, so log in as myUserAdmin first. myTester is there without all of the tutorial's roles. Give it both:

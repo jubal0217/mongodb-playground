@@ -154,7 +154,10 @@ function updateUser(ev: Ev, db: string, name: Value | undefined, change: Value |
   ]);
   const u = existing(server, user, db);
   if (!isUndef(roles)) u.roles = readRoles(roles, db);
-  if (!isUndef(pwd)) u.credential = hash(ev, pwd);
+  if (!isUndef(pwd)) {
+    u.credential = hash(ev, pwd);
+    delete u.wrongPasswords;
+  }
   return OK();
 }
 
@@ -202,8 +205,10 @@ export function authenticates(
   const found = findUser(storeOf(server), user, db);
   if (found && matches(password, found.credential)) {
     found.loggedIn = true;
+    delete found.wrongPasswords;
     return true;
   }
+  if (found) found.wrongPasswords = (found.wrongPasswords ?? 0) + 1;
   mongodLog(server, ms, 'ACCESS', 5286307, `conn${conn}`, 'Failed to authenticate', {
     client: '127.0.0.1:42302',
     isSpeculative: !!found,

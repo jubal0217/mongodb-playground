@@ -1,7 +1,10 @@
-import { createPlayground, exec, focusServer, queries } from '@playground/sim-core';
+import { queries } from '@playground/sim-core';
 import type { Playground, Server } from '@playground/sim-core';
 import {
+  addUnder,
   all,
+  confText,
+  configHint,
   firewallAllows,
   LOOK,
   mongodStartedWith,
@@ -10,8 +13,9 @@ import {
   restore,
   typed,
 } from './checks';
-import type { Docmap, Hint, HintContext, Verdict } from './define';
-import { commandsOf, defineScenario, no, ok } from './define';
+import type { Hint, HintContext, Verdict } from './define';
+import { defineScenario, no, ok } from './define';
+import { withMongodb } from './start';
 
 /** The deploy tutorial's names, and the lab's addresses for them. */
 const NAMES = [0, 1, 2].map((k) => `mongodb${k}.example.net`);
@@ -26,33 +30,6 @@ const others = (k: number) => [0, 1, 2].filter((j) => j !== k);
 /** Doc map commands, written for mongodb0, rewritten for member k. */
 const forMember = (lines: string[], k: number) =>
   lines.map((l) => l.replaceAll('mongodb0.example.net', NAMES[k]!));
-
-/**
- * Where the module starts: three servers from the KVM image with firewalld running, each with
- * MongoDB installed from the install page's steps and mongod running as a standalone. The
- * hostnames aren't set yet. Setting up takes lab time, so the lab is built twice: the second time
- * it starts early by that much, and the learner's clock begins at the time asked for.
- */
-function start(docmap: Docmap, at: { start: number; seed?: number } = { start: 0 }): Playground {
-  const build = (t: number) => {
-    let pg = createPlayground({ servers: NODES, at: 0, start: t, seed: at.seed });
-    const setup = [
-      `${commandsOf(docmap, 'configure-repository').join('\n')} > /dev/null`,
-      `${commandsOf(docmap, 'install-mongodb-org').join('\n')} -q`,
-      ...commandsOf(docmap, 'start-mongod'),
-    ];
-    for (const k of [0, 1, 2]) {
-      pg = focusServer(pg, k);
-      for (const line of setup) pg = exec(pg, line).playground;
-      // The module starts with a clean shell: what set it up isn't the learner's history.
-      server(pg, k).shell.history = [];
-      server(pg, k).shell.status = 0;
-    }
-    return focusServer(pg, 0);
-  };
-  const first = build(at.start);
-  return build(at.start - first.clock);
-}
 
 /** Each member resolves every member's name to its address (the first line for a name wins). */
 function resolves(pg: Playground, k: number): Verdict {
@@ -152,15 +129,6 @@ function closedHint(c: HintContext): Hint {
     type: [source!, ...rest],
   };
 }
-
-/** The sed command that adds a line to a section of mongod.conf, indented as the section is. */
-function addUnder(text: string, section: string, line: string): string {
-  const indent = new RegExp(`^${section}:.*\\n([ \\t]+)`, 'm').exec(text)?.[1] ?? '  ';
-  return `sudo sed -i 's/^${section}:/${section}:\\n${indent}${line}/' /etc/mongod.conf`;
-}
-
-const confText = (c: HintContext) =>
-  server(c.pg, c.server).fs.files['/etc/mongod.conf']?.content ?? '';
 
 /** `replication:` was uncommented, and nothing was put under it. */
 const emptyReplication = (c: HintContext) =>
@@ -278,34 +246,13 @@ function membersHint(c: HintContext): Hint {
   };
 }
 
-/** mongod.conf is missing or can't be read, so there is nothing to edit yet. */
-function configHint(c: HintContext): Hint | null {
-  if (!queries.installed(server(c.pg, c.server), 'mongodb-org-server')) {
-    return {
-      text: "MongoDB isn't installed here any more. Install it again:",
-      type: c.cmd('install-mongodb-org'),
-    };
-  }
-  if (c.why === 'no-file') {
-    return {
-      text: 'mongod.conf is gone. Remove the package and install it again, which brings the file back:',
-      type: restore(c, 'ls /etc/mongod.conf'),
-    };
-  }
-  if (!c.why.startsWith('config-error:')) return null;
-  return {
-    text: `mongod.conf has a mistake that stops mongod from starting (${c.why.slice(13)}). Look for it and fix it. If you can't, remove the package and install it again, which brings back the original file:`,
-    type: restore(c, 'cat /etc/mongod.conf'),
-  };
-}
-
 export const replicaSet = defineScenario({
   id: 'replica-set',
   title: 'Deploy a replica set',
   version: '9.0',
   docmap: 'replica-set.yaml',
   nodes: NODES,
-  start,
+  start: withMongodb(NODES),
   steps: [
     {
       id: 'set-hostname',

@@ -127,6 +127,15 @@ function settingsOf(title: string, entries: Map<string, string>): [string, strin
   });
 }
 
+/** What a profile sets, by path, a value with > as it is in the file. Null when it can't load. */
+export function profileSettings(sv: Server, name: string): Record<string, string> | null {
+  const sections = load(sv, name);
+  if (!(sections instanceof Map)) return null;
+  return Object.fromEntries(
+    [...sections].flatMap(([title, entries]) => settingsOf(title, entries)),
+  );
+}
+
 const put = (sv: Server, path: string, value: string) => {
   if (path in sv.fs.files) writeFile(sv, path, value, false, 'root');
 };

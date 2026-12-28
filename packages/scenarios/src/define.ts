@@ -126,6 +126,10 @@ export function commandsOf(docmap: Docmap, id: string): string[] {
   return text.replace(/\n$/, '').split(/(?<!\\)\n/);
 }
 
+/** Whether a command is typed in mongosh and not in the shell. */
+export const forMongosh = (command: string): boolean =>
+  /^(?:db|rs|sh)\b|^(?:use|show) \w/.test(command);
+
 /** The commands a step's card shows for a server. */
 export function stepCommands(st: Step, docmap: Docmap, server: number): Command[] {
   if (st.commands) return st.commands(server, (id) => commandsOf(docmap, id));

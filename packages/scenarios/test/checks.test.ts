@@ -229,9 +229,9 @@ describe('hints: questions come first', () => {
     expect(left.at).toBeNull();
     expect(nextHint(install, left, DOCMAP)).toMatchObject({
       server: 0,
-      first: { kind: 'server', type: null },
+      first: { kind: 'server', type: 'ssh cloud-user@10.0.0.10' },
     });
-    expect(first(left)!.text).toMatch(/^Go to mongodb0:/);
+    expect(first(left)!.text).toContain('Log in to mongodb0 again');
     expect(first(exec(left, 'ssh cloud-user@10.0.0.10').playground)).toMatchObject(asks('yes'));
   });
 

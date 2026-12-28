@@ -30,6 +30,8 @@ export interface MongoUser {
   credential: Credential;
   /** It has logged in since it was created, for the scenarios' checks. */
   loggedIn?: boolean;
+  /** How many times in a row a login gave the wrong password. */
+  wrongPasswords?: number;
 }
 
 export interface Collection {

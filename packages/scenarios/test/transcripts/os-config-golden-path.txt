@@ -1,0 +1,147 @@
+#scenario: os-config
+# The commands of every step, optional ones too, with the hint after each step.
+#hint: Connect to mongod. It lists what it found when it started:
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID:	6b17c71770259f6986619a80
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:00:00.072+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:00:00.072+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:00:00.072+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+#hint: Leave mongosh: the next command is for the shell. Write the service file, with the text of the docs:
+test> exit
+[cloud-user@mongodb0 ~]$ printf "[Unit]\nDescription=Enable Transparent Hugepages (THP)\nDefaultDependencies=no\nAfter=sysinit.target local-fs.target\nBefore=mongod.service\n\n[Service]\nType=oneshot\nExecStart=/bin/sh -c 'echo always | tee /sys/kernel/mm/transparent_hugepage/enabled > /dev/null && echo defer+madvise | tee /sys/kernel/mm/transparent_hugepage/defrag > /dev/null && echo 0 | tee /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none > /dev/null && echo 1 | tee /proc/sys/vm/overcommit_memory > /dev/null'\n\n[Install]\nWantedBy=basic.target\n" | sudo tee /etc/systemd/system/enable-transparent-huge-pages.service
+[Unit]
+Description=Enable Transparent Hugepages (THP)
+DefaultDependencies=no
+After=sysinit.target local-fs.target
+Before=mongod.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo always | tee /sys/kernel/mm/transparent_hugepage/enabled > /dev/null && echo defer+madvise | tee /sys/kernel/mm/transparent_hugepage/defrag > /dev/null && echo 0 | tee /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none > /dev/null && echo 1 | tee /proc/sys/vm/overcommit_memory > /dev/null'
+
+[Install]
+WantedBy=basic.target
+#hint: Have systemd read the new file, then start the service:
+[cloud-user@mongodb0 ~]$ sudo systemctl daemon-reload
+[cloud-user@mongodb0 ~]$ sudo systemctl start enable-transparent-huge-pages
+#hint: Print the four values the service sets:
+[cloud-user@mongodb0 ~]$ cat /sys/kernel/mm/transparent_hugepage/enabled && cat /sys/kernel/mm/transparent_hugepage/defrag && cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none && cat /proc/sys/vm/overcommit_memory
+[always] madvise never
+always defer [defer+madvise] madvise never
+0
+1
+#hint: The service ran once. Enable it, so that it runs at each boot:
+[cloud-user@mongodb0 ~]$ sudo systemctl enable enable-transparent-huge-pages
+Created symlink /etc/systemd/system/basic.target.wants/enable-transparent-huge-pages.service → /etc/systemd/system/enable-transparent-huge-pages.service.
+#hint: Make a directory for your own profile, and write its file:
+[cloud-user@mongodb0 ~]$ tuned-adm active
+Current active profile: virtual-guest
+[cloud-user@mongodb0 ~]$ sudo mkdir /etc/tuned/virtual-guest-thp
+[cloud-user@mongodb0 ~]$ printf '[main]\ninclude=virtual-guest\n\n[vm]\ntransparent_hugepages=always\n' | sudo tee /etc/tuned/virtual-guest-thp/tuned.conf
+[main]
+include=virtual-guest
+
+[vm]
+transparent_hugepages=always
+#hint: Add a disk section to the profile, with a read-ahead of 32 sectors:
+[cloud-user@mongodb0 ~]$ printf '\n[disk]\nreadahead=32 s\n' | sudo tee -a /etc/tuned/virtual-guest-thp/tuned.conf
+
+[disk]
+readahead=32 s
+#hint: Have TuneD use your profile:
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile virtual-guest-thp
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+32
+#hint: Set vm.swappiness to 1. Add the line to sysctl.conf and apply it:
+[cloud-user@mongodb0 ~]$ echo "vm.swappiness = 1" | sudo tee -a /etc/sysctl.conf
+vm.swappiness = 1
+[cloud-user@mongodb0 ~]$ sudo sysctl -p
+vm.swappiness = 1
+#hint: Set the keepalive to 120 seconds. Add the line to sysctl.conf and apply it:
+[cloud-user@mongodb0 ~]$ echo "net.ipv4.tcp_keepalive_time = 120" | sudo tee -a /etc/sysctl.conf
+net.ipv4.tcp_keepalive_time = 120
+[cloud-user@mongodb0 ~]$ sudo sysctl -p
+vm.swappiness = 1
+net.ipv4.tcp_keepalive_time = 120
+#hint: Restart the server. The connection ends, and you log in again:
+[cloud-user@mongodb0 ~]$ findmnt -T /var/lib/mongo
+TARGET SOURCE    FSTYPE OPTIONS
+/      /dev/vda4 xfs    rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,noquota
+#hint: Restart the server. The connection ends, and you log in again:
+[cloud-user@mongodb0 ~]$ cat /sys/block/vda/queue/scheduler
+[none] mq-deadline kyber bfq
+#hint: Restart the server. The connection ends, and you log in again:
+[cloud-user@mongodb0 ~]$ cat /proc/$(pidof mongod)/limits
+Limit                     Soft Limit           Hard Limit           Units
+Max cpu time              unlimited            unlimited            seconds
+Max file size             unlimited            unlimited            bytes
+Max data size             unlimited            unlimited            bytes
+Max stack size            8388608              unlimited            bytes
+Max core file size        0                    unlimited            bytes
+Max resident set          unlimited            unlimited            bytes
+Max processes             64000                64000                processes
+Max open files            64000                64000                files
+Max locked memory         unlimited            unlimited            bytes
+Max address space         unlimited            unlimited            bytes
+Max file locks            unlimited            unlimited            locks
+Max pending signals       14837                14837                signals
+Max msgqueue size         819200               819200               bytes
+Max nice priority         0                    0
+Max realtime priority     0                    0
+Max realtime timeout      unlimited            unlimited            us
+#hint: Restart the server. The connection ends, and you log in again:
+[cloud-user@mongodb0 ~]$ chronyc tracking
+Reference ID    : A29FC801 (time.cloudflare.com)
+Stratum         : 4
+Ref time (UTC)  : Tue Dec 08 09:01:52 2026
+System time     : 0.000018324 seconds fast of NTP time
+Last offset     : +0.000021847 seconds
+RMS offset      : 0.000119302 seconds
+Frequency       : 4.182 ppm slow
+Residual freq   : +0.011 ppm
+Skew            : 0.216 ppm
+Root delay      : 0.003914712 seconds
+Root dispersion : 0.000641388 seconds
+Update interval : 64.4 seconds
+Leap status     : Normal
+#hint: Restart the server. The connection ends, and you log in again:
+[cloud-user@mongodb0 ~]$ sudo reboot
+Connection to 10.0.0.10 closed by remote host.
+Connection to 10.0.0.10 closed.
+#note: mongodb0 went down and came back, so the login ended. Log in again with ssh cloud-user@10.0.0.10
+you@laptop:~$ ssh cloud-user@10.0.0.10
+Last login: Tue Dec  8 09:00:00 2026 from 10.0.0.1
+#hint: Print the values once more, and connect to see mongod's warnings:
+[cloud-user@mongodb0 ~]$ sysctl vm.swappiness net.ipv4.tcp_keepalive_time
+vm.swappiness = 1
+net.ipv4.tcp_keepalive_time = 120
+[cloud-user@mongodb0 ~]$ sudo blockdev --getra /dev/vda
+32
+[cloud-user@mongodb0 ~]$ mongosh
+Current Mongosh Log ID:	6b17c7e0afe7c704e05dd6cd
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:02:48.409+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+------
+
+#hint: none: finished

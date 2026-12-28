@@ -1,0 +1,327 @@
+# Doc map for MongoDB 9.0. Commands, file contents and values quoted here come from the MongoDB documentation, (c) MongoDB, Inc., licensed CC BY-NC-SA 3.0 US. See LICENSE-content.
+
+- id: os-connect
+  page: mongosh Connect to a Deployment
+  url: https://www.mongodb.com/docs/mongodb-shell/connect/
+  anchor: connect-to-a-local-deployment-on-the-default-port
+  section: mongosh › Connect to a Deployment › Connect to a Local Deployment on the Default Port
+  kind: official
+  exact: |
+    mongosh
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-12-28
+
+- id: os-checklist
+  page: Operations Checklist for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-checklist-operations/
+  anchor: linux
+  section: Operations Checklist for Self-Managed Deployments › Operating System Configuration › Linux
+  kind: official
+  notes: [what-the-lab-covers-and-more]
+  last_verified: 2026-12-28
+
+- id: os-thp-unit
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: create-the-systemd-unit-file
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Create a Service File › Create the systemd unit file
+  kind: official
+  exact: |
+    [Unit]
+    Description=Enable Transparent Hugepages (THP)
+    DefaultDependencies=no
+    After=sysinit.target local-fs.target
+    Before=mongod.service
+
+    [Service]
+    Type=oneshot
+    ExecStart=/bin/sh -c 'echo always | tee /sys/kernel/mm/transparent_hugepage/enabled > /dev/null && echo defer+madvise | tee /sys/kernel/mm/transparent_hugepage/defrag > /dev/null && echo 0 | tee /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none > /dev/null && echo 1 | tee /proc/sys/vm/overcommit_memory > /dev/null'
+
+    [Install]
+    WantedBy=basic.target
+  method:
+    command: 'printf "[Unit]\nDescription=Enable Transparent Hugepages (THP)\nDefaultDependencies=no\nAfter=sysinit.target local-fs.target\nBefore=mongod.service\n\n[Service]\nType=oneshot\nExecStart=/bin/sh -c ''echo always | tee /sys/kernel/mm/transparent_hugepage/enabled > /dev/null && echo defer+madvise | tee /sys/kernel/mm/transparent_hugepage/defrag > /dev/null && echo 0 | tee /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none > /dev/null && echo 1 | tee /proc/sys/vm/overcommit_memory > /dev/null''\n\n[Install]\nWantedBy=basic.target\n" | sudo tee /etc/systemd/system/enable-transparent-huge-pages.service'
+    kind: extra
+    source: lab-authored
+  notes: [page-says-create-the-file, sets-overcommit-memory-too]
+  last_verified: 2026-12-28
+
+- id: os-thp-reload
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: reload-systemd-unit-files
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Create a Service File › Reload systemd unit files
+  kind: official
+  exact: |
+    sudo systemctl daemon-reload
+  last_verified: 2026-12-28
+
+- id: os-thp-start
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: start-the-service
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Create a Service File › Start the service
+  kind: official
+  exact: |
+    sudo systemctl start enable-transparent-huge-pages
+  last_verified: 2026-12-28
+
+- id: os-thp-verify
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: start-the-service
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Create a Service File › Start the service
+  kind: official
+  exact: |
+    cat /sys/kernel/mm/transparent_hugepage/enabled && cat /sys/kernel/mm/transparent_hugepage/defrag && cat /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none && cat /proc/sys/vm/overcommit_memory
+  notes: [sample-shows-the-value-only, kernel-shows-every-choice-with-brackets]
+  last_verified: 2026-12-28
+
+- id: os-thp-enable
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: configure-your-operating-system-to-run-it-on-boot
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Create a Service File › Configure your operating system to run it on boot
+  kind: official
+  exact: |
+    sudo systemctl enable enable-transparent-huge-pages
+  last_verified: 2026-12-28
+
+- id: os-tuned-active
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: using-tuned-and-ktune
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Using tuned and ktune
+  kind: official
+  method:
+    command: 'tuned-adm active'
+    kind: extra
+    source: tuned-adm(8)
+  notes: [rhel-kvm-guest-has-virtual-guest]
+  last_verified: 2026-12-28
+
+- id: os-tuned-directory
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: create-a-new-profile
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Using tuned and ktune › Create a new profile
+  kind: official
+  exact: |
+    sudo mkdir /etc/tuned/virtual-guest-thp
+  last_verified: 2026-12-28
+
+- id: os-tuned-file
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: edit-tunedconf
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Using tuned and ktune › Edit tuned.conf
+  kind: official
+  exact: |
+    [main]
+    include=virtual-guest
+
+    [vm]
+    transparent_hugepages=always
+  method:
+    command: 'printf ''[main]\ninclude=virtual-guest\n\n[vm]\ntransparent_hugepages=always\n'' | sudo tee /etc/tuned/virtual-guest-thp/tuned.conf'
+    kind: extra
+    source: lab-authored
+  last_verified: 2026-12-28
+
+- id: os-read-ahead
+  page: Operations Checklist for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-checklist-operations/
+  anchor: linux
+  section: Operations Checklist for Self-Managed Deployments › Operating System Configuration › Linux
+  kind: official
+  method:
+    command: 'printf ''\n[disk]\nreadahead=32 s\n'' | sudo tee -a /etc/tuned/virtual-guest-thp/tuned.conf'
+    kind: extra
+    source: tuned.conf(5), with the value of the docs
+  notes: [docs-say-between-8-and-32, s-means-512-byte-sectors]
+  last_verified: 2026-12-28
+
+- id: os-checklist-read-ahead
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: recommended-configuration
+  section: Production Notes for Self-Managed Deployments › Platform Specific Considerations › MongoDB on Linux › Recommended Configuration
+  kind: official
+  last_verified: 2026-12-28
+
+- id: os-tuned-use
+  page: TCMalloc Performance Optimization for a Self-Managed Deployment
+  url: https://www.mongodb.com/docs/v9.0/administration/tcmalloc-performance/
+  anchor: enable-the-new-profile
+  section: TCMalloc Performance Optimization for a Self-Managed Deployment › Enable Transparent Hugepages (THP) › Using tuned and ktune › Enable the new profile
+  kind: official
+  exact: |
+    sudo tuned-adm profile virtual-guest-thp
+  last_verified: 2026-12-28
+
+- id: os-read-ahead-check
+  page: blockdev(8) manual page
+  url: https://man7.org/linux/man-pages/man8/blockdev.8.html
+  section: Operations Checklist for Self-Managed Deployments › Operating System Configuration › Linux
+  kind: extra
+  method:
+    command: 'sudo blockdev --getra /dev/vda'
+    kind: extra
+    source: blockdev(8)
+  last_verified: 2026-12-28
+
+- id: os-swappiness
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: set-vmswappiness-to-1-or-0
+  section: Production Notes for Self-Managed Deployments › Platform Specific Considerations › MongoDB on Linux › Set vm.swappiness to 1 or 0
+  kind: official
+  exact: |
+    vm.swappiness = 1
+  method:
+    command: 'echo "vm.swappiness = 1" | sudo tee -a /etc/sysctl.conf'
+    kind: extra
+    source: lab-authored
+  notes: [page-says-edit-the-file]
+  last_verified: 2026-12-28
+
+- id: os-sysctl-apply
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: set-vmswappiness-to-1-or-0
+  section: Production Notes for Self-Managed Deployments › Platform Specific Considerations › MongoDB on Linux › Set vm.swappiness to 1 or 0
+  kind: official
+  exact: |
+    sudo sysctl -p
+  last_verified: 2026-12-28
+
+- id: os-keepalive
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: adjust-tcp_keepalive_time
+  section: Production Notes for Self-Managed Deployments › Networking › Adjust tcp_keepalive_time
+  kind: official
+  method:
+    command: 'echo "net.ipv4.tcp_keepalive_time = 120" | sudo tee -a /etc/sysctl.conf'
+    kind: extra
+    source: lab-authored
+  notes: [line-official-edit-not-in-docs, page-says-reboot-to-persist]
+  last_verified: 2026-12-28
+
+- id: os-sysctl-apply-again
+  page: sysctl(8) manual page
+  url: https://man7.org/linux/man-pages/man8/sysctl.8.html
+  section: Production Notes for Self-Managed Deployments › Networking › Adjust tcp_keepalive_time
+  kind: extra
+  method:
+    command: 'sudo sysctl -p'
+    kind: extra
+    source: sysctl(8)
+  last_verified: 2026-12-28
+
+- id: os-file-system
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: kernel-and-file-systems
+  section: Production Notes for Self-Managed Deployments › Platform Specific Considerations › MongoDB on Linux › Kernel and File Systems
+  kind: official
+  method:
+    command: 'findmnt -T /var/lib/mongo'
+    kind: extra
+    source: findmnt(8)
+  last_verified: 2026-12-28
+
+- id: os-scheduler
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: scheduling
+  section: Production Notes for Self-Managed Deployments › Hardware Considerations › Disk and Storage Systems › Scheduling
+  kind: official
+  method:
+    command: 'cat /sys/block/vda/queue/scheduler'
+    kind: extra
+    source: the kernel documentation
+  last_verified: 2026-12-28
+
+- id: os-limits
+  page: UNIX ulimit Settings for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/reference/ulimit/
+  anchor: proc-file-system
+  section: UNIX ulimit Settings for Self-Managed Deployments › Review and Set Resource Limits › /proc File System
+  kind: official
+  method:
+    command: 'cat /proc/$(pidof mongod)/limits'
+    kind: extra
+    source: proc_pid_limits(5)
+  notes: [page-has-a-longer-shell-function]
+  last_verified: 2026-12-28
+
+- id: os-clock
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: clock-synchronization
+  section: Production Notes for Self-Managed Deployments › Clock Synchronization
+  kind: official
+  method:
+    command: 'chronyc tracking'
+    kind: extra
+    source: chronyc(1)
+  last_verified: 2026-12-28
+
+- id: os-restart
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: adjust-tcp_keepalive_time
+  section: Production Notes for Self-Managed Deployments › Networking › Adjust tcp_keepalive_time
+  kind: official
+  method:
+    command: 'sudo reboot'
+    kind: extra
+    source: reboot(8)
+  notes: [page-says-reboot-the-machine]
+  last_verified: 2026-12-28
+
+- id: os-log-in-again
+  page: ssh(1) manual page
+  url: https://man7.org/linux/man-pages/man1/ssh.1.html
+  section: Log in again
+  kind: extra
+  method:
+    command: 'ssh cloud-user@10.0.0.10'
+    kind: extra
+    source: ssh(1)
+  last_verified: 2026-12-28
+
+- id: os-values
+  page: Production Notes for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/production-notes/
+  anchor: adjust-tcp_keepalive_time
+  section: Production Notes for Self-Managed Deployments › Networking › Adjust tcp_keepalive_time
+  kind: official
+  method:
+    command: 'sysctl vm.swappiness net.ipv4.tcp_keepalive_time'
+    kind: official
+    source: with vm.swappiness on the same line
+  last_verified: 2026-12-28
+
+- id: os-read-ahead-again
+  page: blockdev(8) manual page
+  url: https://man7.org/linux/man-pages/man8/blockdev.8.html
+  section: Operations Checklist for Self-Managed Deployments › Operating System Configuration › Linux
+  kind: extra
+  method:
+    command: 'sudo blockdev --getra /dev/vda'
+    kind: extra
+    source: blockdev(8)
+  last_verified: 2026-12-28
+
+- id: os-connect-again
+  page: mongosh Connect to a Deployment
+  url: https://www.mongodb.com/docs/mongodb-shell/connect/
+  anchor: connect-to-a-local-deployment-on-the-default-port
+  section: mongosh › Connect to a Deployment › Connect to a Local Deployment on the Default Port
+  kind: official
+  exact: |
+    mongosh
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-12-28

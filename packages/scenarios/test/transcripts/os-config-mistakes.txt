@@ -1,0 +1,31 @@
+#scenario: os-config
+# Settings made only for now, a service that is not enabled, and a TuneD profile that can't be read
+# or was changed after TuneD took it.
+[cloud-user@mongodb0 ~]$ mongosh --quiet
+test> exit
+[cloud-user@mongodb0 ~]$ printf '[Unit]\nBefore=mongod.service\n' | sudo tee /etc/systemd/system/enable-transparent-huge-pages.service
+[Unit]
+Before=mongod.service
+#hint: The service file is there, but it doesn't have all the lines of the docs. Write it again:
+[cloud-user@mongodb0 ~]$ echo defer+madvise | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
+defer+madvise
+[cloud-user@mongodb0 ~]$ sudo mkdir /etc/tuned/virtual-guest-thp
+[cloud-user@mongodb0 ~]$ echo 'transparent_hugepages=always' | sudo tee /etc/tuned/virtual-guest-thp/tuned.conf
+transparent_hugepages=always
+[cloud-user@mongodb0 ~]$ sudo tuned-adm profile virtual-guest-thp
+Unable to switch profile: Cannot load profile(s) 'virtual-guest-thp': ("Cannot parse '/etc/tuned/virtual-guest-thp/tuned.conf'.", File contains no section headers.
+file: '/etc/tuned/virtual-guest-thp/tuned.conf', line: 1
+'transparent_hugepages=always\n')
+[cloud-user@mongodb0 ~]$ sudo sysctl -w vm.swappiness=1
+vm.swappiness = 1
+[cloud-user@mongodb0 ~]$ sudo reboot
+Connection to 10.0.0.10 closed by remote host.
+Connection to 10.0.0.10 closed.
+#note: mongodb0 went down and came back, so the login ended. Log in again with ssh cloud-user@10.0.0.10
+#hint: This is your laptop, outside the lab. Log in to mongodb0 again, or click its card above the terminal: The service file is there, but it doesn't have all the lines of the docs. Write it again:
+you@laptop:~$ ssh cloud-user@10.0.0.10
+Last login: Tue Dec  8 09:00:00 2026 from 10.0.0.1
+[cloud-user@mongodb0 ~]$ cat /sys/kernel/mm/transparent_hugepage/defrag /proc/sys/vm/swappiness
+always defer defer+madvise [madvise] never
+30
+#hint: The service file is there, but it doesn't have all the lines of the docs. Write it again:

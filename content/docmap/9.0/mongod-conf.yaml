@@ -1,0 +1,189 @@
+# Doc map for MongoDB 9.0. Commands, file contents and values quoted here come from the MongoDB documentation, (c) MongoDB, Inc., licensed CC BY-NC-SA 3.0 US. See LICENSE-content.
+
+- id: conf-file
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: configuration-file
+  section: Self-Managed Configuration File Options › Configuration File
+  kind: official
+  notes: [read-only-in-playground, package-installs-etc-mongod-conf]
+  last_verified: 2026-12-28
+
+- id: conf-use
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: use-the-configuration-file
+  section: Self-Managed Configuration File Options › Use the Configuration File
+  kind: official
+  notes: [read-only-in-playground, the-service-passes-the-file-with-f]
+  last_verified: 2026-12-28
+
+- id: conf-view
+  page: Run-time Database Configuration for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/configuration/
+  anchor: configure-the-database
+  section: Run-time Database Configuration for Self-Managed Deployments › Configure the Database
+  kind: official
+  method:
+    command: cat /etc/mongod.conf
+    kind: extra
+    source: cat(1)
+  last_verified: 2026-12-28
+
+- id: conf-connect
+  page: mongosh Connect to a Deployment
+  url: https://www.mongodb.com/docs/mongodb-shell/connect/
+  anchor: connect-to-a-local-deployment-on-the-default-port
+  section: mongosh › Connect to a Deployment › Connect to a Local Deployment on the Default Port
+  kind: official
+  exact: |
+    mongosh
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-12-28
+
+- id: conf-running
+  page: getCmdLineOpts (database command)
+  url: https://www.mongodb.com/docs/v9.0/reference/command/getCmdLineOpts/
+  anchor: syntax
+  section: getCmdLineOpts (database command) › Syntax
+  kind: official
+  exact: |
+    db.adminCommand(
+       {
+         getCmdLineOpts: 1
+       }
+    )
+  method:
+    command: 'db.adminCommand( { getCmdLineOpts: 1 } )'
+    kind: official
+    source: the docs' command joined onto one line
+  last_verified: 2026-12-28
+
+- id: conf-set-port
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: net-options
+  section: Self-Managed Configuration File Options › Core Options › net Options
+  kind: official
+  method:
+    command: "sudo sed -i 's/port: 27017/port: 27018/' /etc/mongod.conf"
+    kind: extra
+    source: lab-authored
+  notes: [value-official-edit-not-in-docs, rhel-selinux-allows-mongod-27017-to-27019]
+  last_verified: 2026-12-28
+
+- id: conf-reset-port
+  page: sed(1) manual page
+  url: https://man7.org/linux/man-pages/man1/sed.1.html
+  section: Self-Managed Configuration File Options › Core Options › net Options
+  kind: extra
+  method:
+    command: "sudo sed -i 's/port:.*/port: 27018/' /etc/mongod.conf"
+    kind: extra
+    source: lab-authored
+  notes: [sets-the-port-whatever-it-was]
+  last_verified: 2026-12-28
+
+- id: conf-set-slow
+  page: Run-time Database Configuration for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/configuration/
+  anchor: diagnostic-configurations
+  section: Run-time Database Configuration for Self-Managed Deployments › Diagnostic Configurations
+  kind: official
+  method:
+    command: "sudo sed -i 's/^#operationProfiling:/operationProfiling:\\n  slowOpThresholdMs: 200/' /etc/mongod.conf"
+    kind: extra
+    source: lab-authored
+  notes: [setting-official-edit-not-in-docs, default-100-ms]
+  last_verified: 2026-12-28
+
+- id: conf-restart
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: restart-mongodb
+  section: Run the MongoDB Service with systemd › Examples › Restart MongoDB
+  kind: official
+  exact: |
+    sudo systemctl restart mongod
+  last_verified: 2026-12-28
+
+- id: conf-connect-port
+  page: mongosh Connect to a Deployment
+  url: https://www.mongodb.com/docs/mongodb-shell/connect/
+  anchor: connect-to-a-local-deployment-on-a-non-default-port
+  section: mongosh › Connect to a Deployment › Connect to a Local Deployment on a Non-Default Port
+  kind: official
+  method:
+    command: mongosh --port 27018
+    kind: official
+    source: the lab's port instead of 28015
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-12-28
+
+- id: conf-running-again
+  page: getCmdLineOpts (database command)
+  url: https://www.mongodb.com/docs/v9.0/reference/command/getCmdLineOpts/
+  anchor: output
+  section: getCmdLineOpts (database command) › Output
+  kind: official
+  method:
+    command: 'db.adminCommand( { getCmdLineOpts: 1 } )'
+    kind: official
+    source: the docs' command joined onto one line
+  last_verified: 2026-12-28
+
+- id: conf-typo
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: file-format
+  section: Self-Managed Configuration File Options › Configuration File › File Format
+  kind: official
+  method:
+    command: "sudo sed -i 's/port:/prot:/' /etc/mongod.conf"
+    kind: lab
+    source: a mistake made on purpose, to see what it does
+  last_verified: 2026-12-28
+
+- id: conf-typo-restart
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: restart-mongodb
+  section: Run the MongoDB Service with systemd › Examples › Restart MongoDB
+  kind: official
+  exact: |
+    sudo systemctl restart mongod
+  last_verified: 2026-12-28
+
+- id: conf-journal
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: show-mongodb-logs
+  section: Run the MongoDB Service with systemd › Examples › Show MongoDB Logs
+  kind: official
+  method:
+    command: sudo journalctl -u mongod -n 6
+    kind: official
+    source: with -n 6, for the last six lines only
+  last_verified: 2026-12-28
+
+- id: conf-fix-typo
+  page: Self-Managed Configuration File Options
+  url: https://www.mongodb.com/docs/v9.0/reference/configuration-options/
+  anchor: file-format
+  section: Self-Managed Configuration File Options › Configuration File › File Format
+  kind: official
+  method:
+    command: "sudo sed -i 's/prot:/port:/' /etc/mongod.conf"
+    kind: extra
+    source: lab-authored
+  last_verified: 2026-12-28
+
+- id: conf-fix-restart
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: restart-mongodb
+  section: Run the MongoDB Service with systemd › Examples › Restart MongoDB
+  kind: official
+  exact: |
+    sudo systemctl restart mongod
+  last_verified: 2026-12-28

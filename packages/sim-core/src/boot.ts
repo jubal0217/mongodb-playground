@@ -44,6 +44,7 @@ export function reboot(pg: Playground, sv: Server, hooks: JobHooks): void {
   sv.booted = pg.start + pg.clock;
   t = sv.booted * 1000;
 
+  sv.worked.beforeRestart = sv.worked.bash.length;
   sv.systemd = {
     loaded: {},
     units: {},

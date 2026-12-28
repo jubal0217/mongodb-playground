@@ -1,0 +1,191 @@
+# Doc map for MongoDB 9.0. Commands, file contents and values quoted here come from the MongoDB documentation, (c) MongoDB, Inc., licensed CC BY-NC-SA 3.0 US. See LICENSE-content.
+
+- id: user-access-control
+  page: Enable Access Control on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/enable-authentication/
+  anchor: enable-access-control-on-self-managed-deployments
+  section: Enable Access Control on Self-Managed Deployments
+  kind: official
+  notes: [read-only-in-playground]
+  last_verified: 2026-12-28
+
+- id: user-security-checklist
+  page: Security Checklist for Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/administration/security-checklist/
+  anchor: -configure-role-based-access-control
+  section: Security Checklist for Self-Managed Deployments › Configure Role-Based Access Control
+  kind: official
+  notes: [read-only-in-playground, user-administrator-first]
+  last_verified: 2026-12-28
+
+- id: user-connect
+  page: Use SCRAM to Authenticate Clients on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/configure-scram-client-authentication/
+  anchor: connect-to-the-instance
+  section: Use SCRAM to Authenticate Clients on Self-Managed Deployments › Procedure › Connect to the instance
+  kind: official
+  exact: |
+    mongosh --port 27017
+  last_verified: 2026-12-28
+
+- id: user-create-admin
+  page: Use SCRAM to Authenticate Clients on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/configure-scram-client-authentication/
+  anchor: create-the-user-administrator
+  section: Use SCRAM to Authenticate Clients on Self-Managed Deployments › Procedure › Create the user administrator
+  kind: official
+  exact: |
+    use admin
+    db.createUser(
+      {
+        user: "myUserAdmin",
+        pwd: passwordPrompt(), // or cleartext password
+        roles: [
+          { role: "userAdminAnyDatabase", db: "admin" },
+          { role: "readWriteAnyDatabase", db: "admin" }
+        ]
+      }
+    )
+  method:
+    command: |-
+      use admin
+      db.createUser( { user: "myUserAdmin", pwd: passwordPrompt(), roles: [ { role: "userAdminAnyDatabase", db: "admin" }, { role: "readWriteAnyDatabase", db: "admin" } ] } )
+    kind: official
+    source: the docs' db.createUser() example joined onto one line
+  last_verified: 2026-12-28
+
+- id: user-shutdown
+  page: Use SCRAM to Authenticate Clients on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/configure-scram-client-authentication/
+  anchor: re-start-the-mongodb-instance-with-access-control
+  section: Use SCRAM to Authenticate Clients on Self-Managed Deployments › Procedure › Re-start the MongoDB instance with access control
+  kind: official
+  exact: |
+    db.adminCommand( { shutdown: 1 } )
+  last_verified: 2026-12-28
+
+- id: user-set-authorization
+  page: Use SCRAM to Authenticate Clients on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/configure-scram-client-authentication/
+  anchor: re-start-the-mongodb-instance-with-access-control
+  section: Use SCRAM to Authenticate Clients on Self-Managed Deployments › Procedure › Re-start the MongoDB instance with access control
+  kind: official
+  exact: |
+    security:
+        authorization: enabled
+  method:
+    command: "sudo sed -i 's/^#security:/security:\\n    authorization: enabled/' /etc/mongod.conf"
+    kind: extra
+    source: lab-authored
+  last_verified: 2026-12-28
+
+- id: user-start-mongod
+  page: Run the MongoDB Service with systemd
+  url: https://www.mongodb.com/docs/v9.0/administration/run-mongodb-systemd/
+  anchor: start-mongodb
+  section: Run the MongoDB Service with systemd › Examples › Start MongoDB
+  kind: official
+  exact: |
+    sudo systemctl start mongod
+  notes: [the-tutorial-starts-mongod-by-hand]
+  last_verified: 2026-12-28
+
+- id: user-connect-again
+  page: Use SCRAM to Authenticate Clients on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/configure-scram-client-authentication/
+  anchor: connect-to-the-instance
+  section: Use SCRAM to Authenticate Clients on Self-Managed Deployments › Procedure › Connect to the instance
+  kind: official
+  exact: |
+    mongosh --port 27017
+  last_verified: 2026-12-28
+
+- id: user-show-dbs
+  page: mongosh Help
+  url: https://www.mongodb.com/docs/mongodb-shell/reference/access-mdb-shell-help/
+  anchor: show-available-databases
+  section: mongosh Help › Show Available Databases
+  kind: official
+  exact: |
+    show dbs
+  notes: [outside-manual-no-v9-prefix]
+  last_verified: 2026-12-28
+
+- id: user-log-in-admin
+  page: Use SCRAM to Authenticate Clients on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/configure-scram-client-authentication/
+  anchor: connect-and-authenticate-as-the-user-administrator
+  section: Use SCRAM to Authenticate Clients on Self-Managed Deployments › Procedure › Connect and authenticate as the user administrator
+  kind: official
+  exact: |
+    mongosh --port 27017  --authenticationDatabase \
+        "admin" -u "myUserAdmin" -p
+  method:
+    command: mongosh --port 27017 --authenticationDatabase "admin" -u "myUserAdmin" -p
+    kind: official
+    source: the docs' command joined onto one line
+  last_verified: 2026-12-28
+
+- id: user-create-tester
+  page: Create a User on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/create-users/
+  anchor: create-additional-users-for-your-deployment
+  section: Create a User on Self-Managed Deployments › Steps › Create additional users for your deployment
+  kind: official
+  exact: |
+    use test
+    db.createUser(
+      {
+        user: "myTester",
+        pwd:  passwordPrompt(),   // or cleartext password
+        roles: [ { role: "readWrite", db: "test" },
+                 { role: "read", db: "reporting" } ]
+      }
+    )
+  method:
+    command: |-
+      use test
+      db.createUser( { user: "myTester", pwd: passwordPrompt(), roles: [ { role: "readWrite", db: "test" }, { role: "read", db: "reporting" } ] } )
+    kind: official
+    source: the docs' db.createUser() example joined onto one line
+  last_verified: 2026-12-28
+
+- id: user-log-in-tester
+  page: Create a User on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/create-users/
+  anchor: connect-to-the-instance-and-authenticate-as-mytester
+  section: Create a User on Self-Managed Deployments › Steps › Connect to the instance and authenticate as myTester
+  kind: official
+  exact: |
+    mongosh --port 27017 -u "myTester" \
+        --authenticationDatabase "test" -p
+  method:
+    command: mongosh --port 27017 -u "myTester" --authenticationDatabase "test" -p
+    kind: official
+    source: the docs' command joined onto one line
+  last_verified: 2026-12-28
+
+- id: user-insert
+  page: Create a User on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/create-users/
+  anchor: insert-a-document-as-mytester
+  section: Create a User on Self-Managed Deployments › Steps › Insert a document as myTester
+  kind: official
+  exact: |
+    db.foo.insertOne( { x: 1, y: 1 } )
+  last_verified: 2026-12-28
+
+- id: user-try-reporting
+  page: Create a User on Self-Managed Deployments
+  url: https://www.mongodb.com/docs/v9.0/tutorial/create-users/
+  anchor: insert-a-document-as-mytester
+  section: Create a User on Self-Managed Deployments › Steps › Insert a document as myTester
+  kind: official
+  method:
+    command: |-
+      use reporting
+      db.foo.insertOne( { x: 1, y: 1 } )
+    kind: extra
+    source: the docs' insert in the database myTester may only read
+  notes: [the-page-says-reporting-is-read-only-for-myTester]
+  last_verified: 2026-12-28

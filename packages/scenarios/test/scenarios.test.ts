@@ -54,7 +54,8 @@ describe('scenarios: the doc map', () => {
       );
       // Lines the lab adds around the doc map's commands: moving about, leaving mongosh, answering
       // questions, looking at mongod's status and config, and the per-member forms of the commands.
-      const plumbing = /^(cd( .*)?|exit|y|n|yes|systemctl status mongod|cat \/etc\/mongod\.conf)$/;
+      const plumbing =
+        /^(cd( .*)?|exit|y|n|yes|use \w+|systemctl status mongod|cat \/etc\/mongod\.conf)$/;
       const member = (l: string) =>
         l.replace(/mongodb[012]\.example\.net/g, 'mongodb0.example.net');
       for (const opts of [{}, { optional: true }]) {
@@ -81,6 +82,7 @@ describe('scenarios: the doc map', () => {
       .filter((e) => e.file !== 'lessons.yaml' && !named.has(e.id))
       .map((e) => e.id);
     const hints = [
+      'conf-reset-port',
       'restore-mongod-conf',
       'mongosh-disconnect',
       'rs-add-member',

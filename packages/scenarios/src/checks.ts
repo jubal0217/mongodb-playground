@@ -1,6 +1,6 @@
 import type { Playground, Server } from '@playground/sim-core';
 import { queries } from '@playground/sim-core';
-import type { HintContext, Verdict } from './define';
+import type { Hint, HintContext, Verdict } from './define';
 import { no, ok } from './define';
 
 /**
@@ -45,6 +45,8 @@ export interface MongodSettings {
   replSetName?: string;
   /** Addresses the running mongod must listen on (with its port). */
   listens?: string[];
+  /** Any other settings, by their dotted path. */
+  options?: Record<string, string>;
 }
 
 /**
@@ -56,6 +58,7 @@ export function mongodStartedWith(pg: Playground, k: number, want: MongodSetting
   const opts = queries.mongodOptions(s);
   const has = (o: Record<string, string>, listen: string[]) =>
     (want.replSetName === undefined || o['replication.replSetName'] === want.replSetName) &&
+    Object.entries(want.options ?? {}).every(([path, value]) => o[path] === value) &&
     (want.listens ?? []).every(
       (a) => listen.includes(a) || listen.includes(`0.0.0.0:${a.split(':')[1]}`),
     );
@@ -91,6 +94,64 @@ export function restore(c: HintContext, ...look: string[]): string[] {
 }
 /** How many lines back a look at the reason still counts. */
 const RECENT = 5;
+
+export const confText = (c: HintContext) =>
+  sv(c.pg, c.server).fs.files['/etc/mongod.conf']?.content ?? '';
+
+/** The sed command that adds a line to a section of mongod.conf, indented as the section is. */
+export function addUnder(text: string, section: string, line: string): string {
+  const indent = new RegExp(`^${section}:.*\\n([ \\t]+)`, 'm').exec(text)?.[1] ?? '  ';
+  return `sudo sed -i 's/^${section}:/${section}:\\n${indent}${line}/' /etc/mongod.conf`;
+}
+
+/** Whether a check of mongod.conf can read it: if not, why, for configHint. */
+export function readable(pg: Playground, k: number): Verdict {
+  const conf = queries.mongodConfig(sv(pg, k));
+  if (!conf) return no('no-file');
+  return conf.ok ? ok : no(`config-error:${conf.stderr[0] ?? ''}`);
+}
+
+/** mongod.conf is missing or can't be read, so there is nothing to edit yet. */
+export function configHint(c: HintContext): Hint | null {
+  if (!queries.installed(sv(c.pg, c.server), 'mongodb-org-server')) {
+    return {
+      text: "MongoDB isn't installed here any more. Install it again:",
+      type: c.cmd('install-mongodb-org'),
+    };
+  }
+  if (c.why === 'no-file') {
+    return {
+      text: 'mongod.conf is gone. Remove the package and install it again, which brings the file back:',
+      type: restore(c, 'ls /etc/mongod.conf'),
+    };
+  }
+  if (!c.why.startsWith('config-error:')) return null;
+  return {
+    text: `mongod.conf has a mistake that stops mongod from starting (${c.why.slice(13)}). Look for it and fix it. If you can't, remove the package and install it again, which brings back the original file:`,
+    type: restore(c, 'cat /etc/mongod.conf'),
+  };
+}
+
+/** The way back to a running mongod and to mongosh, for a step that needs both. Null with both. */
+export function startFirst(c: HintContext): Hint | null {
+  const { pg, server: k } = c;
+  if (!queries.installed(sv(pg, k), 'mongodb-mongosh')) {
+    return {
+      text: "MongoDB's packages aren't all here any more. Install them again, and start mongod:",
+      type: [...c.cmd('install-mongodb-org'), ...c.cmd('start-mongod')],
+    };
+  }
+  if (sv(pg, k).mongod) return null;
+  const v = readable(pg, k);
+  const broken = configHint({ ...c, why: v.ok ? '' : v.why });
+  if (broken) return { ...broken, type: [...broken.type, ...c.cmd('start-mongod')] };
+  return queries.mongodFailed(pg, k)
+    ? {
+        text: "mongod didn't start. Its status or the end of its log has the reason: fix that and start it again. If you can't, remove the package and install it again, which brings back the original mongod.conf:",
+        type: [...restore(c, ...LOOK), ...c.cmd('start-mongod')],
+      }
+    : { text: 'mongod is stopped. Start it:', type: c.cmd('start-mongod') };
+}
 
 /** The set has a primary and at least `n` members that are primary or secondary. */
 export function replSetHealthy(pg: Playground, name: string, n: number): Verdict {

@@ -123,14 +123,22 @@ export function nextHint(
 }
 
 /** What to type goes on a server the terminal isn't on. */
-const elsewhere = (pg: Playground, server: number): First | null =>
-  pg.at === server
-    ? null
-    : {
-        kind: 'server',
-        text: `Go to ${pg.servers[server]!.name}: click its card above the terminal.`,
-        type: null,
-      };
+function elsewhere(pg: Playground, server: number): First | null {
+  const { name, ip } = pg.servers[server]!;
+  if (pg.at === server) return null;
+  if (pg.at === null) {
+    return {
+      kind: 'server',
+      text: `This is your laptop, outside the lab. Log in to ${name} again, or click its card above the terminal:`,
+      type: `ssh cloud-user@${ip}`,
+    };
+  }
+  return {
+    kind: 'server',
+    text: `Go to ${name}: click its card above the terminal.`,
+    type: null,
+  };
+}
 
 /**
  * A bash command needs mongosh closed on that server. A mongosh command needs it open, and
@@ -182,6 +190,22 @@ export function question(pg: Playground): First | null {
   }
   if (ask?.kind === 'hostkey') {
     return asks("ssh asks whether to trust the server's key the first time. Type yes.", 'yes');
+  }
+  if (ask?.kind === 'login') {
+    return {
+      kind: 'question',
+      text: 'mongosh asks for the password you chose for this user. Type it: the terminal shows a star for each character.',
+      type: null,
+    };
+  }
+  if (ask?.kind === 'passwordPrompt') {
+    return {
+      kind: 'question',
+      text: /\bauth\(/.test(ask.src)
+        ? 'mongosh asks for the password you chose for this user. Type it: the terminal shows a star for each character.'
+        : "Choose a password for the user and type it. Don't use one you have elsewhere. The lab keeps only a scrambled form of it, as MongoDB does.",
+      type: null,
+    };
   }
   if (ask) {
     return asks(

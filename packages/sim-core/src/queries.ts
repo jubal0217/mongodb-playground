@@ -1,7 +1,9 @@
-import { readFile } from './fs';
+import { children, readFile } from './fs';
 import type { ConfigResult } from './mongod/config';
 import { readConfig } from './mongod/config';
 import { resolve } from './mongod/process';
+import type { MongoUser } from './mongod/store';
+import { storeOf } from './mongod/store';
 import { afterReload } from './firewalld/daemon';
 import { denyingRule, openInZone, verdict, zoneFor } from './firewalld/filter';
 import type { Outcome } from './net';
@@ -12,6 +14,7 @@ import type { Playground, Server } from './playground';
 import type { MemberState } from './replset/set';
 import { running, serverFor } from './replset/set';
 import { unitState } from './systemd/manager';
+import { profileSettings, tunedState } from './tuned';
 
 /**
  * Questions about a playground, for the scenarios' checks and hints. Some of them can write to it:
@@ -202,9 +205,76 @@ export function hostsEntry(sv: Server, name: string): string[] {
   });
 }
 
-/** Whether a unit starts at boot: its link in multi-user.target.wants. */
-export const unitEnabled = (sv: Server, unit: string): boolean =>
-  `/etc/systemd/system/multi-user.target.wants/${unit}` in sv.fs.files;
+/** Whether a unit starts at boot: a target it is wanted by has a link to it. */
+export const unitEnabled = (sv: Server, unit: string, target = 'multi-user.target'): boolean =>
+  `/etc/systemd/system/${target}.wants/${unit}` in sv.fs.files;
+
+/** Whether a unit logged a line with this text since the server started. */
+export const logged = (sv: Server, unit: string, text: string): boolean =>
+  sv.systemd.journal.some((e) => e.unit === unit && e.msg.includes(text));
+
+/** The users of the running mongod, or none while it is stopped. */
+export const users = (sv: Server): Omit<MongoUser, 'credential' | 'id'>[] =>
+  !sv.mongod
+    ? []
+    : storeOf(sv).users.map(({ user, db, roles, loggedIn, wrongPasswords }) => ({
+        user,
+        db,
+        roles,
+        loggedIn,
+        wrongPasswords,
+      }));
+
+/** The names of the users in mongod.conf's data directory, whether mongod runs or not. */
+export function usersInDataDirectory(sv: Server): string[] {
+  const conf = mongodConfig(sv);
+  const path = sv.mongod?.dbPath ?? (conf?.ok ? conf.options.get('storage.dbPath') : undefined);
+  return (sv.mongodStore?.[path ?? '/var/lib/mongo']?.users ?? []).map((u) => u.user);
+}
+
+export const documentCount = (sv: Server, db: string, collection: string): number =>
+  sv.mongod ? (storeOf(sv).collections[`${db}.${collection}`]?.docs.length ?? 0) : 0;
+
+/** What access control turned down in mongosh. */
+export const refused = (sv: Server): { command: string; db: string; user?: string }[] => [
+  ...(sv.worked.refused ?? []),
+];
+
+/** A kernel setting's value: of a choice, the one in brackets. */
+export function kernelSetting(sv: Server, path: string): string | null {
+  const text = sv.fs.files[path]?.content.trim();
+  return text === undefined ? null : (/\[(.+?)\]/.exec(text)?.[1] ?? text);
+}
+
+/** The value sysctl's own files give a key, which is what it has after a restart. */
+export function sysctlFileValue(sv: Server, key: string): string | null {
+  const files = children(sv, '/etc/sysctl.d')
+    .filter((n) => n.endsWith('.conf'))
+    .sort()
+    .map((n) => `/etc/sysctl.d/${n}`);
+  let value: string | null = null;
+  for (const file of [...files, '/etc/sysctl.conf']) {
+    const f = readFile(sv, file, 'root');
+    if ('error' in f) continue;
+    for (const line of f.content.split('\n')) {
+      const [, name, given] = /^\s*-?([\w./-]+)\s*=\s*(.*?)\s*$/.exec(line) ?? [];
+      if (name?.replaceAll('/', '.') === key) value = given!;
+    }
+  }
+  return value;
+}
+
+export const tunedProfiles = (sv: Server): string[] => [...tunedState(sv).profiles];
+
+/** What a TuneD profile on this server would set, by path, or null when TuneD can't load it. */
+export const tunedWouldSet = (sv: Server, name: string): Record<string, string> | null =>
+  profileSettings(sv, name);
+
+export const restarted = (sv: Server): boolean => sv.booted !== undefined;
+
+/** The same as ranInShell, for commands typed since the server last restarted. */
+export const ranSinceRestart = (sv: Server, re: RegExp): boolean =>
+  sv.worked.bash.slice(sv.worked.beforeRestart ?? 0).some((line) => re.test(line));
 
 /**
  * The addresses mongod would listen on with these settings, names resolved as mongod resolves

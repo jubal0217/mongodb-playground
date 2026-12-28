@@ -1,0 +1,95 @@
+#scenario: create-user
+# The commands of every step, optional ones too, with the hint after each step.
+#hint: Connect to mongod on this server:
+[cloud-user@mongodb0 ~]$ mongosh --port 27017
+Current Mongosh Log ID:	6b17c71770259f6986619a80
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-12-08T09:00:00.072+00:00: Access control is not enabled for the database. Read and write access to data and configuration is unrestricted
+   2026-12-08T09:00:00.072+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-12-08T09:00:00.072+00:00: We suggest setting the contents of sysfsFile to 0.
+------
+
+#hint: Go to the admin database and create myUserAdmin there. mongosh asks for a password you choose:
+test> use admin
+switched to db admin
+admin> db.createUser( { user: "myUserAdmin", pwd: passwordPrompt(), roles: [ { role: "userAdminAnyDatabase", db: "admin" }, { role: "readWriteAnyDatabase", db: "admin" } ] } )
+Enter password
+**************
+#type: admin password
+{ ok: 1 }
+#hint: Stop mongod from mongosh. The connection ends with it:
+admin> db.adminCommand( { shutdown: 1 } )
+MongoNetworkError: connection 4 to 127.0.0.1:27017 closed
+admin> exit
+#hint: Uncomment security in mongod.conf and turn authorization on under it:
+[cloud-user@mongodb0 ~]$ sudo sed -i 's/^#security:/security:\n    authorization: enabled/' /etc/mongod.conf
+#hint: Start mongod with access control:
+[cloud-user@mongodb0 ~]$ sudo systemctl start mongod
+#hint: Connect without a name or password, and ask for the list of databases:
+[cloud-user@mongodb0 ~]$ mongosh --port 27017
+Current Mongosh Log ID:	6b17c74aa54ce5cefdd763eb
+Connecting to:		mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.3
+Using MongoDB:		undefined
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+test> show dbs
+MongoServerError[Unauthorized]: Command listDatabases requires authentication
+#note: Access control is on, and this session has no login. Leave with exit and start mongosh with -u, -p and --authenticationDatabase, or use db.auth() in the database the user was created in.
+#hint: Leave mongosh: the next command is for the shell. Connect as myUserAdmin, and type the password you chose:
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 --authenticationDatabase "admin" -u "myUserAdmin" -p
+Enter password: **************
+#type: admin password
+Current Mongosh Log ID:	6b17c76103dac0a9030b1e36
+Connecting to:		mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=admin&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+#hint: Go to the test database and create myTester there. mongosh asks for a password you choose:
+test> use test
+already on db test
+test> db.createUser( { user: "myTester", pwd: passwordPrompt(), roles: [ { role: "readWrite", db: "test" }, { role: "read", db: "reporting" } ] } )
+Enter password
+*************
+#type: test password
+{ ok: 1 }
+#hint: Leave mongosh: the next command is for the shell. Connect as myTester, with the password you chose for it. It was created in test, so it logs in there:
+test> exit
+[cloud-user@mongodb0 ~]$ mongosh --port 27017 -u "myTester" --authenticationDatabase "test" -p
+Enter password: *************
+#type: test password
+Current Mongosh Log ID:	6b17c781d77fc1f1389915ab
+Connecting to:		mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&authSource=test&appName=mongosh+2.14.3
+Using MongoDB:		9.0.9
+Using Mongosh:		2.14.3
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+#hint: Insert a document in test:
+test> db.foo.insertOne( { x: 1, y: 1 } )
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b17c788d77fc1f1389915ac')
+}
+#hint: myTester may only read in reporting. Try to insert there:
+test> use reporting
+switched to db reporting
+reporting> db.foo.insertOne( { x: 1, y: 1 } )
+MongoServerError[Unauthorized]: not authorized on reporting to execute command { insert: "foo", documents: [ { x: 1, y: 1, _id: ObjectId('6b17c796d77fc1f1389915ad') } ], ordered: true, lsid: { id: UUID("ccceea0a-7f89-4b28-8361-060a247d8f55") }, $db: "reporting" }
+#note: myTester is logged in, but none of its roles allows this here. db.runCommand({ connectionStatus: 1 }) shows its roles.
+#hint: none: finished
